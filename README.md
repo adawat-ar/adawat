@@ -7,4 +7,4 @@
 
 مبنية على مكتبة [arabic-match](https://github.com/adawat-ar/arabic-match).
 
-الموقع: https://adawat-ar.github.io/adawat/
+الموقع: https://adawat-ar.com/
