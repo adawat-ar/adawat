@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أدوات: أدوات عربية مجانية</title>
+<meta name="description" content="أدوات عربية مجانية تشتغل في متصفحك: تنظيف قوائم الأسماء واكتشاف المكرر، وإصلاح النص العربي المنسوخ من PDF.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="./"><img src="icon-192.png" alt="">أدوات</a>
+<h1>أدوات عربية بسيطة، مجانية، وتشتغل في متصفحك</h1>
+<p>اختر الأداة اللي تحتاجها. ملفاتك ونصوصك تتعالج داخل جهازك وما تنرفع لأي مكان.</p>
+</div></header>
+<main>
+<div class="grid">
+<a class="tile" href="tanzeef/"><b>تنظيف قوائم الأسماء</b><span>ارفع ملف Excel، وتطلع لك الأسماء المكررة المكتوبة بأشكال مختلفة.</span></a>
+<a class="tile" href="naskh/"><b>مصلح النص العربي</b><span>الصق النص المنسوخ من PDF اللي طلع مقطع أو مقلوب، ويرجع لك سليم.</span></a>
+<div class="tile soon"><b>المدقق الإملائي</b><span>يصحح الأخطاء الإملائية الشائعة في النص العربي.</span></div>
+<div class="tile soon"><b>دمج وتقسيم PDF</b><span>اجمع ملفات PDF في ملف واحد، أو قسّمها.</span></div>
+</div>
+</main>
+<footer><div class="in">أدوات · مبنية على مكتبة <a href="https://github.com/adawat-ar/arabic-match">arabic-match</a> مفتوحة المصدر</div></footer>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
