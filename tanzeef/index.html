@@ -34,6 +34,8 @@
 
 <section class="panel hide" id="setup">
 <h2>الإعدادات</h2>
+<div id="sheetBox" class="hide"><label class="opt" for="sheet">الورقة:</label>
+<select id="sheet"></select></div>
 <label class="opt" for="col">عمود الأسماء:</label>
 <select id="col"></select>
 <label class="opt"><input type="checkbox" id="optBin" checked>تجاهل "بن" و"بنت" (سعد بن علي = سعد علي)</label>
@@ -47,8 +49,16 @@
 <div class="stats" id="stats"></div>
 <div class="row">
 <input type="search" id="q" placeholder="دوّر على اسم داخل المجموعات">
-<button class="pri" id="dl">نزّل الملف المنظّف</button>
-<button id="cp">انسخ النتيجة CSV</button>
+</div>
+<div class="panel">
+<h2>نزّل النتيجة</h2>
+<div class="row">
+<button class="pri" id="dlUniq">ملف بدون تكرار</button>
+<button id="dl">الملف كامل مع علامات التكرار</button>
+<button id="cp">انسخ CSV</button>
+</div>
+<label class="opt"><input type="checkbox" id="optUnify" checked>اكتب الاسم الموحد بدل الاسم الأصلي</label>
+<div class="note">"بدون تكرار": صف واحد لكل شخص، أول صف له في الملف. "كامل": كل الصفوف، ومعها رقم المجموعة والحالة (أساسي أو مكرر).</div>
 </div>
 <div class="msg" id="dlMsg"></div>
 <div class="note">راجع المجموعات قبل التنزيل. إذا مجموعة مو نفس الشخص، شيل علامة "نفس الشخص" منها.</div>
@@ -67,9 +77,10 @@ let head = [], rows = [], fileName = 'names', result = null;
 
 const SAMPLE = [['الاسم','الجوال','المدينة'],['عبدالله سعد الشمراني','0500000001','الجبيل'],['عبد الله سعد الشمرانى','0500000001','الجبيل'],['عبدالله بن سعد الشمراني','0500000002','الجبيل'],['أسامة علي القحطاني','0500000003','الدمام'],['اسامه علي القحطاني','0500000003','الدمام'],['Osama Ali Alqahtani','0500000004','الدمام'],['محمد عبدالرحمن الغامدي','0500000005','الرياض'],['مُحَمَّد عبد الرحمن الغامدي','0500000005','الرياض'],['Mohammed Abdulrahman Alghamdi','0500000006','الرياض'],['محمود عبدالرحمن الغامدي','0500000007','الرياض'],['فاطمة خالد الزهراني','0500000008','جدة'],['فاطمه خالد الزهراني','0500000008','جدة'],['منيرة خالد الزهراني','0500000009','جدة'],['ظافر ناصر العتيبي','0500000010','الخبر'],['ضافر ناصر العتيبي','0500000010','الخبر'],['نورة فهد الدوسري','0500000011','الأحساء'],['نوره فهد الدوسرى','0500000011','الأحساء'],['سارة فهد الدوسري','0500000012','الأحساء'],['عبدالرحيم سالم الحربي','0500000013','المدينة'],['عبد الرحمن سالم الحربي','0500000014','المدينة'],['إبراهيم يوسف المطيري','0500000015','القصيم'],['ابراهيم يوسف المطيرى','0500000015','القصيم'],['ريم أحمد الشهري','0500000016','أبها'],['ريم احمد الشهري','0500000016','أبها']];
 
-function load(aoa, name) {
+function load(aoa, name, sheetIdx) {
   aoa = aoa.filter(r => r && r.some(c => String(c ?? '').trim() !== ''));
-  if (aoa.length < 2) { $('loadMsg').textContent = 'الملف فاضي أو فيه صف واحد بس.'; $('loadMsg').className = 'msg w'; return; }
+  if (sheetIdx === undefined) $('sheetBox').classList.add('hide');
+  if (aoa.length < 2) { $('loadMsg').textContent = 'الورقة فاضية أو فيها صف واحد بس.'; $('loadMsg').className = 'msg w'; $('setup').classList.toggle('hide', sheetIdx === undefined); $('out').classList.add('hide'); return; }
   head = aoa[0].map((h, i) => String(h ?? '').trim() || 'عمود ' + (i + 1));
   rows = aoa.slice(1);
   fileName = name.replace(/\.[^.]+$/, '') || 'names';
@@ -87,14 +98,24 @@ function load(aoa, name) {
   $('setup').classList.remove('hide'); $('out').classList.add('hide');
 }
 
+let book = null, bookName = '';
+function loadSheet(i) {
+  const ws = book.Sheets[book.SheetNames[i]];
+  load(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }), bookName, i);
+}
+$('sheet').addEventListener('change', e => loadSheet(+e.target.value));
+
 async function readFile(f) {
   if (!f) return;
   $('loadMsg').className = 'msg'; $('loadMsg').textContent = 'جاري قراءة الملف…';
   try {
     const buf = await f.arrayBuffer();
     const wb = /\.csv$/i.test(f.name) ? XLSX.read(new TextDecoder('utf-8').decode(buf), { type: 'string' }) : XLSX.read(buf, { type: 'array' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    load(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }), f.name);
+    book = wb; bookName = f.name;
+    const sel = $('sheet'); sel.textContent = '';
+    wb.SheetNames.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; sel.append(o); });
+    $('sheetBox').classList.toggle('hide', wb.SheetNames.length < 2);
+    loadSheet(0);
   } catch (e) { $('loadMsg').className = 'msg w'; $('loadMsg').textContent = 'ما قدرت أقرأ الملف. تأكد إنه Excel أو CSV.'; }
 }
 
@@ -204,23 +225,36 @@ function render() {
 $('groups').addEventListener('change', e => { const id = +e.target.dataset.g; if (!id) return; result.groups[id - 1].on = e.target.checked; render(); });
 $('q').addEventListener('input', () => result && render());
 
+function groupMaps() {
+  const gid = new Map(), gname = new Map(), gsize = new Map();
+  const on = result.groups.filter(g => g.on);
+  on.forEach(g => g.rows.forEach(i => { gid.set(i, g.id); gname.set(i, g.name); gsize.set(i, g.rows.length); }));
+  return { gid, gname, gsize, first: new Set(on.map(g => g.rows[0])) };
+}
+const cells = (r, i, m) => head.map((_, c) => (c === result.col && $('optUnify').checked && m.gname.has(i) ? m.gname.get(i) : r[c] ?? ''));
 function outRows() {
-  const gid = new Map(), gname = new Map();
-  result.groups.filter(g => g.on).forEach(g => g.rows.forEach(i => { gid.set(i, g.id); gname.set(i, g.name); }));
-  const first = new Set(result.groups.filter(g => g.on).map(g => g.rows[0]));
+  const m = groupMaps();
   const aoa = [[...head, 'رقم مجموعة التكرار', 'الاسم الموحد', 'الحالة']];
-  rows.forEach((r, i) => aoa.push([...head.map((_, c) => r[c] ?? ''), gid.get(i) || '', gname.get(i) || String(r[result.col] ?? '').trim(), gid.has(i) ? (first.has(i) ? 'أساسي' : 'مكرر') : '']));
+  rows.forEach((r, i) => aoa.push([...cells(r, i, m), m.gid.get(i) || '', m.gname.get(i) || String(r[result.col] ?? '').trim(), m.gid.has(i) ? (m.first.has(i) ? 'أساسي' : 'مكرر') : '']));
   return aoa;
 }
-$('dl').addEventListener('click', () => {
+function uniqRows() {
+  const m = groupMaps();
+  const aoa = [[...head, 'عدد مرات التكرار']];
+  rows.forEach((r, i) => { if (!m.gid.has(i) || m.first.has(i)) aoa.push([...cells(r, i, m), m.gsize.get(i) || 1]); });
+  return aoa;
+}
+function save(aoa, suffix, msgText) {
   const msg = $('dlMsg'); msg.className = 'msg';
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(outRows()), 'الأسماء');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'الأسماء');
   const sum = [['رقم المجموعة', 'الاسم الموحد', 'عدد الصفوف', 'الكتابات المختلفة']].concat(result.groups.filter(g => g.on).map(g => [g.id, g.name, g.rows.length, g.variants.map(v => v[0]).join(' | ')]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'المجموعات');
-  try { XLSX.writeFile(wb, fileName + ' - منظف.xlsx'); msg.textContent = 'تم تنزيل الملف ✓'; }
+  try { XLSX.writeFile(wb, fileName + ' - ' + suffix + '.xlsx'); msg.textContent = msgText; }
   catch (e) { msg.className = 'msg w'; msg.textContent = 'ما قدرت أنزّل الملف. جرّب زر النسخ.'; }
-});
+}
+$('dl').addEventListener('click', () => save(outRows(), 'منظف', 'تم تنزيل الملف الكامل ✓'));
+$('dlUniq').addEventListener('click', () => { const a = uniqRows(); save(a, 'بدون تكرار', 'تم التنزيل ✓ ' + (a.length - 1).toLocaleString('ar') + ' صف بدل ' + rows.length.toLocaleString('ar') + '.'); });
 $('cp').addEventListener('click', async () => {
   const csv = outRows().map(r => r.map(c => { c = String(c ?? ''); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\n');
   try { await navigator.clipboard.writeText(csv); $('dlMsg').className = 'msg'; $('dlMsg').textContent = 'انسخ ✓ الصقه في Excel.'; }
