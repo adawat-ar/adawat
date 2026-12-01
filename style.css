@@ -59,3 +59,41 @@ footer{border-top:1px solid var(--line);padding:20px max(5vw,16px);color:var(--m
 .row input[type=search]{flex:1 1 220px;width:auto}
 .out{background:var(--card)}
 .two{display:grid;gap:14px}
+.field{width:100%;font:inherit;font-size:17px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+select.field{appearance:auto}
+.tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;margin:6px 0 16px}
+.tab{flex:1;border:0;background:transparent;justify-content:center;font-weight:500}
+.tab.on{background:var(--bg);color:var(--navy);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.list{margin-top:12px}
+.list>div{padding:10px 12px;border-bottom:1px solid var(--line)}
+.item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.item em{font-style:normal;color:var(--mut);font-size:14px;margin-inline-start:6px}
+.item b{color:var(--navy)}
+.acts{display:flex;gap:6px}
+.acts button{min-height:40px;padding:4px 12px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cols textarea{min-height:220px}
+.trio{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}
+.trio label{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+.trio select{width:100%}
+.today{background:var(--card);border-radius:16px;padding:18px;display:grid;gap:2px}
+.today span{color:var(--mut);font-size:14px}
+.today b{font-size:clamp(20px,4vw,26px);color:var(--navy)}
+.today small{color:var(--mut);font-size:15px}
+.big{margin-top:14px;font-size:clamp(20px,4vw,24px);font-weight:700;color:var(--navy);min-height:1.5em}
+.view{min-height:120px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);line-height:1.9;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+mark{background:light-dark(#cdeffd,#0f4c81);color:inherit;border-radius:4px;padding:0 2px}
+.ph{color:var(--mut)}
+.eq{color:var(--mut);font-size:14px}
+.stats.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.group{margin:26px 0 10px;font-size:18px;color:var(--mut);font-weight:500}
+.group:first-child{margin-top:0}
+@media(max-width:600px){
+.row>button,.row>.btn{flex:1 1 auto;justify-content:center}
+.cols{grid-template-columns:1fr}
+.cols textarea{min-height:150px}
+.stats.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat{padding:10px}
+.tile{padding:14px}
+.trio{grid-template-columns:1fr 1.4fr 1fr}
+}

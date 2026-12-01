@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ضغط الصور وتصغير حجمها | أدوات</title>
+<meta name="description" content="صغّر حجم الصور عشان ترفعها في المنصات الحكومية والمواقع اللي عندها حد للحجم. حدد الحجم بالكيلوبايت، ومجاني.">
+<link rel="canonical" href="https://adawat-ar.com/sowar/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>صغّر حجم الصور</h1>
+<p>للمنصات اللي ترفض الصورة لأن حجمها كبير. حدد الحجم المطلوب، والأداة تضبطه.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="drop"><b>اختر الصور</b><small>تقدر تختار أكثر من صورة</small>
+<div class="row center"><label class="btn pri" for="f">اختر صور</label><input type="file" id="f" accept="image/*" multiple></div></div>
+<section class="panel">
+<label class="opt" for="target">الحجم المطلوب لكل صورة (أقصى حد)</label>
+<select id="target" class="field"><option value="100">١٠٠ كيلوبايت</option><option value="200" selected>٢٠٠ كيلوبايت</option><option value="500">٥٠٠ كيلوبايت</option><option value="1024">١ ميقابايت</option><option value="2048">٢ ميقابايت</option><option value="0">بدون حد (جودة متوسطة)</option></select>
+<label class="opt" for="w">أقصى عرض</label>
+<select id="w" class="field"><option value="0">نفس المقاس الأصلي</option><option value="2000">٢٠٠٠ بكسل</option><option value="1280" selected>١٢٨٠ بكسل</option><option value="800">٨٠٠ بكسل</option><option value="400">٤٠٠ بكسل (صورة شخصية)</option></select>
+<div class="row"><button class="pri" id="go" disabled>صغّر الصور</button><button id="all" class="hide">نزّل الكل (ZIP)</button></div>
+</section>
+<div id="list" class="list"></div>
+<div class="msg" id="msg"></div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module">
+import { $, say, download, kb } from '../common.js';
+{
+let files = [], outs = [];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$('f').addEventListener('change', e => { files = [...e.target.files]; outs = []; $('go').disabled = !files.length; $('all').classList.add('hide'); draw(); say($('msg'), files.length ? files.length.toLocaleString('ar') + ' صورة جاهزة' : ''); });
+const draw = () => {
+  $('list').innerHTML = files.map((f, i) => { const o = outs[i]; return '<div class="item"><span>' + esc(f.name) + ' <em>' + kb(f.size) + (o ? ' ← <b>' + kb(o.blob.size) + '</b>' : '') + '</em></span>' + (o ? '<span class="acts"><button data-i="' + i + '">نزّل</button></span>' : o === null ? '<span class="acts">تعذرت</span>' : '') + '</div>'; }).join('');
+};
+const toBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+async function shrink(file, maxKB, maxW) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { return null; }
+  let w = bmp.width, h = bmp.height;
+  if (maxW && w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+  const c = document.createElement('canvas');
+  const paint = (W, H) => { c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(bmp, 0, 0, W, H); };
+  paint(w, h);
+  if (!maxKB) return toBlob(c, 0.8);
+  const lim = maxKB * 1024;
+  for (let round = 0; round < 6; round++) {
+    let lo = 0.3, hi = 0.92, best = null;
+    for (let k = 0; k < 7; k++) { const q = (lo + hi) / 2, b = await toBlob(c, q); if (b.size <= lim) { best = b; lo = q; } else hi = q; }
+    if (best) return best;
+    w = Math.round(w * 0.8); h = Math.round(h * 0.8); paint(w, h);
+  }
+  return toBlob(c, 0.3);
+}
+$('go').addEventListener('click', async () => {
+  $('go').disabled = true; outs = [];
+  for (let i = 0; i < files.length; i++) {
+    say($('msg'), 'جاري الضغط… ' + (i + 1).toLocaleString('ar') + ' من ' + files.length.toLocaleString('ar'));
+    const blob = await shrink(files[i], +$('target').value, +$('w').value);
+    outs[i] = blob ? { blob, name: files[i].name.replace(/\.[^.]+$/, '') + ' - مصغرة.jpg' } : null;
+    draw();
+  }
+  const ok = outs.filter(Boolean).length;
+  say($('msg'), ok === files.length ? 'تم ✓ اضغط "نزّل" جنب كل صورة.' : 'بعض الصور ما قدرت أفتحها. صور الآيفون (HEIC) تشتغل من متصفح Safari.', ok !== files.length);
+  $('all').classList.toggle('hide', ok < 2); $('go').disabled = false;
+});
+$('list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const o = outs[+b.dataset.i]; if (o) download(o.blob, o.name); });
+$('all').addEventListener('click', async () => {
+  const zip = new JSZip(); outs.forEach(o => o && zip.file(o.name, o.blob));
+  download(await zip.generateAsync({ type: 'blob' }), 'صور مصغرة.zip');
+});
+}
+</script>
+</body>
+</html>

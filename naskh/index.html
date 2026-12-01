@@ -17,7 +17,7 @@
 <header><div class="in">
 <a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
 <h1>أصلح النص العربي المنسوخ من PDF</h1>
-<p>نسخت نص من PDF وطلع مقلوب أو حروفه مقطعة، مثل "ﺔﺳﺭﺪﻤﻟﺍ ﻰﻟﺇ ﺐﻫﺫ"؟ الصقه هنا ويرجع لك سليم.</p>
+<p>نسخت نص من PDF وطلع مقلوب أو حروفه مقطعة، مثل "ﺔﺳﺭﺪﻤﻟﺍ ﻰﻟﺇ ﺐﻫﺫ"؟ الصقه هنا، أو ارفع ملف الـ PDF نفسه، ويرجع لك النص سليم.</p>
 <div class="lock"><i></i>النص يتعالج داخل متصفحك</div>
 </div></header>
 <main>
@@ -28,6 +28,7 @@
 <button class="pri" id="go">أصلح النص</button>
 <button id="paste">الصق من الحافظة</button>
 <button id="demo">مثال</button>
+<label class="btn" for="pdf">أو ارفع ملف PDF</label><input type="file" id="pdf" accept="application/pdf,.pdf">
 </div>
 <label class="opt"><input type="checkbox" id="oJoin">ادمج الأسطر المقطوعة في فقرات</label>
 <label class="opt"><input type="checkbox" id="oDiac">شيل التشكيل</label>
@@ -43,6 +44,7 @@
 <footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
 <script type="module">
 import { fix } from './fix.js';
+import { say } from '../common.js';
 {
 const $ = id => document.getElementById(id);
 let mode = 'auto', lastRev = false;
@@ -63,6 +65,29 @@ $('demo').addEventListener('click', () => { $('inp').value = 'ﺔﺳﺭﺪﻤﻟ
 $('paste').addEventListener('click', async () => {
   try { $('inp').value = await navigator.clipboard.readText(); mode = 'auto'; run(); }
   catch (e) { $('msg').className = 'msg w'; $('msg').textContent = 'المتصفح ما سمح. الصق بنفسك داخل الخانة.'; }
+});
+const loadPdfJs = () => window.pdfjsLib ? Promise.resolve() : new Promise((ok, bad) => {
+  const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; sc.onload = ok; sc.onerror = bad; document.head.append(sc);
+}).then(async () => {
+  const w = await (await fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')).text();
+  pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([w], { type: 'text/javascript' }));
+});
+$('pdf').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  say($('msg'), 'جاري قراءة الملف…');
+  try {
+    await loadPdfJs();
+    const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const tc = await (await doc.getPage(i)).getTextContent();
+      pages.push(tc.items.map(it => it.str + (it.hasEOL ? '\n' : '')).join(''));
+      say($('msg'), 'جاري القراءة… صفحة ' + i.toLocaleString('ar') + ' من ' + doc.numPages.toLocaleString('ar'));
+    }
+    const text = pages.join('\n\n').trim();
+    if (!text) { say($('msg'), 'الملف ما فيه نص قابل للقراءة. غالباً هو صور ممسوحة (سكان).', true); return; }
+    $('inp').value = text; mode = 'auto'; run();
+  } catch (err) { say($('msg'), 'ما قدرت أقرأ الملف. تأكد إنه PDF وغير محمي بكلمة مرور.', true); }
 });
 $('copy').addEventListener('click', async () => {
   if (!$('out').value) return;

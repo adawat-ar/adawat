@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>أدوات: أدوات عربية مجانية</title>
-<meta name="description" content="أدوات عربية مجانية تشتغل في متصفحك: تنظيف قوائم الأسماء واكتشاف المكرر، وإصلاح النص العربي المنسوخ من PDF.">
+<meta name="description" content="أدوات عربية مجانية تشتغل في متصفحك: مدقق إملائي، إصلاح النص المنسوخ من PDF، تنظيف قوائم الأسماء، دمج PDF، ضغط الصور، وتحويل التاريخ الهجري.">
+<link rel="canonical" href="https://adawat-ar.com/">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f4c81">
 <link rel="icon" href="icon-192.png">
@@ -20,14 +21,31 @@
 <p>اختر الأداة اللي تحتاجها. ملفاتك ونصوصك تتعالج داخل جهازك وما تنرفع لأي مكان.</p>
 </div></header>
 <main>
+<h2 class="group">النصوص العربية</h2>
 <div class="grid">
-<a class="tile" href="tanzeef/"><b>تنظيف قوائم الأسماء</b><span>ارفع ملف Excel، وتطلع لك الأسماء المكررة المكتوبة بأشكال مختلفة.</span></a>
-<a class="tile" href="naskh/"><b>مصلح النص العربي</b><span>الصق النص المنسوخ من PDF اللي طلع مقطع أو مقلوب، ويرجع لك سليم.</span></a>
-<div class="tile soon"><b>المدقق الإملائي</b><span>يصحح الأخطاء الإملائية الشائعة في النص العربي.</span></div>
-<div class="tile soon"><b>دمج وتقسيم PDF</b><span>اجمع ملفات PDF في ملف واحد، أو قسّمها.</span></div>
+<a class="tile" href="naskh/"><b>مصلح النص العربي</b><span>نص منسوخ من PDF وطالع مقلوب أو مقطع؟ يرجع سليم.</span></a>
+<a class="tile" href="imla/"><b>المدقق الإملائي</b><span>يصحح الأخطاء الشائعة: إن شاء الله، لكن، هذا، إلى.</span></a>
+<a class="tile" href="keyboard/"><b>الكيبورد الغلط</b><span>hgvdhq تصير الرياض، والعكس.</span></a>
+<a class="tile" href="tashkeel/"><b>إزالة التشكيل</b><span>مُحَمَّدٌ تصير محمد.</span></a>
+<a class="tile" href="arqam/"><b>تحويل الأرقام</b><span>١٢٣ ↔ 123 في أي نص.</span></a>
+<a class="tile" href="adad/"><b>عداد الكلمات</b><span>الكلمات والحروف ووقت القراءة.</span></a>
+</div>
+<h2 class="group">الأسماء والقوائم</h2>
+<div class="grid">
+<a class="tile" href="tanzeef/"><b>تنظيف قوائم الأسماء</b><span>ارفع ملف Excel، وتطلع الأسماء المكررة.</span></a>
+<a class="tile" href="mutabaqa/"><b>مطابقة قائمتين</b><span>مين موجود في القائمتين ومين ناقص.</span></a>
+</div>
+<h2 class="group">الملفات والصور</h2>
+<div class="grid">
+<a class="tile" href="pdf/"><b>دمج وتقسيم PDF</b><span>اجمع ملفات في ملف واحد، أو استخرج صفحات.</span></a>
+<a class="tile" href="sowar/"><b>ضغط الصور</b><span>صغّر الصورة للحجم اللي تطلبه المنصة.</span></a>
+</div>
+<h2 class="group">التاريخ</h2>
+<div class="grid">
+<a class="tile" href="hijri/"><b>هجري ↔ ميلادي</b><span>حسب تقويم أم القرى.</span></a>
 </div>
 </main>
 <footer><div class="in">أدوات · مبنية على مكتبة <a href="https://github.com/adawat-ar/arabic-match">arabic-match</a> مفتوحة المصدر</div></footer>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script type="module" src="common.js"></script>
 </body>
 </html>

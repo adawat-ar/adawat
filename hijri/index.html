@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحويل التاريخ من هجري إلى ميلادي والعكس | أدوات</title>
+<meta name="description" content="حوّل التاريخ بين الهجري والميلادي حسب تقويم أم القرى المعتمد في السعودية. سريع ومجاني.">
+<link rel="canonical" href="https://adawat-ar.com/hijri/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>حوّل التاريخ بين الهجري والميلادي</h1>
+<p>حسب تقويم أم القرى المعتمد في السعودية.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="today" id="today"></div>
+<section class="panel">
+<h2>من ميلادي إلى هجري</h2>
+<label class="opt" for="g">التاريخ الميلادي</label>
+<input type="date" id="g" class="field">
+<div class="big" id="gOut"></div>
+</section>
+<section class="panel">
+<h2>من هجري إلى ميلادي</h2>
+<div class="trio">
+<label>اليوم<select id="hd"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option></select></label>
+<label>الشهر<select id="hm"><option value="1">محرم</option><option value="2">صفر</option><option value="3">ربيع الأول</option><option value="4">ربيع الآخر</option><option value="5">جمادى الأولى</option><option value="6">جمادى الآخرة</option><option value="7">رجب</option><option value="8">شعبان</option><option value="9">رمضان</option><option value="10">شوال</option><option value="11">ذو القعدة</option><option value="12">ذو الحجة</option></select></label>
+<label>السنة<input type="number" id="hy" inputmode="numeric" min="1300" max="1600" class="field"></label>
+</div>
+<div class="big" id="hOut"></div>
+</section>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import { $ } from '../common.js';
+{
+const fmtH = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const fmtG = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const hOf = d => { const p = {}; for (const x of parts.formatToParts(d)) p[x.type] = x.value; return { y: parseInt(p.year), m: +p.month, d: +p.day }; };
+const clean = s => s.replace(/\s*هـ$/, '') + ' هـ';
+const now = new Date(); const todayUTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+$('today').innerHTML = '<span>اليوم</span><b>' + clean(fmtH.format(todayUTC)) + '</b><small>' + fmtG.format(todayUTC) + ' م</small>';
+const iso = todayUTC.toISOString().slice(0, 10);
+$('g').value = iso;
+const th = hOf(todayUTC);
+$('hd').value = th.d; $('hm').value = th.m; $('hy').value = th.y;
+const runG = () => {
+  const v = $('g').value; if (!v) { $('gOut').textContent = ''; return; }
+  const [y, m, d] = v.split('-').map(Number);
+  $('gOut').textContent = clean(fmtH.format(new Date(Date.UTC(y, m - 1, d))));
+};
+const runH = () => {
+  const y = +$('hy').value, m = +$('hm').value, d = +$('hd').value;
+  if (!y || y < 1300 || y > 1600) { $('hOut').textContent = 'اكتب سنة هجرية بين ١٣٠٠ و ١٦٠٠'; return; }
+  const approx = Date.UTC(622, 6, 16) + ((y - 1) * 354.367 + (m - 1) * 29.53 + (d - 1)) * 864e5;
+  for (let k = -45; k <= 45; k++) {
+    const t = new Date(approx + k * 864e5); const h = hOf(t);
+    if (h.y === y && h.m === m && h.d === d) { const u = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())); $('hOut').textContent = fmtG.format(u) + ' م'; return; }
+  }
+  $('hOut').textContent = 'هذا الشهر ما فيه ' + d.toLocaleString('ar') + ' يوم حسب أم القرى.';
+};
+$('g').addEventListener('input', runG);
+['hd', 'hm', 'hy'].forEach(id => $(id).addEventListener('input', runH));
+runG(); runH();
+}
+</script>
+</body>
+</html>

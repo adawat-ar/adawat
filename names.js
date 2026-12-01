@@ -1,0 +1,31 @@
+// مطابقة أسماء الأشخاص (نفس منطق أداة تنظيف الأسماء)
+import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
+
+const isLat = t => /^[a-z0-9']+$/.test(t);
+const CLS = { 'ظ': 'ض', 'ذ': 'د', 'ز': 'د', 'ث': 'س', 'ت': 'س', 'ص': 'س', 'ط': 'س', 'غ': 'ق', 'ه': 'ح' };
+
+export function keyOf(raw, dropBin = true) {
+  let n = AM.normalize(raw);
+  n = n.replace(/(^| )(عبد|ابو|ابي|ام) (?=\S)/g, '$1$2');
+  let t = n.split(' ').filter(Boolean);
+  if (dropBin) t = t.filter((w, i) => i === 0 || !['بن', 'بنت', 'ابن', 'bin', 'bint', 'ibn'].includes(w));
+  return t;
+}
+
+function tokMatch(a, b) {
+  if (a === b) return true;
+  const la = isLat(a), lb = isLat(b);
+  if (la && lb) return Math.min(a.length, b.length) >= 5 && AM.distance(a, b) <= 1;
+  if (la) return AM.isSameName(a, b);
+  if (lb) return AM.isSameName(b, a);
+  return AM.distance(a, b, { names: true }) <= (Math.min(a.length, b.length) <= 6 ? 0.5 : 1);
+}
+
+export const sameName = (A, B) => A.length === B.length && A.every((t, i) => tokMatch(t, B[i]));
+
+// مفتاح تجميع سريع: عدد الكلمات + أول حرف (الحروف المتشابهة في مجموعة وحدة)
+export function blockKey(t) {
+  const latin = t.every(isLat), c = t[0][0];
+  return t.length + ':' + (latin ? 'L' + c : (CLS[c] || c));
+}
+export const isLatinName = t => t.every(isLat);

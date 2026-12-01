@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحويل الأرقام العربية والإنجليزية | أدوات</title>
+<meta name="description" content="حوّل الأرقام من ١٢٣ إلى 123 أو العكس في أي نص، مع الفواصل العشرية. مجاني وسريع.">
+<link rel="canonical" href="https://adawat-ar.com/arqam/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>حوّل الأرقام بين ١٢٣ و 123</h1>
+<p>الصق النص، واختر شكل الأرقام اللي تبيه. الحروف والكلام يبقى مثل ما هو.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="two">
+<label for="inp"><b>النص</b></label>
+<textarea id="inp" placeholder="مثال: رقم الطلب ٤٥٦٧ بتاريخ 2026/12/02"></textarea>
+<div class="row"><button class="pri" id="toAr">أرقام عربية ١٢٣</button><button class="pri" id="toEn">أرقام إنجليزية 123</button></div>
+
+<label for="out"><b>بعد التحويل</b></label>
+<textarea id="out" class="out" readonly placeholder="النتيجة تطلع هنا"></textarea>
+<div class="row"><button class="pri" id="copy">انسخ النتيجة</button><button id="clear">امسح</button></div>
+<div class="msg" id="msg"></div>
+</div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
+import { $, copy, say } from '../common.js';
+{
+let mode = 'en';
+const run = () => { const v = $('inp').value; $('out').value = !v ? '' : mode === 'ar' ? AM.toArabicDigits(AM.normalizeDigits(v), { separators: true }) : AM.normalizeDigits(v); };
+$('inp').addEventListener('input', run);
+$('toAr').addEventListener('click', () => { mode = 'ar'; run(); });
+$('toEn').addEventListener('click', () => { mode = 'en'; run(); });
+
+$('copy').addEventListener('click', () => copy($('out').value, $('msg')));
+$('clear').addEventListener('click', () => { $('inp').value = ''; $('out').value = ''; $('msg').textContent = ''; $('inp').focus(); });
+}
+</script>
+</body>
+</html>

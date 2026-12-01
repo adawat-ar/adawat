@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عداد الكلمات والحروف العربي | أدوات</title>
+<meta name="description" content="احسب عدد الكلمات والحروف والجمل في نصك العربي بدقة، مع وقت القراءة. مناسب للطلاب والكتّاب.">
+<link rel="canonical" href="https://adawat-ar.com/adad/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>عدّاد الكلمات والحروف</h1>
+<p>اكتب أو الصق نصك، والأرقام تتحدث وأنت تكتب. التشكيل ما ينحسب حروف.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="stats" id="stats"></div>
+<div class="two" style="margin-top:16px">
+<label for="inp"><b>النص</b></label>
+<textarea id="inp" placeholder="الصق نصك هنا…" style="min-height:260px"></textarea>
+<div class="row"><button id="clear">امسح</button></div>
+</div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
+import { $, copy, say } from '../common.js';
+{
+const st = $('stats');
+const run = () => {
+  const v = $('inp').value;
+  const clean = AM.removeTatweel(AM.removeDiacritics(v));
+  const words = (clean.match(/[\p{L}\p{N}]+/gu) || []).length;
+  const letters = (clean.match(/[\p{L}\p{N}]/gu) || []).length;
+  const withSp = [...clean.replace(/\n/g, '')].length;
+  const sent = (clean.match(/[^.!؟?\n]+[.!؟?]*/g) || []).filter(s => /[\p{L}]/u.test(s)).length;
+  const paras = clean.split(/\n\s*\n/).filter(p => p.trim()).length;
+  const mins = words / 180;
+  const read = !words ? '٠' : mins < 1 ? 'أقل من دقيقة' : Math.round(mins).toLocaleString('ar') + ' دقيقة';
+  const items = [[words, 'كلمة'], [letters, 'حرف بدون مسافات'], [withSp, 'حرف مع المسافات'], [sent, 'جملة'], [paras, 'فقرة'], [read, 'وقت القراءة']];
+  st.innerHTML = items.map(([n, l]) => '<div class="stat"><b>' + (typeof n === 'number' ? n.toLocaleString('ar') : n) + '</b><span>' + l + '</span></div>').join('');
+};
+$('inp').addEventListener('input', run);
+$('clear').addEventListener('click', () => { $('inp').value = ''; run(); $('inp').focus(); });
+run();
+}
+</script>
+</body>
+</html>
