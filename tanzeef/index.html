@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تنظيف قوائم الأسماء واكتشاف المكرر | أدوات</title>
+<meta name="description" content="ارفع ملف Excel فيه أسماء، والأداة تجمع الأسماء المكررة المكتوبة بأشكال مختلفة: عبدالله وعبد الله، أسامة واسامه، Mohammed ومحمد. مجانية وتشتغل في متصفحك.">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>نظّف قائمة الأسماء واكتشف المكرر</h1>
+<p>ارفع ملف Excel أو CSV، والأداة تجمع الأسماء المكتوبة بأشكال مختلفة لنفس الشخص: عبدالله وعبد الله، أسامة واسامه، وMohammed ومحمد.</p>
+<div class="lock"><i></i>الملف يُعالج داخل متصفحك وما يُرفع لأي مكان</div>
+</div></header>
+<main>
+<div class="drop" id="drop">
+<b>اسحب الملف هنا</b>
+<small>xlsx أو xls أو csv، والصف الأول عناوين الأعمدة</small>
+<div class="row center">
+<label class="btn pri" for="file">اختر ملف</label>
+<input type="file" id="file" accept=".xlsx,.xls,.csv">
+<button id="sample">جرّب بيانات تجريبية</button>
+</div>
+<div class="msg" id="loadMsg"></div>
+</div>
+
+<section class="panel hide" id="setup">
+<h2>الإعدادات</h2>
+<label class="opt" for="col">عمود الأسماء:</label>
+<select id="col"></select>
+<label class="opt"><input type="checkbox" id="optBin" checked>تجاهل "بن" و"بنت" (سعد بن علي = سعد علي)</label>
+<label class="opt"><input type="checkbox" id="optLat" checked>طابق الأسماء الإنجليزية مع العربية (Mohammed = محمد)</label>
+<div class="row"><button class="pri" id="run">ابحث عن التكرار</button></div>
+<div class="bar hide" id="bar"><i id="barI"></i></div>
+<div class="msg" id="runMsg"></div>
+</section>
+
+<section class="hide" id="out">
+<div class="stats" id="stats"></div>
+<div class="row">
+<input type="search" id="q" placeholder="دوّر على اسم داخل المجموعات">
+<button class="pri" id="dl">نزّل الملف المنظّف</button>
+<button id="cp">انسخ النتيجة CSV</button>
+</div>
+<div class="msg" id="dlMsg"></div>
+<div class="note">راجع المجموعات قبل التنزيل. إذا مجموعة مو نفس الشخص، شيل علامة "نفس الشخص" منها.</div>
+<div id="groups"></div>
+<div class="msg" id="more"></div>
+</section>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script type="module">
+import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let head = [], rows = [], fileName = 'names', result = null;
+
+const SAMPLE = [['الاسم','الجوال','المدينة'],['عبدالله سعد الشمراني','0500000001','الجبيل'],['عبد الله سعد الشمرانى','0500000001','الجبيل'],['عبدالله بن سعد الشمراني','0500000002','الجبيل'],['أسامة علي القحطاني','0500000003','الدمام'],['اسامه علي القحطاني','0500000003','الدمام'],['Osama Ali Alqahtani','0500000004','الدمام'],['محمد عبدالرحمن الغامدي','0500000005','الرياض'],['مُحَمَّد عبد الرحمن الغامدي','0500000005','الرياض'],['Mohammed Abdulrahman Alghamdi','0500000006','الرياض'],['محمود عبدالرحمن الغامدي','0500000007','الرياض'],['فاطمة خالد الزهراني','0500000008','جدة'],['فاطمه خالد الزهراني','0500000008','جدة'],['منيرة خالد الزهراني','0500000009','جدة'],['ظافر ناصر العتيبي','0500000010','الخبر'],['ضافر ناصر العتيبي','0500000010','الخبر'],['نورة فهد الدوسري','0500000011','الأحساء'],['نوره فهد الدوسرى','0500000011','الأحساء'],['سارة فهد الدوسري','0500000012','الأحساء'],['عبدالرحيم سالم الحربي','0500000013','المدينة'],['عبد الرحمن سالم الحربي','0500000014','المدينة'],['إبراهيم يوسف المطيري','0500000015','القصيم'],['ابراهيم يوسف المطيرى','0500000015','القصيم'],['ريم أحمد الشهري','0500000016','أبها'],['ريم احمد الشهري','0500000016','أبها']];
+
+function load(aoa, name) {
+  aoa = aoa.filter(r => r && r.some(c => String(c ?? '').trim() !== ''));
+  if (aoa.length < 2) { $('loadMsg').textContent = 'الملف فاضي أو فيه صف واحد بس.'; $('loadMsg').className = 'msg w'; return; }
+  head = aoa[0].map((h, i) => String(h ?? '').trim() || 'عمود ' + (i + 1));
+  rows = aoa.slice(1);
+  fileName = name.replace(/\.[^.]+$/, '') || 'names';
+  const sel = $('col'); sel.textContent = '';
+  let best = 0, bestScore = -1;
+  head.forEach((h, i) => {
+    const o = document.createElement('option'); o.value = i; o.textContent = h; sel.append(o);
+    const sample = rows.slice(0, 200).map(r => String(r[i] ?? ''));
+    const sc = sample.filter(v => /[؀-ۿa-zA-Z]/.test(v) && /\s/.test(v.trim()) && !/\d{3}/.test(v)).length + (/اسم|name/i.test(h) ? 50 : 0);
+    if (sc > bestScore) { bestScore = sc; best = i; }
+  });
+  sel.value = best;
+  $('loadMsg').className = 'msg';
+  $('loadMsg').textContent = 'تم تحميل "' + name + '": ' + rows.length.toLocaleString('ar') + ' صف.';
+  $('setup').classList.remove('hide'); $('out').classList.add('hide');
+}
+
+async function readFile(f) {
+  if (!f) return;
+  $('loadMsg').className = 'msg'; $('loadMsg').textContent = 'جاري قراءة الملف…';
+  try {
+    const buf = await f.arrayBuffer();
+    const wb = /\.csv$/i.test(f.name) ? XLSX.read(new TextDecoder('utf-8').decode(buf), { type: 'string' }) : XLSX.read(buf, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    load(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }), f.name);
+  } catch (e) { $('loadMsg').className = 'msg w'; $('loadMsg').textContent = 'ما قدرت أقرأ الملف. تأكد إنه Excel أو CSV.'; }
+}
+
+$('file').addEventListener('change', e => readFile(e.target.files[0]));
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => readFile(e.dataTransfer.files[0]));
+$('sample').addEventListener('click', () => load(SAMPLE, 'بيانات تجريبية.xlsx'));
+
+// ---- المطابقة ----
+const isLat = t => /^[a-z0-9']+$/.test(t);
+const CLS = { 'ظ': 'ض', 'ذ': 'د', 'ز': 'د', 'ث': 'س', 'ت': 'س', 'ص': 'س', 'ط': 'س', 'غ': 'ق', 'ه': 'ح' };
+function keyOf(raw, dropBin) {
+  let n = AM.normalize(raw);
+  n = n.replace(/(^| )(عبد|ابو|ابي|ام) (?=\S)/g, '$1$2');
+  let t = n.split(' ').filter(Boolean);
+  if (dropBin) t = t.filter((w, i) => i === 0 || !['بن', 'بنت', 'ابن', 'bin', 'bint', 'ibn'].includes(w));
+  return t;
+}
+function tokMatch(a, b) {
+  if (a === b) return true;
+  const la = isLat(a), lb = isLat(b);
+  if (la && lb) return Math.min(a.length, b.length) >= 5 && AM.distance(a, b) <= 1;
+  if (la) return AM.isSameName(a, b);
+  if (lb) return AM.isSameName(b, a);
+  const d = AM.distance(a, b, { names: true });
+  return d <= (Math.min(a.length, b.length) <= 6 ? 0.5 : 1);
+}
+const sameName = (A, B) => A.length === B.length && A.every((t, i) => tokMatch(t, B[i]));
+
+const tick = () => new Promise(r => setTimeout(r, 0));
+$('run').addEventListener('click', async () => {
+  const col = +$('col').value, dropBin = $('optBin').checked, lat = $('optLat').checked;
+  $('run').disabled = true; $('bar').classList.remove('hide'); $('runMsg').textContent = 'جاري المقارنة…';
+  const uniq = new Map();
+  rows.forEach((r, i) => {
+    const raw = String(r[col] ?? '').trim(); if (!raw) return;
+    const t = keyOf(raw, dropBin); if (!t.length) return;
+    const k = t.join(' ');
+    if (!uniq.has(k)) uniq.set(k, { k, t, rows: [] });
+    uniq.get(k).rows.push(i);
+  });
+  const U = [...uniq.values()];
+  const par = U.map((_, i) => i);
+  const find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) par[b] = a; };
+  const blocks = new Map(), latIdx = [];
+  U.forEach((u, i) => {
+    const latin = u.t.every(isLat);
+    const c = u.t[0][0];
+    const bk = u.t.length + ':' + (latin ? 'L' + c : (CLS[c] || c));
+    if (!blocks.has(bk)) blocks.set(bk, []);
+    blocks.get(bk).push(i);
+    if (latin) latIdx.push(i);
+  });
+  let work = 0, done = 0;
+  for (const b of blocks.values()) work += b.length * (b.length - 1) / 2;
+  if (lat) work += latIdx.length * U.length;
+  work = Math.max(work, 1);
+  let since = 0;
+  const step = async n => { done += n; since += n; if (since > 40000) { since = 0; $('barI').style.width = Math.min(100, done / work * 100) + '%'; await tick(); } };
+  for (const b of blocks.values()) {
+    for (let x = 0; x < b.length; x++) {
+      for (let y = x + 1; y < b.length; y++) if (find(b[x]) !== find(b[y]) && sameName(U[b[x]].t, U[b[y]].t)) join(b[x], b[y]);
+      await step(b.length - x - 1);
+    }
+  }
+  if (lat) for (const i of latIdx) {
+    for (let j = 0; j < U.length; j++) if (j !== i && !U[j].t.every(isLat) && find(i) !== find(j) && sameName(U[i].t, U[j].t)) join(i, j);
+    await step(U.length);
+  }
+  const gm = new Map();
+  U.forEach((u, i) => { const r = find(i); if (!gm.has(r)) gm.set(r, []); gm.get(r).push(u); });
+  const groups = [];
+  for (const members of gm.values()) {
+    const rowIdx = members.flatMap(m => m.rows);
+    if (rowIdx.length < 2) continue;
+    const counts = new Map();
+    rowIdx.forEach(i => { const v = String(rows[i][col]).trim(); counts.set(v, (counts.get(v) || 0) + 1); });
+    const variants = [...counts.entries()].sort((a, b) => b[1] - a[1] || (/[a-z]/i.test(a[0]) - /[a-z]/i.test(b[0])));
+    const pick = variants.find(v => !/[a-z]/i.test(v[0])) || variants[0];
+    groups.push({ id: 0, name: pick[0], variants, rows: rowIdx.sort((a, b) => a - b), on: true });
+  }
+  groups.sort((a, b) => b.rows.length - a.rows.length).forEach((g, i) => g.id = i + 1);
+  result = { col, groups, filled: [...uniq.values()].reduce((s, u) => s + u.rows.length, 0) };
+  $('barI').style.width = '100%';
+  $('run').disabled = false; $('runMsg').textContent = '';
+  setTimeout(() => $('bar').classList.add('hide'), 400);
+  render();
+});
+
+function render() {
+  const { groups, filled } = result;
+  const on = groups.filter(g => g.on);
+  const affected = on.reduce((s, g) => s + g.rows.length, 0);
+  const extra = affected - on.length;
+  const st = [[rows.length, 'صف في الملف'], [on.length, 'مجموعة تكرار'], [affected, 'صف داخل مجموعات'], [extra, 'صف زايد ممكن يُحذف']];
+  $('stats').innerHTML = st.map(([n, l]) => '<div class="stat"><b>' + n.toLocaleString('ar') + '</b><span>' + l + '</span></div>').join('');
+  const q = $('q').value.trim();
+  const list = q ? groups.filter(g => g.variants.some(v => AM.isMatch(q, v[0], { names: true }) || AM.normalize(v[0]).includes(AM.normalize(q)))) : groups;
+  const shown = list.slice(0, 300);
+  $('groups').innerHTML = shown.length ? shown.map(g => '<div class="grp' + (g.on ? '' : ' off') + '"><div class="gh"><div class="stamp">' + esc(g.name) + '<small>' + g.rows.length.toLocaleString('ar') + ' صف</small></div><label class="opt" style="margin:0"><input type="checkbox" data-g="' + g.id + '"' + (g.on ? ' checked' : '') + '>نفس الشخص</label></div><div class="vs">' + g.variants.map(v => '<span class="v">' + esc(v[0]) + '<em>×' + v[1] + '</em></span>').join('') + '</div></div>').join('') : '<div class="msg">' + (groups.length ? 'ما فيه مجموعة تطابق البحث.' : 'ما لقيت أي تكرار في هذا العمود 👌') + '</div>';
+  $('more').textContent = list.length > 300 ? 'معروض أول 300 مجموعة من ' + list.length.toLocaleString('ar') + '. الملف المنزّل فيه الكل.' : '';
+  $('out').classList.remove('hide');
+}
+$('groups').addEventListener('change', e => { const id = +e.target.dataset.g; if (!id) return; result.groups[id - 1].on = e.target.checked; render(); });
+$('q').addEventListener('input', () => result && render());
+
+function outRows() {
+  const gid = new Map(), gname = new Map();
+  result.groups.filter(g => g.on).forEach(g => g.rows.forEach(i => { gid.set(i, g.id); gname.set(i, g.name); }));
+  const first = new Set(result.groups.filter(g => g.on).map(g => g.rows[0]));
+  const aoa = [[...head, 'رقم مجموعة التكرار', 'الاسم الموحد', 'الحالة']];
+  rows.forEach((r, i) => aoa.push([...head.map((_, c) => r[c] ?? ''), gid.get(i) || '', gname.get(i) || String(r[result.col] ?? '').trim(), gid.has(i) ? (first.has(i) ? 'أساسي' : 'مكرر') : '']));
+  return aoa;
+}
+$('dl').addEventListener('click', () => {
+  const msg = $('dlMsg'); msg.className = 'msg';
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(outRows()), 'الأسماء');
+  const sum = [['رقم المجموعة', 'الاسم الموحد', 'عدد الصفوف', 'الكتابات المختلفة']].concat(result.groups.filter(g => g.on).map(g => [g.id, g.name, g.rows.length, g.variants.map(v => v[0]).join(' | ')]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'المجموعات');
+  try { XLSX.writeFile(wb, fileName + ' - منظف.xlsx'); msg.textContent = 'تم تنزيل الملف ✓'; }
+  catch (e) { msg.className = 'msg w'; msg.textContent = 'ما قدرت أنزّل الملف. جرّب زر النسخ.'; }
+});
+$('cp').addEventListener('click', async () => {
+  const csv = outRows().map(r => r.map(c => { c = String(c ?? ''); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\n');
+  try { await navigator.clipboard.writeText(csv); $('dlMsg').className = 'msg'; $('dlMsg').textContent = 'انسخ ✓ الصقه في Excel.'; }
+  catch (e) { $('dlMsg').className = 'msg w'; $('dlMsg').textContent = 'المتصفح منع النسخ.'; }
+});
+}
+</script>
+</body>
+</html>
