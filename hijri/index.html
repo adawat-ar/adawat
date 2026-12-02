@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../style.css?v=5">
 </head>
 <body>
 <header><div class="in">
@@ -22,57 +22,83 @@
 <div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
 </div></header>
 <main>
-<div class="today" id="today"></div>
-<section class="panel">
-<h2>من ميلادي إلى هجري</h2>
-<label class="opt" for="g">التاريخ الميلادي</label>
-<input type="date" id="g" class="field">
-<div class="big" id="gOut"></div>
-</section>
-<section class="panel">
-<h2>من هجري إلى ميلادي</h2>
-<div class="trio">
-<label>اليوم<select id="hd"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option></select></label>
-<label>الشهر<select id="hm"><option value="1">محرم</option><option value="2">صفر</option><option value="3">ربيع الأول</option><option value="4">ربيع الآخر</option><option value="5">جمادى الأولى</option><option value="6">جمادى الآخرة</option><option value="7">رجب</option><option value="8">شعبان</option><option value="9">رمضان</option><option value="10">شوال</option><option value="11">ذو القعدة</option><option value="12">ذو الحجة</option></select></label>
-<label>السنة<input type="number" id="hy" inputmode="numeric" min="1300" max="1600" class="field"></label>
+<div class="tabs" role="tablist">
+<button class="tab on" data-t="g">ميلادي ← هجري</button>
+<button class="tab" data-t="h">هجري ← ميلادي</button>
 </div>
-<div class="big" id="hOut"></div>
+<section class="panel dcard">
+<div class="trio">
+<label>اليوم<select id="d" class="field"></select></label>
+<label>الشهر<select id="m" class="field"></select></label>
+<label>السنة<input type="number" id="y" class="field" inputmode="numeric"></label>
+</div>
+<div class="result" aria-live="polite">
+<span id="rLabel">بالهجري</span>
+<b id="rMain"></b>
+<small id="rDay"></small>
+</div>
+<div class="row"><button class="pri" id="copy">انسخ التاريخ</button><button id="today">تاريخ اليوم</button></div>
+<div class="msg" id="msg"></div>
 </section>
 </main>
 <footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
 
 <script type="module">
-import { $ } from '../common.js';
+import { $, copy } from '../common.js';
 {
-const fmtH = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const fmtG = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const HM = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'], GM = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const loc = 'ar-SA-u-nu-latn';
 const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const hOf = d => { const p = {}; for (const x of parts.formatToParts(d)) p[x.type] = x.value; return { y: parseInt(p.year), m: +p.month, d: +p.day }; };
-const clean = s => s.replace(/\s*هـ$/, '') + ' هـ';
-const now = new Date(); const todayUTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-$('today').innerHTML = '<span>اليوم</span><b>' + clean(fmtH.format(todayUTC)) + '</b><small>' + fmtG.format(todayUTC) + ' م</small>';
-const iso = todayUTC.toISOString().slice(0, 10);
-$('g').value = iso;
-const th = hOf(todayUTC);
-$('hd').value = th.d; $('hm').value = th.m; $('hy').value = th.y;
-const runG = () => {
-  const v = $('g').value; if (!v) { $('gOut').textContent = ''; return; }
-  const [y, m, d] = v.split('-').map(Number);
-  $('gOut').textContent = clean(fmtH.format(new Date(Date.UTC(y, m - 1, d))));
-};
-const runH = () => {
-  const y = +$('hy').value, m = +$('hm').value, d = +$('hd').value;
-  if (!y || y < 1300 || y > 1600) { $('hOut').textContent = 'اكتب سنة هجرية بين ١٣٠٠ و ١٦٠٠'; return; }
-  const approx = Date.UTC(622, 6, 16) + ((y - 1) * 354.367 + (m - 1) * 29.53 + (d - 1)) * 864e5;
-  for (let k = -45; k <= 45; k++) {
-    const t = new Date(approx + k * 864e5); const h = hOf(t);
-    if (h.y === y && h.m === m && h.d === d) { const u = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())); $('hOut').textContent = fmtG.format(u) + ' م'; return; }
+const wd = new Intl.DateTimeFormat(loc, { weekday: 'long', timeZone: 'UTC' });
+const hOf = t => { const p = {}; for (const x of parts.formatToParts(t)) p[x.type] = x.value; return { y: parseInt(p.year), m: +p.month, d: +p.day }; };
+const DAY = 864e5;
+let mode = 'g', out = '';
+const fill = (sel, n, names) => { const v = sel.value; sel.textContent = ''; for (let i = 1; i <= n; i++) { const o = document.createElement('option'); o.value = i; o.textContent = names ? names[i - 1] : i; sel.append(o); } if (v) sel.value = Math.min(+v, n); };
+function hToG(y, m, d) {
+  const approx = Date.UTC(622, 6, 16) + ((y - 1) * 354.367 + (m - 1) * 29.53 + (d - 1)) * DAY;
+  for (let k = -45; k <= 45; k++) { const t = new Date(approx + k * DAY), h = hOf(t); if (h.y === y && h.m === m && h.d === d) return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())); }
+  return null;
+}
+function setup() {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === mode));
+  fill($('d'), 30); fill($('m'), 12, mode === 'g' ? GM : HM);
+  $('y').min = mode === 'g' ? 1900 : 1300; $('y').max = mode === 'g' ? 2100 : 1600;
+  $('rLabel').textContent = mode === 'g' ? 'بالهجري' : 'بالميلادي';
+}
+function setToday() {
+  const n = new Date(), t = new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
+  if (mode === 'g') { $('d').value = t.getUTCDate(); $('m').value = t.getUTCMonth() + 1; $('y').value = t.getUTCFullYear(); }
+  else { const h = hOf(t); $('d').value = h.d; $('m').value = h.m; $('y').value = h.y; }
+  run();
+}
+function show(main, day) { $('rMain').textContent = main; $('rDay').textContent = day; out = main; }
+function run() {
+  const d = +$('d').value, m = +$('m').value, y = +$('y').value;
+  if (mode === 'g') {
+    if (!y || y < 1900 || y > 2100) return show('—', 'اكتب سنة ميلادية بين 1900 و 2100');
+    const t = new Date(Date.UTC(y, m - 1, d));
+    if (t.getUTCDate() !== d) return show('—', 'هذا الشهر ما فيه ' + d + ' يوم');
+    const h = hOf(t); show(h.d + ' ' + HM[h.m - 1] + ' ' + h.y + ' هـ', wd.format(t));
+  } else {
+    if (!y || y < 1300 || y > 1600) return show('—', 'اكتب سنة هجرية بين 1300 و 1600');
+    const t = hToG(y, m, d);
+    if (!t) return show('—', 'هذا الشهر ما فيه ' + d + ' يوم حسب أم القرى');
+    show(t.getUTCDate() + ' ' + GM[t.getUTCMonth()] + ' ' + t.getUTCFullYear() + ' م', wd.format(t));
   }
-  $('hOut').textContent = 'هذا الشهر ما فيه ' + d.toLocaleString('ar') + ' يوم حسب أم القرى.';
-};
-$('g').addEventListener('input', runG);
-['hd', 'hm', 'hy'].forEach(id => $(id).addEventListener('input', runH));
-runG(); runH();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.t === mode) return;
+  const d = +$('d').value, m = +$('m').value, y = +$('y').value;
+  let next = null;
+  if (mode === 'g') { const t = new Date(Date.UTC(y, m - 1, d)); if (y) { const h = hOf(t); next = [h.d, h.m, h.y]; } }
+  else { const t = y && hToG(y, m, d); if (t) next = [t.getUTCDate(), t.getUTCMonth() + 1, t.getUTCFullYear()]; }
+  mode = b.dataset.t; setup();
+  if (next) { $('d').value = next[0]; $('m').value = next[1]; $('y').value = next[2]; run(); } else setToday();
+}));
+['d', 'm', 'y'].forEach(id => $(id).addEventListener('input', run));
+$('today').addEventListener('click', setToday);
+$('copy').addEventListener('click', () => copy(out !== '—' ? out : '', $('msg')));
+setup(); setToday();
 }
 </script>
 </body>
