@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إصلاح الكلام المكتوب بالكيبورد الغلط | أدوات</title>
+<meta name="description" content="كتبت بالعربي والكيبورد على الإنجليزي وطلع hgvdhq؟ الصق النص ويتحول لـ الرياض فوراً، والعكس.">
+<link rel="canonical" href="https://adawat-ar.com/keyboard/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>أصلح الكلام اللي انكتب والكيبورد غلط</h1>
+<p>كتبت وطلع لك "hgsghl ugdl,l"؟ الصقه هنا ويرجع "السلام عليكم". ويشتغل بالعكس بعد.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="two">
+<label for="inp"><b>النص المكتوب غلط</b></label>
+<textarea id="inp" placeholder="مثال: hgsghl ugdl,l"></textarea>
+<div class="row"><button class="pri" id="toAr">حوّل لعربي</button><button id="toEn">حوّل لإنجليزي</button></div>
+
+<label for="out"><b>النص الصحيح</b></label>
+<textarea id="out" class="out" readonly placeholder="النتيجة تطلع هنا"></textarea>
+<div class="row"><button class="pri" id="copy">انسخ النتيجة</button><button id="clear">امسح</button></div>
+<div class="msg" id="msg"></div>
+</div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
+import { $, copy, say } from '../common.js';
+{
+let to = 'auto';
+const run = () => { const v = $('inp').value; $('out').value = v ? AM.fixKeyboard(v, { to }) : ''; };
+$('inp').addEventListener('input', () => { to = 'auto'; run(); });
+$('toAr').addEventListener('click', () => { to = 'ar'; run(); });
+$('toEn').addEventListener('click', () => { to = 'en'; run(); });
+
+$('copy').addEventListener('click', () => copy($('out').value, $('msg')));
+$('clear').addEventListener('click', () => { $('inp').value = ''; $('out').value = ''; $('msg').textContent = ''; $('inp').focus(); });
+}
+</script>
+</body>
+</html>

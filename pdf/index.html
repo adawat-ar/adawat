@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دمج ملفات PDF وتقسيمها | أدوات</title>
+<meta name="description" content="ادمج أكثر من ملف PDF في ملف واحد، أو استخرج صفحات معينة من ملف. مجاني، وملفاتك ما تطلع من جهازك.">
+<link rel="canonical" href="https://adawat-ar.com/pdf/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>ادمج ملفات PDF أو قسّمها</h1>
+<p>بدون رفع لأي سيرفر: الملفات تتعالج داخل جهازك.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="tabs" role="tablist"><button class="tab on" data-t="merge">دمج ملفات</button><button class="tab" data-t="split">تقسيم ملف</button></div>
+<section id="merge">
+<div class="drop"><b>اختر ملفات PDF</b><small>رتّبها بالأسهم، وبعدين اضغط دمج</small>
+<div class="row center"><label class="btn pri" for="mf">اختر ملفات</label><input type="file" id="mf" accept="application/pdf,.pdf" multiple></div></div>
+<div id="mlist" class="list"></div>
+<div class="row"><button class="pri" id="mgo" disabled>ادمج ونزّل</button></div>
+</section>
+<section id="split" class="hide">
+<div class="drop"><b>اختر ملف PDF</b><small>وبعدين حدد الصفحات</small>
+<div class="row center"><label class="btn pri" for="sf">اختر ملف</label><input type="file" id="sf" accept="application/pdf,.pdf"></div></div>
+<div id="sopts" class="panel hide">
+<div id="sinfo" class="note"></div>
+<label class="opt" for="pages">الصفحات اللي تبيها</label>
+<input id="pages" class="field" inputmode="numeric" placeholder="مثال: 1-3, 5, 8">
+<div class="row"><button class="pri" id="sgo">استخرج في ملف واحد</button><button id="sall">كل صفحة ملف (ZIP)</button></div>
+</div>
+</section>
+<div class="msg" id="msg"></div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module">
+import { $, say, download, kb } from '../common.js';
+{
+const msg = $('msg');
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  $('merge').classList.toggle('hide', b.dataset.t !== 'merge'); $('split').classList.toggle('hide', b.dataset.t !== 'split'); say(msg, '');
+}));
+let files = [];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const drawM = () => {
+  $('mlist').innerHTML = files.map((f, i) => '<div class="item"><span>' + (i + 1).toLocaleString('ar') + '. ' + esc(f.name) + ' <em>' + kb(f.size) + '</em></span><span class="acts"><button data-u="' + i + '" aria-label="فوق">▲</button><button data-d="' + i + '" aria-label="تحت">▼</button><button data-x="' + i + '" aria-label="شيل">✕</button></span></div>').join('');
+  $('mgo').disabled = files.length < 2;
+};
+$('mf').addEventListener('change', e => { files = files.concat([...e.target.files]); e.target.value = ''; drawM(); });
+$('mlist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +(b.dataset.u ?? b.dataset.d ?? b.dataset.x);
+  if (b.dataset.x !== undefined) files.splice(i, 1);
+  else { const j = b.dataset.u !== undefined ? i - 1 : i + 1; if (j < 0 || j >= files.length) return; [files[i], files[j]] = [files[j], files[i]]; }
+  drawM();
+});
+$('mgo').addEventListener('click', async () => {
+  say(msg, 'جاري الدمج…');
+  try {
+    const out = await PDFLib.PDFDocument.create();
+    for (const f of files) {
+      const doc = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+      (await out.copyPages(doc, doc.getPageIndices())).forEach(p => out.addPage(p));
+    }
+    const bytes = await out.save();
+    download(new Blob([bytes], { type: 'application/pdf' }), 'مدمج.pdf');
+    say(msg, 'تم ✓ ' + out.getPageCount().toLocaleString('ar') + ' صفحة في ملف واحد.');
+  } catch (e) { say(msg, 'ما قدرت أدمج. يمكن أحد الملفات محمي بكلمة مرور أو تالف.', true); }
+});
+let sdoc = null, sname = 'ملف';
+$('sf').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    sdoc = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+    sname = f.name.replace(/\.pdf$/i, '');
+    $('sinfo').textContent = f.name + ': ' + sdoc.getPageCount().toLocaleString('ar') + ' صفحة';
+    $('sopts').classList.remove('hide'); say(msg, '');
+  } catch (err) { say(msg, 'ما قدرت أفتح الملف.', true); }
+});
+const parse = (txt, n) => {
+  const out = [];
+  for (const part of txt.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[,،\s]+/).filter(Boolean)) {
+    const m = part.match(/^(\d+)(?:-(\d+))?$/); if (!m) return null;
+    let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a];
+    for (let i = a; i <= b; i++) if (i >= 1 && i <= n && !out.includes(i - 1)) out.push(i - 1);
+  }
+  return out;
+};
+$('sgo').addEventListener('click', async () => {
+  const idx = parse($('pages').value, sdoc.getPageCount());
+  if (!idx || !idx.length) { say(msg, 'اكتب أرقام صفحات صحيحة، مثل: 1-3, 5', true); return; }
+  const out = await PDFLib.PDFDocument.create();
+  (await out.copyPages(sdoc, idx)).forEach(p => out.addPage(p));
+  download(new Blob([await out.save()], { type: 'application/pdf' }), sname + ' - صفحات.pdf');
+  say(msg, 'تم ✓ ' + idx.length.toLocaleString('ar') + ' صفحة.');
+});
+$('sall').addEventListener('click', async () => {
+  say(msg, 'جاري التقسيم…');
+  const zip = new JSZip(), n = sdoc.getPageCount();
+  for (let i = 0; i < n; i++) {
+    const out = await PDFLib.PDFDocument.create();
+    const [p] = await out.copyPages(sdoc, [i]); out.addPage(p);
+    zip.file(sname + ' - ' + (i + 1) + '.pdf', await out.save());
+  }
+  download(await zip.generateAsync({ type: 'blob' }), sname + ' - صفحات.zip');
+  say(msg, 'تم ✓ ' + n.toLocaleString('ar') + ' ملف داخل ZIP.');
+});
+}
+</script>
+</body>
+</html>

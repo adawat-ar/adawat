@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مطابقة قائمتين من الأسماء | أدوات</title>
+<meta name="description" content="قارن بين قائمتين من الأسماء واعرف مين موجود في الاثنتين ومين ناقص، حتى لو الأسماء مكتوبة بأشكال مختلفة.">
+<link rel="canonical" href="https://adawat-ar.com/mutabaqa/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>قارن بين قائمتين من الأسماء</h1>
+<p>مثلاً: قائمة المسجلين وقائمة الحضور. الصق كل قائمة (اسم في كل سطر)، وتعرف مين حضر ومين غاب، حتى لو الاسم مكتوب بشكل مختلف.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="cols">
+<div><label for="a"><b>القائمة الأولى</b></label><textarea id="a" placeholder="اسم في كل سطر"></textarea></div>
+<div><label for="b"><b>القائمة الثانية</b></label><textarea id="b" placeholder="اسم في كل سطر"></textarea></div>
+</div>
+<p class="note">تقدر تنسخ عمود الأسماء من Excel وتلصقه مباشرة.</p>
+<div class="row"><button class="pri" id="go">قارن</button><button id="demo">مثال</button></div>
+<div class="msg" id="msg"></div>
+<div id="res" class="hide">
+<div class="stats s3" id="stats"></div>
+<div class="tabs" role="tablist">
+<button class="tab on" data-t="both">في الاثنتين</button><button class="tab" data-t="onlyA">بس في الأولى</button><button class="tab" data-t="onlyB">بس في الثانية</button>
+</div>
+<div id="list" class="list"></div>
+<div class="row"><button class="pri" id="copy">انسخ القائمة المعروضة</button></div>
+</div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import { $, copy, say } from '../common.js';
+import { keyOf, sameName, blockKey, isLatinName } from '../names.js';
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let R = null, tab = 'both';
+const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+function compare() {
+  const A = lines('a'), B = lines('b');
+  if (!A.length || !B.length) { say($('msg'), 'الصق الأسماء في القائمتين.', true); return; }
+  say($('msg'), '');
+  const bi = B.map((raw, i) => ({ raw, i, t: keyOf(raw) })).filter(x => x.t.length);
+  const blocks = new Map(), latin = [];
+  for (const x of bi) { const k = blockKey(x.t); if (!blocks.has(k)) blocks.set(k, []); blocks.get(k).push(x); if (isLatinName(x.t)) latin.push(x); }
+  const usedB = new Set(), both = [], onlyA = [];
+  for (const raw of A) {
+    const t = keyOf(raw); if (!t.length) continue;
+    const cands = (blocks.get(blockKey(t)) || []).concat(isLatinName(t) ? bi : latin);
+    const hit = cands.find(x => !usedB.has(x.i) && sameName(t, x.t));
+    if (hit) { usedB.add(hit.i); both.push([raw, hit.raw]); } else onlyA.push(raw);
+  }
+  const onlyB = bi.filter(x => !usedB.has(x.i)).map(x => x.raw);
+  R = { both, onlyA, onlyB };
+  $('stats').innerHTML = [[both.length, 'في الاثنتين'], [onlyA.length, 'بس في الأولى'], [onlyB.length, 'بس في الثانية']].map(([n, l]) => '<div class="stat"><b>' + n.toLocaleString('ar') + '</b><span>' + l + '</span></div>').join('');
+  $('res').classList.remove('hide'); show();
+}
+function show() {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  const items = R[tab];
+  $('list').innerHTML = items.length ? items.map(x => Array.isArray(x) ? '<div>' + esc(x[0]) + (x[0] !== x[1] ? ' <span class="eq">= ' + esc(x[1]) + '</span>' : '') + '</div>' : '<div>' + esc(x) + '</div>').join('') : '<div class="ph">ما فيه أسماء هنا</div>';
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; show(); }));
+$('go').addEventListener('click', compare);
+$('copy').addEventListener('click', () => R && copy(R[tab].map(x => Array.isArray(x) ? x[0] : x).join('\n'), $('msg')));
+$('demo').addEventListener('click', () => {
+  $('a').value = 'عبدالله سعد الشمراني\nأسامة علي القحطاني\nفاطمة خالد الزهراني\nمحمد عبدالرحمن الغامدي\nنورة فهد الدوسري';
+  $('b').value = 'عبد الله سعد الشمرانى\nاسامه علي القحطاني\nMohammed Abdulrahman Alghamdi\nسارة فهد الدوسري';
+  compare();
+});
+}
+</script>
+</body>
+</html>

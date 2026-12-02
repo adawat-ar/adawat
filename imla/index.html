@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدقق إملائي عربي للأخطاء الشائعة | أدوات</title>
+<meta name="description" content="صحح الأخطاء الإملائية الشائعة في النص العربي: إن شاء الله، لكن، هذا، إلى، أنا، والفواصل العربية. مجاني.">
+<link rel="canonical" href="https://adawat-ar.com/imla/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>صحّح الأخطاء الإملائية الشائعة</h1>
+<p>يلقط الأخطاء اللي يقع فيها أغلب الناس، مثل "انشاء الله" و"لاكن" و"هاذا" و"الى"، ويصلح علامات الترقيم.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="two">
+<label for="inp"><b>نصك</b></label>
+<textarea id="inp" placeholder="مثال: انشاء الله بكره نروح الى المدرسه لاكن هاذا اليوم صعب,"></textarea>
+<div class="row"><button class="pri" id="go">صحّح</button><button id="clear">امسح</button></div>
+<div id="changes" class="note"></div>
+<label><b>بعد التصحيح</b></label>
+<div id="view" class="view" aria-live="polite"></div>
+<div class="row"><button class="pri" id="copy">انسخ النص المصحح</button></div>
+<div class="msg" id="msg"></div>
+<p class="note">يصحح الأخطاء الشائعة بس، وما يغني عن المراجعة. الكلمات المظللة هي اللي تغيرت.</p>
+</div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import { $, copy } from '../common.js';
+{
+const L = '\\u0621-\\u064A\\u0660-\\u0669';
+const W = (src, to, why) => [new RegExp('(?<![' + L + '])' + src + '(?![' + L + '])', 'g'), to, why];
+const RULES = [
+  W('(?:ا|إ)نشاء? ?الله', 'إن شاء الله', 'إن شاء الله (مو إنشاء)'),
+  W('ان شاء الله', 'إن شاء الله', 'همزة إن'),
+  W('لاكن', 'لكن', 'لكن بدون ألف'),
+  W('هاذا', 'هذا', 'هذا بدون ألف'), W('هاذه', 'هذه', 'هذه بدون ألف'), W('هاذي', 'هذي', 'هذي بدون ألف'),
+  W('ذالك', 'ذلك', 'ذلك بدون ألف'), W('هاكذا', 'هكذا', 'هكذا بدون ألف'),
+  W('ها?ؤ?و?لاء', 'هؤلاء', 'هؤلاء'),
+  W('اللذي', 'الذي', 'الذي بلام وحدة'), W('اللتي', 'التي', 'التي بلام وحدة'),
+  W('الذى', 'الذي', 'الذي بياء'), W('التى', 'التي', 'التي بياء'),
+  W('الى', 'إلى', 'إلى بهمزة وألف مقصورة'), W('إلي', 'إلى', 'إلى بألف مقصورة'),
+  W('حتي', 'حتى', 'حتى بألف مقصورة'), W('متي', 'متى', 'متى بألف مقصورة'), W('علي الأقل', 'على الأقل', 'على'),
+  W('انا', 'أنا', 'همزة أنا'), W('انت', 'أنت', 'همزة أنت'), W('انتم', 'أنتم', 'همزة أنتم'), W('انتي', 'أنتِ', 'همزة أنتِ'),
+  W('او', 'أو', 'همزة أو'), W('اذا', 'إذا', 'همزة إذا'), W('اين', 'أين', 'همزة أين'),
+  W('ايضا', 'أيضًا', 'أيضًا'), W('ايضاً', 'أيضًا', 'أيضًا'), W('الان', 'الآن', 'الآن بمدة'),
+  W('شيئ', 'شيء', 'شيء همزة على السطر'), W('مسؤل', 'مسؤول', 'مسؤول بواوين'), W('مسئول', 'مسؤول', 'مسؤول'),
+  W('إنشاء الله', 'إن شاء الله', 'إن شاء الله'),
+];
+const PUNCT = [
+  [/([\u0621-\u064A]) ?,/g, '$1،', 'الفاصلة العربية ،'],
+  [/([\u0621-\u064A]) ?\?/g, '$1؟', 'علامة الاستفهام العربية ؟'],
+  [/([\u0621-\u064A]) ?;/g, '$1؛', 'الفاصلة المنقوطة ؛'],
+  [/ +([،؟؛.!:])/g, '$1', 'بدون مسافة قبل علامة الترقيم'],
+  [/([،؟؛!])(?=[\u0621-\u064A])/g, '$1 ', 'مسافة بعد علامة الترقيم'],
+  [/ {2,}/g, ' ', 'مسافة وحدة بين الكلمات'],
+];
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let fixed = '';
+const run = () => {
+  const src = $('inp').value;
+  const counts = new Map();
+  // نعلّم الأجزاء المتغيرة بعلامات خاصة عشان نظللها
+  let s = src;
+  for (const [re, to, why] of RULES) s = s.replace(re, m => { if (m === to) return m; counts.set(why, (counts.get(why) || 0) + 1); return '\u0001' + to + '\u0002'; });
+  for (const [re, to, why] of PUNCT) s = s.replace(re, (...a) => { const r = a[0].replace(re, to); if (r === a[0]) return a[0]; counts.set(why, (counts.get(why) || 0) + 1); return r; });
+  fixed = s.replace(/[\u0001\u0002]/g, '');
+  $('view').innerHTML = esc(s).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>').replace(/\n/g, '<br>') || '<span class="ph">النتيجة تطلع هنا</span>';
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  $('changes').textContent = !src.trim() ? '' : total ? 'تم تصحيح ' + total.toLocaleString('ar') + ': ' + [...counts.entries()].map(([k, v]) => k + (v > 1 ? ' ×' + v.toLocaleString('ar') : '')).join('، ') : 'ما لقيت أخطاء شائعة 👌';
+};
+$('go').addEventListener('click', run);
+$('inp').addEventListener('input', run);
+$('copy').addEventListener('click', () => copy(fixed, $('msg')));
+$('clear').addEventListener('click', () => { $('inp').value = ''; run(); $('inp').focus(); });
+run();
+}
+</script>
+</body>
+</html>
