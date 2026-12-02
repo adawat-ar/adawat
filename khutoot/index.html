@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الخطوط العربية: جرّب نصك بأكثر من 40 خط | أدوات</title>
+<meta name="description" content="اكتب نصك وشوفه بأكثر من 40 خط عربي واحد واحد، وانسخه أو نزّله صورة بالخط اللي يعجبك. مجاني.">
+<link rel="canonical" href="https://adawat-ar.com/khutoot/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=13">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>جرّب نصك بالخطوط العربية</h1>
+<p>اكتب نصك، وقلّب بين الخطوط، واللي يعجبك انسخه صورة.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<label class="opt" for="txt"><b>نصك</b></label>
+<textarea id="txt" class="field" style="min-height:70px" placeholder="اكتب نصك هنا">أدوات عربية</textarea>
+<section class="fontview">
+<div class="fprev" id="prev"><div id="ptext"></div></div>
+<div class="fnav">
+<button id="back" aria-label="الخط السابق">→</button>
+<div class="fname"><b id="fname"></b><span id="fcount"></span></div>
+<button id="next" class="pri" aria-label="الخط التالي">←</button>
+</div>
+</section>
+<div class="chips" id="cols"><button class="chip on" data-c="#111111">نص أسود</button><button class="chip" data-c="#ffffff">نص أبيض</button></div>
+<div class="row stick"><button class="pri" id="copy">انسخ كصورة</button><button id="dl">نزّل الصورة</button></div>
+<div class="msg" id="msg"></div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import { $, say, download, toBlob } from '../common.js?v=13';
+{
+const FONTS = ['Cairo', 'Tajawal', 'Almarai', 'Amiri', 'Aref Ruqaa', 'Reem Kufi', 'El Messiri', 'Lalezar', 'Rakkas', 'Marhey', 'Changa', 'Lateef', 'Scheherazade New', 'Noto Naskh Arabic', 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', 'Readex Pro', 'Markazi Text', 'Mada', 'Harmattan', 'Katibeh', 'Jomhuria', 'Mirza', 'Vibes', 'Blaka', 'Gulzar', 'Kufam', 'Qahiri', 'Alkalami', 'Amiri Quran', 'Reem Kufi Fun', 'Reem Kufi Ink', 'Playpen Sans Arabic', 'Zain', 'Beiruti', 'Ruwudu', 'Badeen Display', 'Noto Nastaliq Urdu', 'Aref Ruqaa Ink', 'Baloo Bhaijaan 2', 'Handjet', 'Noto Sans Arabic'];
+let i = 0, color = '#111111';
+const css = new Map();
+const chars = t => [...new Set([...t.replace(/\s+/g, ' ')])].join('');
+const text = () => $('txt').value.trim() || 'أدوات عربية';
+async function ensure(f) {
+  const t = chars(text()), key = f + '|' + t;
+  if (!css.has(key)) {
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + '&text=' + encodeURIComponent(t) + '&display=block';
+    document.head.append(l);
+    css.set(key, new Promise(r => { l.onload = r; l.onerror = r; }));
+  }
+  await css.get(key);
+  try { await document.fonts.load('48px "' + f + '"', t); } catch (e) {}
+}
+let tick = 0;
+async function show() {
+  const f = FONTS[i], my = ++tick;
+  $('fname').textContent = f; $('fcount').textContent = (i + 1).toLocaleString('ar') + ' من ' + FONTS.length.toLocaleString('ar');
+  $('prev').classList.add('loading');
+  await ensure(f);
+  if (my !== tick) return;
+  const p = $('ptext'); p.textContent = text(); p.style.fontFamily = '"' + f + '", serif'; p.style.color = color;
+  $('prev').classList.toggle('dark', color === '#ffffff'); $('prev').classList.remove('loading');
+  ensure(FONTS[(i + 1) % FONTS.length]);
+}
+const go = d => { i = (i + d + FONTS.length) % FONTS.length; show(); };
+$('next').addEventListener('click', () => go(1));
+$('back').addEventListener('click', () => go(-1));
+document.addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowLeft') go(1); if (e.key === 'ArrowRight') go(-1); });
+let sx = null;
+$('prev').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+$('prev').addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); sx = null; });
+let deb = 0; $('txt').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(show, 250); });
+$('cols').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; color = b.dataset.c; document.querySelectorAll('#cols .chip').forEach(x => x.classList.toggle('on', x === b)); show(); });
+// يرسم النص بالخط المختار على صورة شفافة
+async function render() {
+  const f = FONTS[i], t = text(); await ensure(f);
+  const size = 140, pad = 60, maxW = 1800, c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = size + 'px "' + f + '"';
+  const lines = [];
+  for (const para of t.split('\n')) {
+    let line = '';
+    for (const w of para.split(' ')) { const tryL = line ? line + ' ' + w : w; if (line && x.measureText(tryL).width > maxW) { lines.push(line); line = w; } else line = tryL; }
+    lines.push(line);
+  }
+  const lh = size * 1.6, W = Math.ceil(Math.max(...lines.map(l => x.measureText(l).width))) + pad * 2, H = Math.ceil(lines.length * lh) + pad * 2;
+  c.width = W; c.height = H;
+  x.font = size + 'px "' + f + '"'; x.fillStyle = color; x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  lines.forEach((l, k) => x.fillText(l, W / 2, pad + lh * k + lh / 2));
+  return c;
+}
+$('copy').addEventListener('click', async () => {
+  try {
+    const blob = render().then(c => toBlob(c, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    say($('msg'), 'انسخت ✓ الصقها في الواتساب أو التصميم أو أي مكان.');
+  } catch (e) { say($('msg'), 'متصفحك ما يسمح بنسخ الصور. استخدم زر التنزيل.', true); }
+});
+$('dl').addEventListener('click', async () => { download(await toBlob(await render(), 'image/png'), 'نص بخط ' + FONTS[i] + '.png'); say($('msg'), 'تم ✓'); });
+show();
+}
+</script>
+</body>
+</html>

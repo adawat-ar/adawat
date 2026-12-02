@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=11">
+<link rel="stylesheet" href="../style.css?v=13">
 </head>
 <body>
 <header><div class="in">
@@ -30,20 +30,19 @@
 <canvas id="pad" class="pad"></canvas>
 <div class="row"><button id="clr">امسح التوقيع</button></div>
 </section>
-<div class="shead" style="margin-top:18px"><b>٢. اضغط على المكان اللي تبي تحط فيه التوقيع</b><span id="hint">ارسم توقيعك أول</span></div>
-<label class="opt" for="size">حجم التوقيع</label>
-<input type="range" id="size" min="0.1" max="0.5" step="0.01" value="0.25" class="range">
+<div class="shead" style="margin-top:18px"><b>٢. اضغط مكان التوقيع في الصفحة</b><span id="hint">ارسم توقيعك أول</span></div>
 <div id="pages" class="pages"></div>
-<div class="row stick"><button class="pri" id="dl" disabled>٣. نزّل الملف الموقّع</button><button id="undo" disabled>تراجع</button></div>
+<div class="sigbar" id="sigbar"><label for="size">الحجم</label><input type="range" id="size" min="0.08" max="0.6" step="0.005" value="0.25" class="range"><button id="undo" disabled>شيل التوقيع</button></div>
+<div class="row stick"><button class="pri" id="dl" disabled>٣. نزّل الملف الموقّع</button></div>
 </div>
 <div class="msg" id="msg"></div>
 </main>
 <footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script type="module">
-import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=11';
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=13';
 {
-let bytes = null, name = 'ملف', marks = [], sig = null, inked = false;
+let bytes = null, name = 'ملف', mark = null, sig = null, inked = false;
 const pad = $('pad'), px = pad.getContext('2d');
 function sizePad() {
   const w = pad.clientWidth, h = Math.round(w * 0.4), d = window.devicePixelRatio || 1;
@@ -66,22 +65,25 @@ function makeSig() {
   const c = document.createElement('canvas'); c.width = x1 - x0 + 8; c.height = y1 - y0 + 8;
   c.getContext('2d').drawImage(pad, x0 - 4, y0 - 4, c.width, c.height, 0, 0, c.width, c.height);
   sig = { url: c.toDataURL('image/png'), ratio: c.height / c.width };
-  $('hint').textContent = 'اضغط على الصفحة تحت';
+  if (mark) { mark.url = sig.url; mark.ratio = sig.ratio; place(); }
+  $('hint').textContent = mark ? 'اسحب التوقيع عشان تحركه' : 'اضغط على الصفحة تحت';
 }
 $('clr').addEventListener('click', () => { px.clearRect(0, 0, pad.width, pad.height); inked = false; sig = null; $('hint').textContent = 'ارسم توقيعك أول'; });
-function drawMarks() {
-  document.querySelectorAll('.pg .mk').forEach(m => m.remove());
-  marks.forEach(m => {
-    const pg = document.querySelector('.pg[data-i="' + m.p + '"]'); if (!pg) return;
-    const im = document.createElement('img'); im.className = 'mk'; im.src = m.url; im.alt = '';
-    im.style.left = (m.x * 100) + '%'; im.style.top = (m.y * 100) + '%'; im.style.width = (m.w * 100) + '%';
-    pg.append(im);
-  });
-  $('dl').disabled = !marks.length; $('undo').disabled = !marks.length;
+// توقيع واحد: يتحرك بالسحب، ويكبر ويصغر قدامك
+const el = document.createElement('img'); el.className = 'mk'; el.alt = 'التوقيع'; el.draggable = false;
+function place() {
+  if (!mark) { el.remove(); $('dl').disabled = $('undo').disabled = true; $('sigbar').classList.remove('on'); return; }
+  const pg = document.querySelector('.pg[data-i="' + mark.p + '"]'), r = pg.getBoundingClientRect();
+  mark.h = mark.w * mark.ratio * r.width / r.height;
+  mark.x = Math.min(1 - mark.w, Math.max(0, mark.x)); mark.y = Math.min(1 - mark.h, Math.max(0, mark.y));
+  if (el.parentElement !== pg) pg.append(el);
+  if (el.getAttribute('src') !== mark.url) el.src = mark.url;
+  el.style.left = (mark.x * 100) + '%'; el.style.top = (mark.y * 100) + '%'; el.style.width = (mark.w * 100) + '%';
+  $('dl').disabled = $('undo').disabled = false; $('sigbar').classList.add('on');
 }
 $('f').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  name = f.name.replace(/\.pdf$/i, ''); marks = []; bytes = await f.arrayBuffer();
+  name = f.name.replace(/\.pdf$/i, ''); mark = null; place(); bytes = await f.arrayBuffer();
   $('drop').classList.add('hide'); $('box').classList.remove('hide'); sizePad(); $('pages').innerHTML = '';
   try {
     const pdfjs = await loadPdfJs();
@@ -97,28 +99,40 @@ $('f').addEventListener('change', async e => {
   } catch (err) { say($('msg'), 'ما قدرت أفتح الملف. تأكد إنه PDF وغير محمي.', true); }
 });
 $('pages').addEventListener('click', e => {
+  if (e.target === el || moved) return;
   const pg = e.target.closest('.pg'); if (!pg) return;
   if (!sig) { say($('msg'), 'ارسم توقيعك فوق أول.', true); $('pad').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   say($('msg'), '');
   const r = pg.getBoundingClientRect(), w = +$('size').value, h = w * sig.ratio * r.width / r.height;
-  const x = Math.min(1 - w, Math.max(0, (e.clientX - r.left) / r.width - w / 2)), y = Math.min(1 - h, Math.max(0, (e.clientY - r.top) / r.height - h / 2));
-  marks.push({ p: +pg.dataset.i, x, y, w, h, url: sig.url, ratio: sig.ratio }); drawMarks();
+  mark = { p: +pg.dataset.i, w, url: sig.url, ratio: sig.ratio, x: (e.clientX - r.left) / r.width - w / 2, y: (e.clientY - r.top) / r.height - h / 2 };
+  place(); $('hint').textContent = 'اسحب التوقيع عشان تحركه، أو غيّر حجمه تحت';
 });
-$('undo').addEventListener('click', () => { marks.pop(); drawMarks(); });
+let drag = null, moved = false;
+el.addEventListener('pointerdown', e => { e.preventDefault(); moved = false; drag = { x: e.clientX, y: e.clientY, mx: mark.x, my: mark.y }; el.setPointerCapture(e.pointerId); el.classList.add('drag'); });
+el.addEventListener('pointermove', e => {
+  if (!drag) return; const r = el.parentElement.getBoundingClientRect();
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+  mark.x = drag.mx + dx / r.width; mark.y = drag.my + dy / r.height; place();
+});
+const endDrag = () => { drag = null; el.classList.remove('drag'); setTimeout(() => moved = false, 0); };
+el.addEventListener('pointerup', endDrag); el.addEventListener('pointercancel', endDrag);
+$('size').addEventListener('input', e => {
+  if (!mark) return; const cx = mark.x + mark.w / 2, cy = mark.y + mark.h / 2;
+  mark.w = +e.target.value; const r = el.parentElement.getBoundingClientRect(); mark.h = mark.w * mark.ratio * r.width / r.height;
+  mark.x = cx - mark.w / 2; mark.y = cy - mark.h / 2; place();
+});
+$('undo').addEventListener('click', () => { mark = null; place(); $('hint').textContent = sig ? 'اضغط على الصفحة تحت' : 'ارسم توقيعك أول'; });
 $('dl').addEventListener('click', async () => {
+  if (!mark) return;
   try {
     const doc = await PDFLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
-    const pages = doc.getPages(), cache = new Map();
-    for (const m of marks) {
-      if (!cache.has(m.url)) cache.set(m.url, await doc.embedPng(m.url));
-      const p = pages[m.p], { width: W, height: H } = p.getSize(), w = m.w * W, h = w * m.ratio;
-      p.drawImage(cache.get(m.url), { x: m.x * W, y: H - m.y * H - h, width: w, height: h });
-    }
+    const p = doc.getPages()[mark.p], { width: W, height: H } = p.getSize(), w = mark.w * W, h = w * mark.ratio;
+    p.drawImage(await doc.embedPng(mark.url), { x: mark.x * W, y: H - mark.y * H - h, width: w, height: h });
     download(new Blob([await doc.save()], { type: 'application/pdf' }), name + ' - موقّع.pdf');
     say($('msg'), 'تم ✓ نزل الملف الموقّع');
   } catch (err) { say($('msg'), 'ما قدرت أحفظ الملف.', true); }
 });
-window.addEventListener('resize', () => { if (!$('box').classList.contains('hide') && !inked) sizePad(); });
+window.addEventListener('resize', () => { if (!$('box').classList.contains('hide') && !inked) sizePad(); if (mark) place(); });
 }
 </script>
 </body>
