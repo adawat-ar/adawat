@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=17">
+<link rel="stylesheet" href="../style.css?v=18">
 </head>
 <body>
 <header><div class="in">
@@ -34,10 +34,10 @@
 <div id="list" class="list"></div>
 <div class="msg" id="msg"></div>
 </main>
-<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+<footer><div class="in"><a class="back" href="../">ارجع للأدوات</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb } from '../common.js?v=17';
+import { $, say, download, kb } from '../common.js?v=18';
 {
 let files = [], outs = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
