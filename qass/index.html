@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قص الصورة بمقاس محدد | أدوات</title>
+<meta name="description" content="قص صورتك بمقاس الصورة الشخصية 4×6 أو 3×4 أو مربع، وحرّكها وكبّرها بإصبعك. مجاني، والصورة ما تطلع من جهازك.">
+<link rel="canonical" href="https://adawat-ar.com/qass/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=11">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>قص الصورة بالمقاس اللي تبيه</h1>
+<p>اختر المقاس، وحرّك الصورة داخل الإطار، ونزّلها.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="drop" id="drop"><b>اختر صورة</b><small>وبعدين اختر المقاس</small>
+<div class="row center"><label class="btn pri" for="f">اختر صورة</label><input type="file" id="f" accept="image/*"></div></div>
+<div id="box" class="hide">
+<div class="chips" id="sizes">
+<button class="chip on" data-r="2:3" data-w="472" data-h="709">صورة شخصية 4×6</button>
+<button class="chip" data-r="3:4" data-w="354" data-h="472">3×4</button>
+<button class="chip" data-r="1:1" data-w="1080" data-h="1080">مربع</button>
+<button class="chip" data-r="16:9" data-w="1920" data-h="1080">عرضي</button>
+</div>
+<div class="cropwrap"><canvas id="cv" class="cropcv"></canvas></div>
+<p class="note center-t">اسحب الصورة عشان تحركها</p>
+<label class="opt" for="zoom">تكبير</label>
+<input type="range" id="zoom" min="1" max="4" step="0.01" value="1" class="range">
+<div class="row stick"><button class="pri" id="dl">نزّل الصورة</button><button id="again">صورة ثانية</button></div>
+</div>
+<div class="msg" id="msg"></div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=11';
+{
+let img = null, rw = 2, rh = 3, outW = 472, outH = 709, zoom = 1, ox = 0, oy = 0, VW = 0, VH = 0, base = 1;
+const cv = $('cv'), ctx = cv.getContext('2d');
+function layout() {
+  const max = Math.min(cv.parentElement.clientWidth, 480);
+  VW = max; VH = Math.round(max * rh / rw);
+  if (VH > window.innerHeight * 0.55) { VH = Math.round(window.innerHeight * 0.55); VW = Math.round(VH * rw / rh); }
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = VW * dpr; cv.height = VH * dpr; cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  base = Math.max(VW / img.width, VH / img.height);
+}
+function clamp() {
+  const s = base * zoom, w = img.width * s, h = img.height * s;
+  ox = Math.min(0, Math.max(VW - w, ox)); oy = Math.min(0, Math.max(VH - h, oy));
+}
+function draw() { clamp(); ctx.clearRect(0, 0, VW, VH); const s = base * zoom; ctx.drawImage(img, ox, oy, img.width * s, img.height * s); }
+function center() { const s = base * zoom; ox = (VW - img.width * s) / 2; oy = (VH - img.height * s) / 2; }
+$('f').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { img = await readImg(f, 3000); } catch (err) { say($('msg'), 'ما قدرت أفتح الصورة. صور الآيفون (HEIC) تفتح من متصفح Safari.', true); return; }
+  $('drop').classList.add('hide'); $('box').classList.remove('hide'); say($('msg'), '');
+  zoom = 1; $('zoom').value = 1; layout(); center(); draw();
+});
+$('sizes').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+  [rw, rh] = b.dataset.r.split(':').map(Number); outW = +b.dataset.w; outH = +b.dataset.h;
+  layout(); center(); draw();
+});
+$('zoom').addEventListener('input', e => {
+  const cx = VW / 2, cy = VH / 2, s0 = base * zoom; zoom = +e.target.value; const s1 = base * zoom;
+  ox = cx - (cx - ox) * s1 / s0; oy = cy - (cy - oy) * s1 / s0; draw();
+});
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, ox, oy }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; ox = drag.ox + e.clientX - drag.x; oy = drag.oy + e.clientY - drag.y; draw(); });
+cv.addEventListener('pointerup', () => drag = null);
+cv.addEventListener('pointercancel', () => drag = null);
+window.addEventListener('resize', () => { if (img) { const fx = ox / VW, fy = oy / VH; layout(); ox = fx * VW; oy = fy * VH; draw(); } });
+$('dl').addEventListener('click', async () => {
+  const o = document.createElement('canvas'); o.width = outW; o.height = outH;
+  const k = outW / VW, s = base * zoom * k, x = o.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, outW, outH);
+  x.imageSmoothingQuality = 'high'; x.drawImage(img, ox * k, oy * k, img.width * s, img.height * s);
+  download(await toBlob(o, 'image/jpeg', 0.92), 'صورة مقصوصة.jpg');
+  say($('msg'), 'تم ✓ المقاس ' + outW + '×' + outH + ' بكسل');
+});
+$('again').addEventListener('click', () => { $('box').classList.add('hide'); $('drop').classList.remove('hide'); say($('msg'), ''); });
+}
+</script>
+</body>
+</html>

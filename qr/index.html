@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إنشاء رمز QR | أدوات</title>
+<meta name="description" content="اصنع رمز QR لأي رابط أو نص أو رقم جوال أو شبكة واي فاي، ونزّله صورة. مجاني وبالعربي.">
+<link rel="canonical" href="https://adawat-ar.com/qr/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=11">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>اصنع رمز QR</h1>
+<p>اكتب رابط أو نص، ويطلع الرمز فوراً.</p>
+
+</div></header>
+<main>
+<div class="tabs" role="tablist"><button class="tab on" data-t="text">رابط أو نص</button><button class="tab" data-t="wifi">شبكة واي فاي</button></div>
+<section class="panel">
+<div id="pText"><label class="opt" for="txt"><b>الرابط أو النص</b></label><textarea id="txt" class="field" style="min-height:90px" placeholder="مثال: https://adawat-ar.com"></textarea></div>
+<div id="pWifi" class="hide">
+<label class="opt" for="ssid"><b>اسم الشبكة</b></label><input id="ssid" class="field" autocomplete="off">
+<label class="opt" for="pass"><b>كلمة المرور</b></label><input id="pass" class="field" autocomplete="off">
+</div>
+<div class="qrbox"><canvas id="qr"></canvas><span id="ph">الرمز يطلع هنا</span></div>
+<div class="row"><button class="pri" id="dl" disabled>نزّل الرمز</button></div>
+<div class="msg" id="msg"></div>
+</section>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module">
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs, copy } from '../common.js?v=11';
+{
+let mode = 'text';
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+const wesc = s => s.replace(/([\\;,:"])/g, '\\$1');
+const data = () => mode === 'text' ? $('txt').value.trim() : ($('ssid').value.trim() ? 'WIFI:T:' + ($('pass').value ? 'WPA' : 'nopass') + ';S:' + wesc($('ssid').value.trim()) + ';P:' + wesc($('pass').value) + ';;' : '');
+const c = $('qr');
+function draw() {
+  const d = data();
+  $('ph').classList.toggle('hide', !!d); c.classList.toggle('hide', !d); $('dl').disabled = !d;
+  if (!d) return;
+  let q;
+  try { q = qrcode(0, 'M'); q.addData(d); q.make(); } catch (e) { say($('msg'), 'النص طويل جداً على رمز QR.', true); $('dl').disabled = true; return; }
+  say($('msg'), '');
+  const n = q.getModuleCount(), quiet = 4, cell = Math.max(8, Math.floor(1024 / (n + quiet * 2)));
+  c.width = c.height = (n + quiet * 2) * cell;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + quiet) * cell, (r + quiet) * cell, cell, cell);
+}
+['txt', 'ssid', 'pass'].forEach(id => $(id).addEventListener('input', draw));
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.t; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  $('pText').classList.toggle('hide', mode !== 'text'); $('pWifi').classList.toggle('hide', mode !== 'wifi'); draw();
+}));
+$('dl').addEventListener('click', async () => download(await toBlob(c, 'image/png'), 'رمز QR.png'));
+draw();
+}
+</script>
+</body>
+</html>

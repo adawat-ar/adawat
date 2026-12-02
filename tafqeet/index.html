@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحويل الأرقام إلى كلمات (التفقيط) | أدوات</title>
+<meta name="description" content="اكتب المبلغ ويتحول لكلمات عربية صحيحة للشيكات والفواتير والعقود: 1500 تصير فقط ألف وخمسمائة ريال لا غير.">
+<link rel="canonical" href="https://adawat-ar.com/tafqeet/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=11">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>حوّل المبلغ إلى كلمات</h1>
+<p>للشيكات والفواتير والعقود: اكتب الرقم ويطلع مكتوب بالعربي.</p>
+
+</div></header>
+<main>
+<section class="panel">
+<label class="opt" for="n"><b>المبلغ</b></label>
+<input id="n" class="field big-in" inputmode="decimal" placeholder="مثال: 1500.50" autocomplete="off">
+<div class="tabs" role="tablist" style="margin-top:12px"><button class="tab on" data-c="sar">ريال سعودي</button><button class="tab" data-c="none">رقم فقط</button></div>
+<div class="result"><b id="out" class="words">—</b></div>
+<div class="row"><button class="pri" id="copy">انسخ</button></div>
+<div class="msg" id="msg"></div>
+</section>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import { $, copy } from '../common.js?v=11';
+import { tafqeet } from './tafqeet.js?v=11';
+{
+let cur = 'sar';
+const run = () => { const v = $('n').value.trim(); if (!v) { $('out').textContent = '—'; return; } const r = tafqeet(v, cur); $('out').textContent = r || 'اكتب رقم صحيح، مثل 1500 أو 250.75'; };
+$('n').addEventListener('input', run);
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { cur = b.dataset.c; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); run(); }));
+$('copy').addEventListener('click', () => { const t = $('out').textContent; if (t && t !== '—') copy(t, $('msg')); });
+}
+</script>
+</body>
+</html>

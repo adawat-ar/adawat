@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التوقيع على ملف PDF | أدوات</title>
+<meta name="description" content="ارسم توقيعك بإصبعك وحطه على ملف PDF في أي مكان، ونزّل الملف موقّع. مجاني، والملف ما يطلع من جهازك.">
+<link rel="canonical" href="https://adawat-ar.com/tawqee/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=11">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>وقّع على ملف PDF</h1>
+<p>ارسم توقيعك، واضغط على المكان اللي تبيه في الصفحة، ونزّل الملف.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="drop" id="drop"><b>اختر ملف PDF</b><small>وبعدين ارسم توقيعك</small>
+<div class="row center"><label class="btn pri" for="f">اختر ملف</label><input type="file" id="f" accept="application/pdf,.pdf"></div></div>
+<div id="box" class="hide">
+<section class="panel">
+<div class="shead"><b>١. ارسم توقيعك</b></div>
+<canvas id="pad" class="pad"></canvas>
+<div class="row"><button id="clr">امسح التوقيع</button></div>
+</section>
+<div class="shead" style="margin-top:18px"><b>٢. اضغط على المكان اللي تبي تحط فيه التوقيع</b><span id="hint">ارسم توقيعك أول</span></div>
+<label class="opt" for="size">حجم التوقيع</label>
+<input type="range" id="size" min="0.1" max="0.5" step="0.01" value="0.25" class="range">
+<div id="pages" class="pages"></div>
+<div class="row stick"><button class="pri" id="dl" disabled>٣. نزّل الملف الموقّع</button><button id="undo" disabled>تراجع</button></div>
+</div>
+<div class="msg" id="msg"></div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script type="module">
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=11';
+{
+let bytes = null, name = 'ملف', marks = [], sig = null, inked = false;
+const pad = $('pad'), px = pad.getContext('2d');
+function sizePad() {
+  const w = pad.clientWidth, h = Math.round(w * 0.4), d = window.devicePixelRatio || 1;
+  pad.width = w * d; pad.height = h * d; pad.style.height = h + 'px';
+  px.setTransform(d, 0, 0, d, 0, 0); px.lineWidth = 3; px.lineCap = px.lineJoin = 'round'; px.strokeStyle = '#0b1f4d';
+}
+let pen = null;
+pad.addEventListener('pointerdown', e => { const r = pad.getBoundingClientRect(); pen = [e.clientX - r.left, e.clientY - r.top]; pad.setPointerCapture(e.pointerId); });
+pad.addEventListener('pointermove', e => {
+  if (!pen) return; const r = pad.getBoundingClientRect(), p = [e.clientX - r.left, e.clientY - r.top];
+  px.beginPath(); px.moveTo(...pen); px.lineTo(...p); px.stroke(); pen = p; inked = true;
+});
+const endPen = () => { if (pen && inked) makeSig(); pen = null; };
+pad.addEventListener('pointerup', endPen); pad.addEventListener('pointercancel', endPen);
+function makeSig() {
+  const d = px.getImageData(0, 0, pad.width, pad.height).data;
+  let x0 = pad.width, y0 = pad.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < pad.height; y++) for (let x = 0; x < pad.width; x++) if (d[(y * pad.width + x) * 4 + 3] > 10) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 <= x0) return;
+  const c = document.createElement('canvas'); c.width = x1 - x0 + 8; c.height = y1 - y0 + 8;
+  c.getContext('2d').drawImage(pad, x0 - 4, y0 - 4, c.width, c.height, 0, 0, c.width, c.height);
+  sig = { url: c.toDataURL('image/png'), ratio: c.height / c.width };
+  $('hint').textContent = 'اضغط على الصفحة تحت';
+}
+$('clr').addEventListener('click', () => { px.clearRect(0, 0, pad.width, pad.height); inked = false; sig = null; $('hint').textContent = 'ارسم توقيعك أول'; });
+function drawMarks() {
+  document.querySelectorAll('.pg .mk').forEach(m => m.remove());
+  marks.forEach(m => {
+    const pg = document.querySelector('.pg[data-i="' + m.p + '"]'); if (!pg) return;
+    const im = document.createElement('img'); im.className = 'mk'; im.src = m.url; im.alt = '';
+    im.style.left = (m.x * 100) + '%'; im.style.top = (m.y * 100) + '%'; im.style.width = (m.w * 100) + '%';
+    pg.append(im);
+  });
+  $('dl').disabled = !marks.length; $('undo').disabled = !marks.length;
+}
+$('f').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  name = f.name.replace(/\.pdf$/i, ''); marks = []; bytes = await f.arrayBuffer();
+  $('drop').classList.add('hide'); $('box').classList.remove('hide'); sizePad(); $('pages').innerHTML = '';
+  try {
+    const pdfjs = await loadPdfJs();
+    const doc = await pdfjs.getDocument({ data: bytes.slice(0) }).promise;
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i), v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 1100 / v0.width });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const w = document.createElement('div'); w.className = 'pg'; w.dataset.i = i - 1; w.append(c);
+      const lab = document.createElement('span'); lab.className = 'pgn'; lab.textContent = 'صفحة ' + i.toLocaleString('ar'); w.append(lab);
+      $('pages').append(w);
+    }
+  } catch (err) { say($('msg'), 'ما قدرت أفتح الملف. تأكد إنه PDF وغير محمي.', true); }
+});
+$('pages').addEventListener('click', e => {
+  const pg = e.target.closest('.pg'); if (!pg) return;
+  if (!sig) { say($('msg'), 'ارسم توقيعك فوق أول.', true); $('pad').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  say($('msg'), '');
+  const r = pg.getBoundingClientRect(), w = +$('size').value, h = w * sig.ratio * r.width / r.height;
+  const x = Math.min(1 - w, Math.max(0, (e.clientX - r.left) / r.width - w / 2)), y = Math.min(1 - h, Math.max(0, (e.clientY - r.top) / r.height - h / 2));
+  marks.push({ p: +pg.dataset.i, x, y, w, h, url: sig.url, ratio: sig.ratio }); drawMarks();
+});
+$('undo').addEventListener('click', () => { marks.pop(); drawMarks(); });
+$('dl').addEventListener('click', async () => {
+  try {
+    const doc = await PDFLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+    const pages = doc.getPages(), cache = new Map();
+    for (const m of marks) {
+      if (!cache.has(m.url)) cache.set(m.url, await doc.embedPng(m.url));
+      const p = pages[m.p], { width: W, height: H } = p.getSize(), w = m.w * W, h = w * m.ratio;
+      p.drawImage(cache.get(m.url), { x: m.x * W, y: H - m.y * H - h, width: w, height: h });
+    }
+    download(new Blob([await doc.save()], { type: 'application/pdf' }), name + ' - موقّع.pdf');
+    say($('msg'), 'تم ✓ نزل الملف الموقّع');
+  } catch (err) { say($('msg'), 'ما قدرت أحفظ الملف.', true); }
+});
+window.addEventListener('resize', () => { if (!$('box').classList.contains('hide') && !inked) sizePad(); });
+}
+</script>
+</body>
+</html>
