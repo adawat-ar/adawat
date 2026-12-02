@@ -102,3 +102,10 @@ mark{background:light-dark(#cdeffd,#0f4c81);color:inherit;border-radius:4px;padd
 .result b{font-size:clamp(24px,6.5vw,34px);line-height:1.3;color:var(--navy)}
 .result small{font-size:16px;color:var(--mut)}
 .trio .field{min-height:50px;font-size:18px}
+.trio select.field{padding-inline:8px}
+@media(max-width:520px){
+.trio{grid-template-columns:1fr 1fr;grid-template-areas:"m m" "d y"}
+.trio label:nth-child(1){grid-area:d}
+.trio label:nth-child(2){grid-area:m}
+.trio label:nth-child(3){grid-area:y}
+}
