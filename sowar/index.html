@@ -12,13 +12,14 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=33">
+<link rel="stylesheet" href="../style.css?v=34">
 </head>
 <body>
 <header><div class="in">
 <a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
 <h1>صغّر حجم الصور</h1>
 <p>للمنصات اللي ترفض الصورة لأن حجمها كبير. اختر المقاس والحجم، وشوف الصورة قبل لا تنزلها.</p>
+
 </div></header>
 <main>
 <div class="drop" id="drop"><b>اختر الصور</b><small>تقدر تختار أكثر من صورة</small>
@@ -28,21 +29,37 @@
 <select id="sz" class="field">
 <option value="web" selected>عادي (للمواقع والواتساب)</option>
 <option value="same">نفس مقاس الصورة</option>
-<optgroup label="صور شخصية ورسمية">
+<optgroup label="صور شخصية ورسمية (سم)">
 <option value="4x6">صورة شخصية ٤×٦</option>
 <option value="3x4">صورة شخصية ٣×٤</option>
 <option value="2x3">صورة شخصية ٢×٣</option>
+<option value="25x3">صورة شخصية ٢٫٥×٣</option>
+<option value="3x3">صورة شخصية ٣×٣</option>
+<option value="4x5">صورة شخصية ٤×٥</option>
 <option value="35x45">جواز وتأشيرة ٣٫٥×٤٫٥ (شنغن وبريطانيا)</option>
 <option value="5x5">تأشيرة أمريكا ٥×٥</option>
+<option value="5x7">صورة ٥×٧</option>
+</optgroup>
+<optgroup label="طباعة الصور (سم)">
+<option value="10x15">طباعة ١٠×١٥</option>
+<option value="13x18">طباعة ١٣×١٨</option>
+<option value="20x25">طباعة ٢٠×٢٥</option>
+<option value="card">بطاقة عمل ٩×٥</option>
 </optgroup>
 <optgroup label="سوشال ميديا">
-<option value="sq">مربع (بروفايل وانستقرام)</option>
+<option value="sq">مربع (بروفايل وانستقرام وواتساب)</option>
 <option value="ig45">انستقرام طولي ٤:٥</option>
-<option value="story">ستوري وحالة واتساب وتيك توك</option>
-<option value="wide">عرضي (يوتيوب وتويتر) ١٦:٩</option>
+<option value="story">ستوري وحالة واتساب وتيك توك وسناب</option>
+<option value="wide">صورة فيديو يوتيوب، وعرضي ١٦:٩</option>
+<option value="fbpost">منشور فيسبوك ولينكدإن</option>
+<option value="fbcover">غلاف فيسبوك</option>
+<option value="xcover">غلاف تويتر (X)</option>
+<option value="licover">غلاف لينكدإن</option>
+<option value="pin">بنترست ٢:٣</option>
 </optgroup>
-<optgroup label="أخرى">
+<optgroup label="أوراق">
 <option value="a4">ورقة A4</option>
+<option value="a5">ورقة A5</option>
 </optgroup>
 </select>
 <label class="opt" for="target">الحجم المطلوب (أقصى حد)</label>
@@ -56,14 +73,18 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb } from '../common.js?v=33';
+import { $, say, download, kb } from '../common.js?v=34';
 {
 let items = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // المقاسات: 4×6 و3×4 بدقة 300 نقطة في البوصة (مقاس الطباعة الحقيقي)
-const SIZES = { same: {}, web: { max: 1280 }, '4x6': { w: 472, h: 709 }, '3x4': { w: 354, h: 472 }, '2x3': { w: 236, h: 354 },
-  '35x45': { w: 413, h: 531 }, '5x5': { w: 600, h: 600 }, sq: { w: 1080, h: 1080 }, ig45: { w: 1080, h: 1350 }, story: { w: 1080, h: 1920 },
-  wide: { w: 1280, h: 720 }, a4: { w: 1240, h: 1754 } };
+const cm = (w, h) => ({ w: Math.round(w / 2.54 * 300), h: Math.round(h / 2.54 * 300) }); // بدقة الطباعة 300
+const SIZES = { same: {}, web: { max: 1280 },
+  '4x6': cm(4, 6), '3x4': cm(3, 4), '2x3': cm(2, 3), '25x3': cm(2.5, 3), '3x3': cm(3, 3), '4x5': cm(4, 5), '35x45': cm(3.5, 4.5), '5x5': cm(5.08, 5.08), '5x7': cm(5, 7),
+  '10x15': cm(10, 15), '13x18': cm(13, 18), '20x25': cm(20, 25), card: cm(9, 5),
+  sq: { w: 1080, h: 1080 }, ig45: { w: 1080, h: 1350 }, story: { w: 1080, h: 1920 }, wide: { w: 1280, h: 720 }, fbpost: { w: 1200, h: 630 },
+  fbcover: { w: 1640, h: 624 }, xcover: { w: 1500, h: 500 }, licover: { w: 1584, h: 396 }, pin: { w: 1000, h: 1500 },
+  a4: { w: 1240, h: 1754 }, a5: { w: 874, h: 1240 } };
 const spec = () => SIZES[$('sz').value];
 // الجزء اللي ينقص من الصورة حسب المقاس ومكان السحب (fx, fy من 0 إلى 1)
 function cropOf(it) {
