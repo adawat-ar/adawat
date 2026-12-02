@@ -53,7 +53,7 @@ async function loadModel() {
   tf = await import(TF);
   tf.env.allowLocalModels = false;
   $('busyT').textContent = 'أول مرة: جاري تجهيز الأداة…';
-  model = await tf.AutoModel.from_pretrained('Xenova/modnet', { dtype: 'fp16' });
+  model = await tf.AutoModel.from_pretrained('Xenova/modnet', { dtype: 'fp32' });
   processor = await tf.AutoProcessor.from_pretrained('Xenova/modnet');
 }
 async function readImg(file, max) {
@@ -95,6 +95,8 @@ $('f').addEventListener('change', async e => {
     const { output } = await model({ input: pixel_values });
     const mask = await tf.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(W, H);
     alpha = mask.data;
+    let on = 0; for (let i = 0; i < alpha.length; i += 16) if (alpha[i] > 128) on++;
+    if (on < alpha.length / 16 * 0.01) throw new Error('empty mask');
     if (bg === 'none') bg = '#ffffff', document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.bg === '#ffffff'));
     draw(); $('busy').classList.add('hide'); $('dl').disabled = false;
   } catch (err) { $('busy').classList.add('hide'); say($('msg'), 'ما قدرت أقص الخلفية. تأكد إن الإنترنت شغال أول مرة، وجرب مرة ثانية.', true); }
