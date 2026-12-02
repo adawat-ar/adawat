@@ -179,7 +179,9 @@ mark{background:light-dark(#cdeffd,#0f4c81);color:inherit;border-radius:4px;padd
 .pg .mk.sel{outline-color:var(--sky)}
 .pg .mk.drag{cursor:grabbing;outline-style:solid}
 .sigbar{position:sticky;bottom:76px;z-index:2;display:none;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 12px;margin-top:10px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
-.sigbar.on{display:grid;grid-template-columns:auto 1fr auto;row-gap:2px}
+.sigbar.on{display:grid;grid-template-columns:auto 1fr;row-gap:2px}
+.sigbtns{grid-column:1/3;display:flex;gap:8px}
+.sigbtns button{flex:1;padding:0 8px}
 .sigbar label{font-size:15px;color:var(--mut);flex:none}
 .sigbar .range{flex:1}
 .sigbar button{flex:none;min-height:40px}

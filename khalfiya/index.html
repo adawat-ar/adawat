@@ -91,24 +91,51 @@ function borderColor() {
   const ok = pts.filter(p => near(p * 4, c) < TOL / 2).length / pts.length;
   return ok > 0.8 ? { c, seeds: pts.filter(p => near(p * 4, c) < TOL) } : null;
 }
-// يمسح كل المنطقة المتصلة اللي لونها قريب من c، ويخلي الأطراف ناعمة
-function cutFrom(seeds, c) {
-  const seen = new Uint8Array(W * H), stack = [];
-  for (const p of seeds) if (!seen[p]) { seen[p] = 1; stack.push(p); }
-  while (stack.length) {
-    const p = stack.pop(); alpha[p] = 0;
-    const x = p % W, y = (p / W) | 0;
-    const nb = [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1];
-    for (const q of nb) if (q >= 0 && !seen[q] && alpha[q] && near(q * 4, c) < TOL) { seen[q] = 1; stack.push(q); }
+// يمسح المنطقة المتصلة: يمشي مع تدرج الألوان، ويوقف عند الحدود الواضحة (مثل إطار الشعار)
+const STEP = 40, DRIFT = 70;
+function cutFrom(seeds) {
+  const N = W * H, seen = new Uint8Array(N), ref = new Float32Array(N * 3), q = new Int32Array(N);
+  let qh = 0, qt = 0, n = 0;
+  for (const p of seeds) if (!seen[p] && alpha[p]) { seen[p] = 1; ref[p * 3] = pix[p * 4]; ref[p * 3 + 1] = pix[p * 4 + 1]; ref[p * 3 + 2] = pix[p * 4 + 2]; q[qt++] = p; }
+  while (qh < qt) {
+    const p = q[qh++], x = p % W; alpha[p] = 0; n++;
+    const r0 = ref[p * 3], r1 = ref[p * 3 + 1], r2 = ref[p * 3 + 2], c0 = pix[p * 4], c1 = pix[p * 4 + 1], c2 = pix[p * 4 + 2];
+    for (let k = 0; k < 4; k++) {
+      const v = k === 0 ? (x > 0 ? p - 1 : -1) : k === 1 ? (x < W - 1 ? p + 1 : -1) : k === 2 ? p - W : p + W;
+      if (v < 0 || v >= N || seen[v] || !alpha[v]) continue;
+      const d0 = pix[v * 4], d1 = pix[v * 4 + 1], d2 = pix[v * 4 + 2];
+      if (Math.abs(d0 - c0) + Math.abs(d1 - c1) + Math.abs(d2 - c2) >= STEP) continue;
+      if (Math.abs(d0 - r0) + Math.abs(d1 - r1) + Math.abs(d2 - r2) >= DRIFT) continue;
+      seen[v] = 1; ref[v * 3] = r0 * 0.9 + d0 * 0.1; ref[v * 3 + 1] = r1 * 0.9 + d1 * 0.1; ref[v * 3 + 2] = r2 * 0.9 + d2 * 0.1; q[qt++] = v;
+    }
   }
-  for (let p = 0; p < W * H; p++) {
+  // أطراف ناعمة: البكسل اللي على الحد ياخذ شفافية حسب قربه من لون الخلفية جنبه
+  for (let p = 0; p < N; p++) {
     if (seen[p] || !alpha[p]) continue;
-    const x = p % W, y = (p / W) | 0;
-    if (!((x > 0 && seen[p - 1]) || (x < W - 1 && seen[p + 1]) || (y > 0 && seen[p - W]) || (y < H - 1 && seen[p + W]))) continue;
-    const a = Math.max(0, Math.min(1, (near(p * 4, c) - TOL * 0.5) / TOL));
+    const x = p % W, nb = [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W];
+    let m = -1; for (const v of nb) if (v >= 0 && v < N && seen[v]) { m = v; break; }
+    if (m < 0) continue;
+    const c = [ref[m * 3], ref[m * 3 + 1], ref[m * 3 + 2]];
+    const a = Math.max(0, Math.min(1, (near(p * 4, c) - 25) / 70));
     alpha[p] = Math.min(alpha[p], Math.round(a * 255));
     if (a > 0 && a < 1) for (let k = 0; k < 3; k++) fgPix[p * 4 + k] = Math.max(0, Math.min(255, (pix[p * 4 + k] - c[k] * (1 - a)) / a));
   }
+  return n / N;
+}
+// الشعارات والتصاميم فيها مساحات لونها ثابت، والصور الحقيقية لا
+function isGraphic() {
+  let flat = 0, all = 0;
+  for (let y = 0; y < H - 1; y += 2) for (let x = 0; x < W - 1; x += 2) {
+    const i = (y * W + x) * 4, r = i + 4, d = i + W * 4; all++;
+    if (Math.abs(pix[i] - pix[r]) + Math.abs(pix[i + 1] - pix[r + 1]) + Math.abs(pix[i + 2] - pix[r + 2]) + Math.abs(pix[i] - pix[d]) + Math.abs(pix[i + 1] - pix[d + 1]) + Math.abs(pix[i + 2] - pix[d + 2]) < 6) flat++;
+  }
+  return flat / all > 0.45;
+}
+function borderPts() {
+  const pts = [];
+  for (let x = 0; x < W; x++) pts.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y++) pts.push(y * W, y * W + W - 1);
+  return pts;
 }
 $('f').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -120,8 +147,14 @@ $('f').addEventListener('change', async e => {
   $('drop').classList.add('hide'); $('work').classList.remove('hide'); $('busy').classList.remove('hide'); $('dl').disabled = true;
   draw();
   const flat = borderColor();
-  if (flat) {
-    alpha = new Uint8ClampedArray(W * H).fill(255); cutFrom(flat.seeds, flat.c);
+  let done = false;
+  if (flat || isGraphic()) {
+    alpha = new Uint8ClampedArray(W * H).fill(255);
+    const cut = cutFrom(flat ? flat.seeds : borderPts());
+    done = cut > 0.05 && cut < 0.95;
+    if (!done) { alpha = null; fgPix = new Uint8ClampedArray(pix); }
+  }
+  if (done) {
     if (bg === 'none') bg = '#ffffff', document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.bg === '#ffffff'));
     draw(); $('busy').classList.add('hide'); $('dl').disabled = false; $('tapHint').classList.remove('hide');
     return;
@@ -147,7 +180,7 @@ cv.addEventListener('click', e => {
   const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) * W / r.width), y = Math.floor((e.clientY - r.top) * H / r.height);
   const p = y * W + x; if (p < 0 || p >= W * H || !alpha[p]) return;
   hist.push([alpha.slice(), fgPix.slice()]); if (hist.length > 15) hist.shift();
-  cutFrom([p], [pix[p * 4], pix[p * 4 + 1], pix[p * 4 + 2]]); draw(); $('undo').classList.remove('hide');
+  cutFrom([p]); draw(); $('undo').classList.remove('hide');
 });
 $('undo').addEventListener('click', () => { const h = hist.pop(); if (!h) return; [alpha, fgPix] = h; draw(); if (!hist.length) $('undo').classList.add('hide'); });
 $('sw').addEventListener('click', e => {

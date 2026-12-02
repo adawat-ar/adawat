@@ -32,7 +32,7 @@
 </section>
 <div class="shead" style="margin-top:18px"><b>٢. اضغط مكان التوقيع في الصفحة</b><span id="hint">ارسم توقيعك أول</span></div>
 <div id="pages" class="pages"></div>
-<div class="sigbar" id="sigbar"><label for="size">الحجم</label><input type="range" id="size" min="0.08" max="0.6" step="0.005" value="0.25" class="range"><button id="undo">شيل التوقيع</button><label for="rot">التدوير</label><input type="range" id="rot" min="-180" max="180" step="1" value="0" class="range"><button id="all" class="hide">كل الصفحات</button></div>
+<div class="sigbar" id="sigbar"><label for="size">الحجم</label><input type="range" id="size" min="0.08" max="0.6" step="0.005" value="0.25" class="range"><label for="rot">التدوير</label><input type="range" id="rot" min="-180" max="180" step="1" value="0" class="range"><div class="sigbtns"><button id="add">+ توقيع ثاني</button><button id="all" class="hide">كل الصفحات</button><button id="undo">شيل</button></div></div>
 <div class="row stick"><button class="pri" id="dl" disabled>٣. نزّل الملف الموقّع</button></div>
 </div>
 <div class="msg" id="msg"></div>
@@ -123,7 +123,7 @@ $('pages').addEventListener('click', e => {
   if (!sig) { say($('msg'), 'ارسم توقيعك فوق أول.', true); $('pad').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   say($('msg'), '');
   const p = +pg.dataset.i, r = pg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-  let m = marks.find(k => k.p === p);
+  let m = cur && cur.p === p ? cur : null;
   if (m) { m.x = fx - m.w / 2; m.y = fy - m.h / 2; place(m); }
   else { const w = cur ? cur.w : 0.25, h = w * sig.ratio * r.width / r.height; m = addMark(p, fx - w / 2, fy - h / 2, w, cur ? cur.a : 0); }
   select(m); $('hint').textContent = 'اسحب التوقيع عشان تحركه، واضغط على أي توقيع عشان تتحكم فيه';
@@ -137,6 +137,10 @@ $('rot').addEventListener('input', e => { if (!cur) return; let a = +e.target.va
 $('undo').addEventListener('click', () => {
   if (!cur) return; cur.el.remove(); marks = marks.filter(k => k !== cur); select(marks[marks.length - 1] || null);
   if (!marks.length) $('hint').textContent = sig ? 'اضغط على الصفحة تحت' : 'ارسم توقيعك أول';
+});
+$('add').addEventListener('click', () => {
+  const c = cur; if (!c) return;
+  const m = addMark(c.p, c.x + 0.05, c.y + c.h + 0.03 > 1 - c.h ? c.y - c.h - 0.03 : c.y + c.h + 0.03, c.w, c.a); select(m);
 });
 $('all').addEventListener('click', () => {
   const c = cur; if (!c) return;
