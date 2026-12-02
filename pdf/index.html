@@ -12,17 +12,17 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=8">
+<link rel="stylesheet" href="../style.css?v=9">
 </head>
 <body>
 <header><div class="in">
 <a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
-<h1>ادمج ملفات PDF أو قسّمها</h1>
+<h1>ادمج ملفات PDF أو استخرج منها صفحات</h1>
 <p>اجمع أكثر من ملف في ملف واحد، أو اختار صفحات من ملف.</p>
 <div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
 </div></header>
 <main>
-<div class="tabs" role="tablist"><button class="tab on" data-t="merge">دمج ملفات</button><button class="tab" data-t="split">تقسيم ملف</button></div>
+<div class="tabs" role="tablist"><button class="tab on" data-t="merge">دمج ملفات</button><button class="tab" data-t="split">استخراج صفحات</button></div>
 <section id="merge">
 <div class="drop"><b>اختر ملفات PDF</b><small>رتّبها بالأسهم، وبعدين اضغط دمج</small>
 <div class="row center"><label class="btn pri" for="mf">اختر ملفات</label><input type="file" id="mf" accept="application/pdf,.pdf" multiple></div></div>
@@ -30,12 +30,14 @@
 <div class="row"><button class="pri" id="mgo" disabled>ادمج ونزّل</button></div>
 </section>
 <section id="split" class="hide">
-<div class="drop" id="sdrop"><b>اختر ملف PDF</b><small>بتطلع لك صفحاته، واضغط على اللي تبيها</small>
+<div class="drop" id="sdrop"><b>اختر ملف PDF</b><small>بتطلع لك صفحاته، وتختار منها اللي تبيها</small>
 <div class="row center"><label class="btn pri" for="sf">اختر ملف</label><input type="file" id="sf" accept="application/pdf,.pdf"></div></div>
 <div id="sbox" class="hide">
-<div class="row sbar"><span id="scount"></span><button id="sallsel">اختر الكل</button><button id="snew">ملف ثاني</button></div>
+<div class="shead"><b>اضغط على الصفحات اللي تبي تاخذها</b><span id="scount"></span></div>
+<div class="row sbar"><button id="sallsel">تحديد الكل</button><button id="snew" class="linkish">تغيير الملف</button></div>
 <div id="thumbs" class="thumbs"></div>
-<div class="row stick"><button class="pri" id="sgo" disabled>نزّل الصفحات المختارة</button><button id="sall">كل صفحة ملف لوحده</button></div>
+<div class="row stick"><button class="pri" id="sgo" disabled>اختر صفحة أو أكثر</button></div>
+<p class="note"><button id="sall" class="linkish">أو افصل كل الصفحات، كل صفحة في ملف لوحده</button></p>
 </div>
 </section>
 <div class="msg" id="msg"></div>
@@ -44,7 +46,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb, loadPdfJs } from '../common.js?v=8';
+import { $, say, download, kb, loadPdfJs } from '../common.js?v=9';
 {
 const msg = $('msg');
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
@@ -81,10 +83,10 @@ $('mgo').addEventListener('click', async () => {
 let sdoc = null, sname = 'ملف', sel = new Set(), N = 0;
 const upd = () => {
   document.querySelectorAll('.thumb').forEach(t => t.classList.toggle('on', sel.has(+t.dataset.i)));
-  $('scount').textContent = sel.size ? 'مختار ' + sel.size.toLocaleString('ar') + ' من ' + N.toLocaleString('ar') : N.toLocaleString('ar') + ' صفحة، اضغط على اللي تبيها';
+  $('scount').textContent = 'اخترت ' + sel.size.toLocaleString('ar') + ' من ' + N.toLocaleString('ar');
   $('sgo').disabled = !sel.size;
-  $('sgo').textContent = sel.size ? 'نزّل الصفحات المختارة (' + sel.size.toLocaleString('ar') + ')' : 'نزّل الصفحات المختارة';
-  $('sallsel').textContent = sel.size === N ? 'شيل الكل' : 'اختر الكل';
+  $('sgo').textContent = !sel.size ? 'اختر صفحة أو أكثر' : sel.size === 1 ? 'نزّل الصفحة كملف PDF' : 'نزّل ' + sel.size.toLocaleString('ar') + ' صفحات كملف PDF واحد';
+  $('sallsel').textContent = sel.size === N ? 'إلغاء التحديد' : 'تحديد الكل';
 };
 $('sf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
