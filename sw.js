@@ -1,5 +1,5 @@
 // يخزن صفحات الموقع عشان تفتح حتى بدون إنترنت، ويجيب الجديد أول إذا فيه نت
-const CACHE = 'adawat-v5';
+const CACHE = 'adawat-v8';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
