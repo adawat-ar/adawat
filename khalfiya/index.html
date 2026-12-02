@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=20">
+<link rel="stylesheet" href="../style.css?v=21">
 </head>
 <body>
 <header><div class="in">
@@ -109,16 +109,41 @@ function cutFrom(seeds) {
       seen[v] = 1; ref[v * 3] = r0 * 0.9 + d0 * 0.1; ref[v * 3 + 1] = r1 * 0.9 + d1 * 0.1; ref[v * 3 + 2] = r2 * 0.9 + d2 * 0.1; q[qt++] = v;
     }
   }
-  // أطراف ناعمة: البكسل اللي على الحد ياخذ شفافية حسب قربه من لون الخلفية جنبه
+  // أطراف حادة وناعمة: لكل بكسل على الحد نعرف لون الخلفية جنبه ولون الشعار من الداخل،
+  // ونحسب كم هو خليط بينهم، فيطلع الطرف مثل الأصل بدون درج ولا خط من لون الخلفية
+  const dist = new Uint8Array(N), src = new Int32Array(N).fill(-1); let front = [];
+  for (let p = 0; p < N; p++) if (seen[p]) { src[p] = p; front.push(p); }
+  for (let lvl = 1; lvl <= 4 && front.length; lvl++) {
+    const nx = [];
+    for (const p of front) {
+      const x = p % W;
+      for (const v of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+        if (v < 0 || v >= N || seen[v] || dist[v] || !alpha[v]) continue;
+        dist[v] = lvl; src[v] = src[p]; nx.push(v);
+      }
+    }
+    front = nx;
+  }
   for (let p = 0; p < N; p++) {
-    if (seen[p] || !alpha[p]) continue;
-    const x = p % W, nb = [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W];
-    let m = -1; for (const v of nb) if (v >= 0 && v < N && seen[v]) { m = v; break; }
-    if (m < 0) continue;
-    const c = [ref[m * 3], ref[m * 3 + 1], ref[m * 3 + 2]];
-    const a = Math.max(0, Math.min(1, (near(p * 4, c) - 25) / 70));
+    if (dist[p] < 1 || dist[p] > 2) continue;
+    const b = src[p], B = [ref[b * 3], ref[b * 3 + 1], ref[b * 3 + 2]];
+    // لون الشعار: أقرب بكسل داخلي (أبعد عن الحد) حوالين البكسل
+    const x = p % W, y = (p / W) | 0; let f = -1, best = 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const q = yy * W + xx; if (seen[q] || !alpha[q]) continue;
+      const dq = dist[q] || 9; if (dq > best || (dq === best && Math.abs(dx) + Math.abs(dy) < 2)) { best = dq; f = q; }
+    }
+    if (f < 0 || best < 3) { f = -1; }
+    let a;
+    if (f >= 0) {
+      let fb = 0, cb = 0;
+      for (let k = 0; k < 3; k++) { const d = pix[f * 4 + k] - B[k]; fb += d * d; cb += (pix[p * 4 + k] - B[k]) * d; }
+      a = fb < 900 ? (dist[p] === 1 ? Math.min(1, near(p * 4, B) / 90) : 1) : Math.max(0, Math.min(1, cb / fb));
+    } else a = Math.min(1, near(p * 4, B) / 90);
+    if (a < 0.08) a = 0;
     alpha[p] = Math.min(alpha[p], Math.round(a * 255));
-    if (a > 0 && a < 1) for (let k = 0; k < 3; k++) fgPix[p * 4 + k] = Math.max(0, Math.min(255, (pix[p * 4 + k] - c[k] * (1 - a)) / a));
+    if (a > 0 && a < 1) for (let k = 0; k < 3; k++) fgPix[p * 4 + k] = f >= 0 ? pix[f * 4 + k] : Math.max(0, Math.min(255, (pix[p * 4 + k] - B[k] * (1 - a)) / a));
   }
   return n / N;
 }
