@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استخراج النص من الصورة أو PDF (عربي وإنجليزي) | أدوات</title>
+<meta name="description" content="صوّر ورقة أو ارفع صورة أو ملف PDF، ويطلع لك النص العربي جاهز للنسخ. يقرأ العربي والإنجليزي والأرقام، ومجاني.">
+<link rel="canonical" href="https://adawat-ar.com/istikhraj/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=41">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>طلّع النص من الصورة أو PDF</h1>
+<p>صوّر الورقة أو ارفع الملف، وانسخ النص.</p>
+
+</div></header>
+<main>
+<div class="drop" id="drop"><b>صورة أو ملف PDF</b><small>صوّر الورقة، أو اختر صورة أو ملف</small>
+<div class="row center"><label class="btn pri" for="cam">صوّر</label><input type="file" id="cam" accept="image/*" capture="environment"><label class="btn" for="f">اختر ملف</label><input type="file" id="f" accept="image/*,application/pdf,.pdf"></div></div>
+<div id="work" class="hide">
+<div class="ocrbusy" id="busy"><span id="busyT">جاري التجهيز…</span><div class="pbar"><i id="pbarI"></i></div><small id="busyS"></small></div>
+<textarea id="out" class="field ocrout hide" dir="auto" aria-label="النص"></textarea>
+<div class="row stick hide" id="acts"><button class="pri" id="copy">انسخ النص</button><button id="again">ملف ثاني</button></div>
+</div>
+<div class="msg" id="msg"></div>
+</main>
+<footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script type="module">
+import { $, say, readImg, loadPdfJs, copy } from '../common.js?v=41';
+import { fix } from '../naskh/fix.js?v=41';
+{
+let worker = null, busy = false;
+function prog(p, t, s = '') { if (t) $('busyT').textContent = t; $('pbarI').style.width = Math.max(0, Math.min(100, p)) + '%'; $('busyS').textContent = s; }
+const ar = n => n.toLocaleString('ar');
+// نجهّز القارئ مرة وحدة (أول مرة ينزّل ملفات اللغة العربية والإنجليزية، تقريباً 5 ميقا)
+let stage = { base: 0, span: 100 };
+async function getWorker() {
+  if (worker) return worker;
+  prog(2, 'أول مرة بس: جاري تجهيز القارئ', '');
+  worker = await Tesseract.createWorker('ara+eng', 1, {
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+    logger: m => {
+      if (m.status === 'recognizing text') prog(stage.base + stage.span * m.progress, '', ar(Math.round(stage.base + stage.span * m.progress)) + '٪');
+      else if (/loading|initializ/.test(m.status) && m.progress) prog(2 + 8 * m.progress, 'أول مرة بس: جاري تجهيز القارئ', ar(Math.round(m.progress * 100)) + '٪');
+    }
+  });
+  await worker.setParameters({ preserve_interword_spaces: '1' });
+  return worker;
+}
+// تحسين الصورة قبل القراءة: رمادي، وإضاءة متساوية (نشيل الظل)، وتكبير الصور الصغيرة
+function prep(src) {
+  let w = src.width, h = src.height; const k = w < 1400 ? Math.min(2.5, 1800 / w) : w > 2000 ? 2000 / w : 1;
+  w = Math.round(w * k); h = Math.round(h * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
+  const id = x.getImageData(0, 0, w, h), o = id.data, N = w * h, g = new Float32Array(N);
+  let sum = 0; for (let i = 0, j = 0; j < N; i += 4, j++) { g[j] = o[i] * 0.299 + o[i + 1] * 0.587 + o[i + 2] * 0.114; sum += g[j]; }
+  const dark = sum / N < 110; // نص فاتح على خلفية غامقة: نعكسها
+  if (dark) for (let j = 0; j < N; j++) g[j] = 255 - g[j];
+  const cs = Math.max(8, Math.ceil(Math.max(w, h) / 40)), gw = Math.ceil(w / cs), gh = Math.ceil(h / cs), m = new Float32Array(gw * gh);
+  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const kk = ((y / cs) | 0) * gw + ((xx / cs) | 0); if (g[y * w + xx] > m[kk]) m[kk] = g[y * w + xx]; }
+  const t = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let xx = 0; xx < gw; xx++) { let s = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = xx + dx, b = y + dy; if (a >= 0 && b >= 0 && a < gw && b < gh) { s += m[b * gw + a]; n++; } } t[y * gw + xx] = s / n; }
+  for (let y = 0, j = 0; y < h; y++) for (let xx = 0; xx < w; xx++, j++) {
+    const bg = Math.max(60, t[Math.min(gh - 1, (y / cs) | 0) * gw + Math.min(gw - 1, (xx / cs) | 0)]);
+    const v = Math.max(0, Math.min(255, g[j] / bg * 255)); o[j * 4] = o[j * 4 + 1] = o[j * 4 + 2] = v;
+  }
+  x.putImageData(id, 0, 0); return c;
+}
+// تنظيف نص القارئ: مسافات زايدة، وأسطر فاضية كثيرة
+const tidy = s => s.replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+async function ocrCanvas(c, base, span) {
+  const w = await getWorker(); stage = { base, span };
+  const { data } = await w.recognize(prep(c));
+  return tidy(data.text || '');
+}
+// نرتب نص الملف حسب مكانه في الصفحة: سطر سطر، والعربي من اليمين، والإنجليزي والأرقام بترتيبها
+const RTL = /[֐-ࣿיִ-﷿ﹰ-﻿]/, LTR = /[A-Za-z0-9]/;
+function layout(items) {
+  const its = items.filter(i => i.str !== undefined && i.str !== '').map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || Math.abs(i.height) || 10 }));
+  its.sort((a, b) => b.y - a.y);
+  const lines = [];
+  for (const it of its) { const L = lines.find(l => Math.abs(l.y - it.y) < Math.min(l.h, it.h) * 0.5); if (L) L.items.push(it); else lines.push({ y: it.y, h: it.h, items: [it] }); }
+  lines.sort((a, b) => b.y - a.y);
+  return lines.map(l => {
+    const txt = l.items.map(i => i.s).join(''), rtl = (txt.match(new RegExp(RTL, 'g')) || []).length >= (txt.match(/[A-Za-z]/g) || []).length;
+    const its2 = l.items.slice().sort((a, b) => rtl ? (b.x + b.w) - (a.x + a.w) : a.x - b.x);
+    // نضيف مسافة إذا فيه فراغ واضح بين قطعتين
+    const parts = []; let prev = null;
+    for (const it of its2) {
+      if (prev) { const gap = rtl ? prev.x - (it.x + it.w) : it.x - (prev.x + prev.w); if (gap > it.h * 0.2 && !/\s$/.test(prev.s) && !/^\s/.test(it.s)) parts.push({ s: ' ', sp: 1 }); }
+      parts.push(it); prev = it;
+    }
+    if (!rtl) return parts.map(p => p.s).join('');
+    // في السطر العربي: كل مجموعة إنجليزي/أرقام متتالية ترجع لترتيبها من اليسار لليمين
+    const out = []; let run = [];
+    const flush = () => { while (run.length && run[run.length - 1].sp) run.pop(); if (run.length) out.push(...run.reverse()); run = []; };
+    for (const p of parts) {
+      if (LTR.test(p.s) && !RTL.test(p.s)) run.push(p);
+      else if (p.sp && run.length) run.push(p);
+      else { const tail = []; while (run.length && run[run.length - 1].sp) tail.push(run.pop()); flush(); out.push(...tail, p); }
+    }
+    flush();
+    return out.map(p => p.s).join('');
+  }).join('\n');
+}
+async function fromPdf(file) {
+  prog(3, 'جاري فتح الملف…');
+  const pdfjs = await loadPdfJs(), doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise, n = doc.numPages;
+  // أول شي نجرب النص المكتوب داخل الملف (أسرع وأدق من القراءة بالصور)
+  const pages = [];
+  for (let i = 1; i <= n; i++) {
+    const tc = await (await doc.getPage(i)).getTextContent();
+    pages.push(layout(tc.items));
+    prog(3 + 17 * i / n, 'جاري قراءة الملف…', 'صفحة ' + ar(i) + ' من ' + ar(n));
+  }
+  const raw = pages.join('\n\n'), letters = (raw.match(/[\u0600-\u06FF\uFB50-\uFEFFA-Za-z0-9]/g) || []).length;
+  if (letters > 30 * n) return fix(raw, { reverse: 'no' }).text;
+  // ملف ممسوح (صور): نقرأ كل صفحة
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    const page = await doc.getPage(i), v0 = page.getViewport({ scale: 1 });
+    // نرسم الصفحة بنفس دقة الصورة الممسوحة اللي داخلها (أوضح للقراءة)
+    let imgW = 0; try { const ol = await page.getOperatorList(); ol.fnArray.forEach((fn, k) => { if (fn === pdfjs.OPS.paintImageXObject || fn === pdfjs.OPS.paintJpegXObject) imgW = Math.max(imgW, ol.argsArray[k][1] || 0); }); } catch (e) {}
+    const vp = page.getViewport({ scale: imgW ? Math.max(1, Math.min(4, imgW / v0.width)) : 1400 / v0.width });
+    const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: cx, viewport: vp }).promise;
+    prog(20 + 80 * (i - 1) / n, 'جاري قراءة صفحة ' + ar(i) + ' من ' + ar(n));
+    out.push(await ocrCanvas(c, 20 + 80 * (i - 1) / n, 80 / n));
+  }
+  return out.join('\n\n');
+}
+async function go(file) {
+  if (busy) return; busy = true;
+  say($('msg'), ''); $('drop').classList.add('hide'); $('work').classList.remove('hide');
+  $('busy').classList.remove('hide'); $('out').classList.add('hide'); $('acts').classList.add('hide'); prog(0, 'جاري التجهيز…');
+  try {
+    const isPdf = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name);
+    let text;
+    if (isPdf) text = await fromPdf(file);
+    else { const c = await readImg(file, 3000); prog(10, 'جاري قراءة الصورة…'); text = await ocrCanvas(c, 10, 90); }
+    $('busy').classList.add('hide');
+    if (!text.trim()) { say($('msg'), 'ما لقيت نص في الملف. جرب صورة أوضح، والورقة مستقيمة والإضاءة زينة.', true); $('acts').classList.remove('hide'); $('copy').classList.add('hide'); }
+    else { $('out').value = text; $('out').classList.remove('hide'); $('acts').classList.remove('hide'); $('copy').classList.remove('hide'); }
+  } catch (err) {
+    $('busy').classList.add('hide'); $('acts').classList.remove('hide'); $('copy').classList.add('hide');
+    say($('msg'), /password|encrypt/i.test(String(err && err.name) + String(err && err.message)) ? 'الملف محمي بكلمة مرور. افتحه واحفظه بدون حماية وجرب مرة ثانية.' : 'ما قدرت أقرأ الملف. تأكد إنه صورة أو PDF سليم، وإن الإنترنت شغال أول مرة.', true);
+  }
+  busy = false;
+}
+['cam', 'f'].forEach(id => $(id).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) go(f); }));
+$('copy').addEventListener('click', () => copy($('out').value, $('msg')));
+$('again').addEventListener('click', () => { $('work').classList.add('hide'); $('drop').classList.remove('hide'); $('out').value = ''; say($('msg'), ''); });
+}
+</script>
+</body>
+</html>
