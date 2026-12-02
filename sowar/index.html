@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=26">
+<link rel="stylesheet" href="../style.css?v=27">
 </head>
 <body>
 <header><div class="in">
@@ -44,38 +44,74 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb } from '../common.js?v=26';
+import { $, say, download, kb } from '../common.js?v=27';
 {
-let files = [], outs = [], urls = [];
+let items = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // المقاسات: 4×6 و3×4 بدقة 300 نقطة في البوصة (مقاس الطباعة الحقيقي)
 const SIZES = { same: {}, web: { max: 1280 }, '4x6': { w: 472, h: 709 }, '3x4': { w: 354, h: 472 }, sq: { w: 600, h: 600 } };
-const clearUrls = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
-$('f').addEventListener('change', e => {
-  files = [...e.target.files]; e.target.value = ''; outs = []; $('go').disabled = !files.length; $('after').classList.add('hide'); draw();
-  say($('msg'), '');
+const spec = () => SIZES[$('sz').value];
+// الجزء اللي ينقص من الصورة حسب المقاس ومكان السحب (fx, fy من 0 إلى 1)
+function cropOf(it) {
+  const sp = spec(), w = it.bmp.width, h = it.bmp.height;
+  if (!sp.w) return { sx: 0, sy: 0, sw: w, sh: h };
+  const r = sp.w / sp.h; let sw = w, sh = h;
+  if (w / h > r) sw = h * r; else sh = w / r;
+  return { sx: (w - sw) * it.fx, sy: (h - sh) * it.fy, sw, sh };
+}
+function paintCard(it) {
+  const cv = it.cv, c = cropOf(it), d = window.devicePixelRatio || 1, box = cv.parentElement.clientWidth || 150;
+  const dw = c.sw >= c.sh ? box : box * c.sw / c.sh, dh = c.sw >= c.sh ? box * c.sh / c.sw : box;
+  cv.style.width = dw + 'px'; cv.style.height = dh + 'px'; cv.width = Math.round(dw * d); cv.height = Math.round(dh * d);
+  cv.getContext('2d').drawImage(it.bmp, c.sx, c.sy, c.sw, c.sh, 0, 0, cv.width, cv.height);
+  const sp = spec(); cv.classList.toggle('pan', !!sp.w && (c.sw < it.bmp.width - 1 || c.sh < it.bmp.height - 1));
+}
+function info(it) {
+  const o = it.out;
+  it.el.querySelector('em').innerHTML = kb(it.file.size) + (o ? ' ← <b>' + kb(o.blob.size) + '</b> · <bdi dir="ltr">' + o.w + '×' + o.h + '</bdi>' : '');
+  it.el.querySelector('button').classList.toggle('hide', !o);
+  $('after').classList.toggle('hide', !items.some(x => x.out));
+  const n = items.filter(x => x.out).length; $('all').textContent = n > 1 ? 'نزّل الكل' : 'نزّل الصورة';
+}
+$('f').addEventListener('change', async e => {
+  const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+  items.forEach(it => it.bmp.close && it.bmp.close()); items = []; $('list').innerHTML = ''; $('after').classList.add('hide');
+  let bad = 0;
+  for (const file of fs) {
+    let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (err) { bad++; continue; }
+    const it = { file, bmp, fx: 0.5, fy: 0.3, out: null, el: document.createElement('div') };
+    it.el.className = 'rcard';
+    it.el.innerHTML = '<div class="rpv"><canvas></canvas></div><div class="rinfo"><span>' + esc(file.name) + '</span><em></em></div><button class="pri hide">نزّل</button>';
+    it.cv = it.el.querySelector('canvas'); $('list').append(it.el); items.push(it);
+    // سحب الصورة داخل الإطار عشان تختار وش ينقص
+    let dr = null;
+    it.cv.addEventListener('pointerdown', ev => { if (!it.cv.classList.contains('pan')) return; ev.preventDefault(); dr = { x: ev.clientX, y: ev.clientY, fx: it.fx, fy: it.fy }; it.cv.setPointerCapture(ev.pointerId); });
+    it.cv.addEventListener('pointermove', ev => {
+      if (!dr) return; const c = cropOf(it), k = c.sw / it.cv.clientWidth, slackX = it.bmp.width - c.sw, slackY = it.bmp.height - c.sh;
+      if (slackX > 1) it.fx = Math.max(0, Math.min(1, dr.fx - (ev.clientX - dr.x) * k / slackX));
+      if (slackY > 1) it.fy = Math.max(0, Math.min(1, dr.fy - (ev.clientY - dr.y) * k / slackY));
+      if (it.out) { it.out = null; info(it); }
+      paintCard(it);
+    });
+    const end = () => dr = null; it.cv.addEventListener('pointerup', end); it.cv.addEventListener('pointercancel', end);
+    it.el.querySelector('button').addEventListener('click', () => it.out && download(it.out.blob, it.out.name));
+    paintCard(it); info(it);
+  }
+  $('go').disabled = !items.length;
+  say($('msg'), bad ? 'بعض الصور ما قدرت أفتحها. صور الآيفون (HEIC) تشتغل من متصفح Safari.' : '', !!bad);
 });
-const draw = () => {
-  clearUrls();
-  $('list').innerHTML = files.map((f, i) => {
-    const o = outs[i], u = URL.createObjectURL(o ? o.blob : f); urls.push(u);
-    return '<div class="rcard"><img alt="" src="' + u + '"><div class="rinfo"><span>' + esc(f.name) + '</span><em>' + kb(f.size) + (o ? ' ← <b>' + kb(o.blob.size) + '</b> · <bdi dir="ltr">' + o.w + '×' + o.h + '</bdi>' : '') + '</em></div>' +
-      (o ? '<button class="pri" data-i="' + i + '">نزّل</button>' : o === null ? '<em>ما قدرت أفتحها</em>' : '') + '</div>';
-  }).join('');
-};
+// تغيير المقاس يتطبق على الصور فوراً
+$('sz').addEventListener('change', () => items.forEach(it => { it.out = null; paintCard(it); info(it); }));
+$('target').addEventListener('change', () => items.forEach(it => { it.out = null; info(it); }));
+window.addEventListener('resize', () => items.forEach(paintCard));
 const toBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
-async function shrink(file, maxKB, spec) {
-  let bmp;
-  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { return null; }
-  let w = bmp.width, h = bmp.height, sx = 0, sy = 0, sw = w, sh = h;
-  if (spec.w) {
-    // قص على النسبة: الوسط بالعرض، ومن فوق شوي بالطول عشان الوجه ما ينقص
-    const r = spec.w / spec.h;
-    if (w / h > r) { sw = h * r; sx = (w - sw) / 2; } else { sh = w / r; sy = (h - sh) * 0.3; }
-    w = spec.w; h = spec.h;
-  } else if (spec.max && Math.max(w, h) > spec.max) { const k = spec.max / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+async function shrink(it, maxKB) {
+  const sp = spec(), cr = cropOf(it);
+  let w = Math.round(cr.sw), h = Math.round(cr.sh);
+  if (sp.w) { w = sp.w; h = sp.h; }
+  else if (sp.max && Math.max(w, h) > sp.max) { const k = sp.max / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
   const c = document.createElement('canvas');
-  const paint = (W, H) => { c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, sx, sy, sw, sh, 0, 0, W, H); };
+  const paint = (W, H) => { c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(it.bmp, cr.sx, cr.sy, cr.sw, cr.sh, 0, 0, W, H); };
   paint(w, h);
   const done = b => ({ blob: b, w: c.width, h: c.height });
   if (!maxKB) return done(await toBlob(c, 0.85));
@@ -89,26 +125,22 @@ async function shrink(file, maxKB, spec) {
   return done(await toBlob(c, 0.3));
 }
 $('go').addEventListener('click', async () => {
-  $('go').disabled = true; outs = [];
-  for (let i = 0; i < files.length; i++) {
-    say($('msg'), 'جاري الضغط… ' + (i + 1).toLocaleString('ar') + ' من ' + files.length.toLocaleString('ar'));
-    const r = await shrink(files[i], +$('target').value, SIZES[$('sz').value]);
-    outs[i] = r ? { ...r, name: files[i].name.replace(/\.[^.]+$/, '') + ' - مصغرة.jpg' } : null;
+  $('go').disabled = true;
+  for (let i = 0; i < items.length; i++) {
+    say($('msg'), 'جاري الضغط… ' + (i + 1).toLocaleString('ar') + ' من ' + items.length.toLocaleString('ar'));
+    const it = items[i], r = await shrink(it, +$('target').value);
+    it.out = { ...r, name: it.file.name.replace(/\.[^.]+$/, '') + ' - مصغرة.jpg' }; info(it);
   }
-  draw();
-  const ok = outs.filter(Boolean).length;
-  say($('msg'), ok === files.length ? '' : 'بعض الصور ما قدرت أفتحها. صور الآيفون (HEIC) تشتغل من متصفح Safari.', ok !== files.length);
-  $('after').classList.toggle('hide', !ok); $('all').textContent = ok > 1 ? 'نزّل الكل' : 'نزّل الصورة'; $('go').disabled = false;
+  say($('msg'), ''); $('go').disabled = false;
   $('list').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-$('list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const o = outs[+b.dataset.i]; if (o) download(o.blob, o.name); });
 $('all').addEventListener('click', async () => {
-  const ok = outs.filter(Boolean);
+  const ok = items.filter(x => x.out).map(x => x.out);
   if (ok.length === 1) return download(ok[0].blob, ok[0].name);
   const zip = new JSZip(); ok.forEach(o => zip.file(o.name, o.blob));
   download(await zip.generateAsync({ type: 'blob' }), 'صور مصغرة.zip');
 });
-$('redo').addEventListener('click', () => { outs = []; draw(); $('after').classList.add('hide'); document.querySelector('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('redo').addEventListener('click', () => { items.forEach(it => { it.out = null; info(it); }); document.querySelector('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 </script>
 </body>
