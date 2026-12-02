@@ -45,25 +45,21 @@
 
 <script type="module">
 import { $, copy } from '../common.js';
+import { hToDay, dayToH, Y0, Y1 } from './uq.js';
 {
 const HM = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'], GM = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const loc = 'ar-SA-u-nu-latn';
-const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const wd = new Intl.DateTimeFormat(loc, { weekday: 'long', timeZone: 'UTC' });
-const hOf = t => { const p = {}; for (const x of parts.formatToParts(t)) p[x.type] = x.value; return { y: parseInt(p.year), m: +p.month, d: +p.day }; };
 const DAY = 864e5;
+const wd = new Intl.DateTimeFormat(loc, { weekday: 'long', timeZone: 'UTC' });
+const hOf = t => dayToH(Math.round(t.getTime() / DAY));
 let mode = 'g', out = '';
 const fill = (sel, from, to, label) => { sel.textContent = ''; for (let i = from; i <= to; i++) { const o = document.createElement('option'); o.value = i; o.textContent = label ? label(i) : i; sel.append(o); } };
-function hToG(y, m, d) {
-  const approx = Date.UTC(622, 6, 16) + ((y - 1) * 354.367 + (m - 1) * 29.53 + (d - 1)) * DAY;
-  for (let k = -45; k <= 45; k++) { const t = new Date(approx + k * DAY), h = hOf(t); if (h.y === y && h.m === m && h.d === d) return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())); }
-  return null;
-}
+function hToG(y, m, d) { const n = hToDay(y, m, d); return n === null ? null : new Date(n * DAY); }
 function setup() {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === mode));
   const names = mode === 'g' ? GM : HM;
   fill($('d'), 1, mode === 'g' ? 31 : 30); fill($('m'), 1, 12, i => i + ' - ' + names[i - 1]);
-  if (mode === 'g') fill($('y'), 1930, 2077); else fill($('y'), 1349, 1500);
+  if (mode === 'g') fill($('y'), 1931, 2077); else fill($('y'), Y0, Y1);
   $('rLabel').textContent = mode === 'g' ? 'بالهجري' : 'بالميلادي';
 }
 function setToday() {
@@ -79,7 +75,8 @@ function run() {
   if (mode === 'g') {
     const t = new Date(Date.UTC(y, m - 1, d));
     if (t.getUTCDate() !== d) return show('—', 'هذا الشهر ما فيه ' + d + ' يوم');
-    const h = hOf(t); show(...line(h.d, h.m, h.y, HM, 'هـ', t));
+    const h = hOf(t); if (!h) return show('—', 'التاريخ خارج نطاق تقويم أم القرى');
+    show(...line(h.d, h.m, h.y, HM, 'هـ', t));
   } else {
     const t = hToG(y, m, d);
     if (!t) return show('—', 'هذا الشهر ما فيه ' + d + ' يوم حسب أم القرى');
@@ -90,7 +87,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
   if (b.dataset.t === mode) return;
   const d = +$('d').value, m = +$('m').value, y = +$('y').value;
   let next = null;
-  if (mode === 'g') { const t = new Date(Date.UTC(y, m - 1, d)); if (y) { const h = hOf(t); next = [h.d, h.m, h.y]; } }
+  if (mode === 'g') { const h = y && hOf(new Date(Date.UTC(y, m - 1, d))); if (h) next = [h.d, h.m, h.y]; }
   else { const t = y && hToG(y, m, d); if (t) next = [t.getUTCDate(), t.getUTCMonth() + 1, t.getUTCFullYear()]; }
   mode = b.dataset.t; setup();
   if (next) { $('d').value = next[0]; $('m').value = next[1]; $('y').value = next[2]; run(); } else setToday();
