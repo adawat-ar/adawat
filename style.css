@@ -196,3 +196,5 @@ mark{background:light-dark(#cdeffd,#0f4c81);color:inherit;border-radius:4px;padd
 .stage canvas{cursor:pointer}
 footer a.back{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 18px;border:2px solid var(--navy);border-radius:14px;color:var(--navy);font-size:18px;font-weight:700;text-decoration:none;background:var(--bg)}
 footer a.back:active{background:var(--navyBg);color:#fff}
+.cropwrap{position:relative}
+.loupe{position:absolute;width:120px;height:120px;border-radius:50%;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}
