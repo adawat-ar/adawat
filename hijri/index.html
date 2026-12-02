@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=5">
+<link rel="stylesheet" href="../style.css?v=6">
 </head>
 <body>
 <header><div class="in">
@@ -30,7 +30,7 @@
 <div class="trio">
 <label>اليوم<select id="d" class="field"></select></label>
 <label>الشهر<select id="m" class="field"></select></label>
-<label>السنة<input type="number" id="y" class="field" inputmode="numeric"></label>
+<label>السنة<select id="y" class="field"></select></label>
 </div>
 <div class="result" aria-live="polite">
 <span id="rLabel">بالهجري</span>
@@ -53,7 +53,7 @@ const wd = new Intl.DateTimeFormat(loc, { weekday: 'long', timeZone: 'UTC' });
 const hOf = t => { const p = {}; for (const x of parts.formatToParts(t)) p[x.type] = x.value; return { y: parseInt(p.year), m: +p.month, d: +p.day }; };
 const DAY = 864e5;
 let mode = 'g', out = '';
-const fill = (sel, n, names) => { const v = sel.value; sel.textContent = ''; for (let i = 1; i <= n; i++) { const o = document.createElement('option'); o.value = i; o.textContent = names ? names[i - 1] : i; sel.append(o); } if (v) sel.value = Math.min(+v, n); };
+const fill = (sel, from, to, label) => { sel.textContent = ''; for (let i = from; i <= to; i++) { const o = document.createElement('option'); o.value = i; o.textContent = label ? label(i) : i; sel.append(o); } };
 function hToG(y, m, d) {
   const approx = Date.UTC(622, 6, 16) + ((y - 1) * 354.367 + (m - 1) * 29.53 + (d - 1)) * DAY;
   for (let k = -45; k <= 45; k++) { const t = new Date(approx + k * DAY), h = hOf(t); if (h.y === y && h.m === m && h.d === d) return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())); }
@@ -61,8 +61,9 @@ function hToG(y, m, d) {
 }
 function setup() {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === mode));
-  fill($('d'), 30); fill($('m'), 12, mode === 'g' ? GM : HM);
-  $('y').min = mode === 'g' ? 1900 : 1300; $('y').max = mode === 'g' ? 2100 : 1600;
+  const names = mode === 'g' ? GM : HM;
+  fill($('d'), 1, mode === 'g' ? 31 : 30); fill($('m'), 1, 12, i => i + ' - ' + names[i - 1]);
+  if (mode === 'g') fill($('y'), 1930, 2077); else fill($('y'), 1349, 1500);
   $('rLabel').textContent = mode === 'g' ? 'بالهجري' : 'بالميلادي';
 }
 function setToday() {
@@ -72,18 +73,17 @@ function setToday() {
   run();
 }
 function show(main, day) { $('rMain').textContent = main; $('rDay').textContent = day; out = main; }
+const line = (d, m, y, names, suf, t) => [d + ' ' + names[m - 1] + ' (' + m + ') ' + y + ' ' + suf, 'يوم ' + wd.format(t) + ' · ' + d + '/' + m + '/' + y];
 function run() {
   const d = +$('d').value, m = +$('m').value, y = +$('y').value;
   if (mode === 'g') {
-    if (!y || y < 1900 || y > 2100) return show('—', 'اكتب سنة ميلادية بين 1900 و 2100');
     const t = new Date(Date.UTC(y, m - 1, d));
     if (t.getUTCDate() !== d) return show('—', 'هذا الشهر ما فيه ' + d + ' يوم');
-    const h = hOf(t); show(h.d + ' ' + HM[h.m - 1] + ' ' + h.y + ' هـ', wd.format(t));
+    const h = hOf(t); show(...line(h.d, h.m, h.y, HM, 'هـ', t));
   } else {
-    if (!y || y < 1300 || y > 1600) return show('—', 'اكتب سنة هجرية بين 1300 و 1600');
     const t = hToG(y, m, d);
     if (!t) return show('—', 'هذا الشهر ما فيه ' + d + ' يوم حسب أم القرى');
-    show(t.getUTCDate() + ' ' + GM[t.getUTCMonth()] + ' ' + t.getUTCFullYear() + ' م', wd.format(t));
+    show(...line(t.getUTCDate(), t.getUTCMonth() + 1, t.getUTCFullYear(), GM, 'م', t));
   }
 }
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
@@ -95,7 +95,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
   mode = b.dataset.t; setup();
   if (next) { $('d').value = next[0]; $('m').value = next[1]; $('y').value = next[2]; run(); } else setToday();
 }));
-['d', 'm', 'y'].forEach(id => $(id).addEventListener('input', run));
+['d', 'm', 'y'].forEach(id => $(id).addEventListener('change', run));
 $('today').addEventListener('click', setToday);
 $('copy').addEventListener('click', () => copy(out !== '—' ? out : '', $('msg')));
 setup(); setToday();
