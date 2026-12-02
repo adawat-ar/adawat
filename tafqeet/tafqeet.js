@@ -85,3 +85,39 @@ export function tafqeet(input, currency = 'sar') {
   if (!parts.length) return 'صفر ريال';
   return 'فقط ' + parts.join(' و') + ' لا غير';
 }
+
+// العكس: الكلمات إلى رقم (ألف وخمسمائة ← 1500)
+const nz = w => w.replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const UNITS = { صفر: 0, واحد: 1, واحده: 1, احد: 1, احدي: 1, اثنان: 2, اثنين: 2, اثنتان: 2, اثنتين: 2, اثنا: 2, اثنتا: 2, اثني: 2, اثنتي: 2, ثلاث: 3, ثلاثه: 3, اربع: 4, اربعه: 4, خمس: 5, خمسه: 5, ست: 6, سته: 6, سبع: 7, سبعه: 7, ثمان: 8, ثماني: 8, ثمانيه: 8, تسع: 9, تسعه: 9 };
+const TENW = { عشرون: 20, عشرين: 20, ثلاثون: 30, ثلاثين: 30, اربعون: 40, اربعين: 40, خمسون: 50, خمسين: 50, ستون: 60, ستين: 60, سبعون: 70, سبعين: 70, ثمانون: 80, ثمانين: 80, تسعون: 90, تسعين: 90 };
+const HUNW = { مائه: 100, مئه: 100, مائتان: 200, مائتين: 200, مائتا: 200, مئتان: 200, مئتين: 200, مئتا: 200 };
+[['ثلاث', 3], ['اربع', 4], ['خمس', 5], ['ست', 6], ['سبع', 7], ['ثمان', 8], ['ثماني', 8], ['تسع', 9]].forEach(([w, v]) => { HUNW[w + 'مائه'] = HUNW[w + 'مئه'] = v * 100; });
+// العامية: مية، ميتين، خمسمية، خمسطعش
+Object.assign(HUNW, { ميه: 100, مية: 100, ميتين: 200, ميتان: 200 });
+[['ثلاث', 3], ['ثلث', 3], ['اربع', 4], ['خمس', 5], ['ست', 6], ['سبع', 7], ['ثمان', 8], ['ثمن', 8], ['تسع', 9]].forEach(([w, v]) => { HUNW[w + 'ميه'] = v * 100; });
+const TEENW = { احدعش: 11, احدعشر: 11, اطنعش: 12, اثنعش: 12, ثنعش: 12, ثلطعش: 13, ثلاثطعش: 13, اربعطعش: 14, اربطعش: 14, خمسطعش: 15, ستطعش: 16, سطعش: 16, سبعطعش: 17, سبطعش: 17, ثمنطعش: 18, ثمانطعش: 18, تسعطعش: 19 };
+Object.assign(TENW, TEENW);
+const SCW = {};
+[[1e3, 'الف', 'الاف', ['الفان', 'الفين', 'الفا']], [1e6, 'مليون', 'ملايين', ['مليونان', 'مليونين', 'مليونا']], [1e9, 'مليار', 'مليارات', ['ملياران', 'مليارين', 'مليارا']], [1e12, 'تريليون', 'تريليونات', ['تريليونان', 'تريليونين', 'تريليونا']]]
+  .forEach(([v, one, few, two]) => { SCW[one] = SCW[few] = { v }; two.forEach(t => SCW[t] = { v, two: true }); });
+const known = w => w in UNITS || w in TENW || w in HUNW || w in SCW || w === 'عشر' || w === 'عشره' || w === 'فاصله';
+
+export function toNumber(text) {
+  const toks = nz(String(text)).replace(/[،,.\-]/g, ' ').split(/\s+/).filter(Boolean)
+    .map(t => known(t) ? t : (t.startsWith('و') && known(t.slice(1)) ? t.slice(1) : t));
+  let total = 0, cur = 0, unit = false, any = false, frac = null;
+  for (const t of toks) {
+    if (frac !== null) { if (t in UNITS || t in TENW || t in HUNW || t in SCW || t === 'عشر' || t === 'عشره') frac.push(t); continue; }
+    if (t === 'فاصله') { frac = []; continue; }
+    if (t in UNITS) { cur += UNITS[t]; unit = true; any = true; continue; }
+    if (t === 'عشر' || t === 'عشره') { cur += 10; unit = false; any = true; continue; }
+    unit = false;
+    if (t in TENW) { cur += TENW[t]; any = true; }
+    else if (t in HUNW) { const v = HUNW[t]; cur = v === 100 && cur > 0 && cur < 10 ? cur * 100 : cur + v; any = true; }
+    else if (t in SCW) { const s = SCW[t]; total += (s.two && !cur ? 2 : cur || 1) * s.v; cur = 0; any = true; }
+  }
+  if (!any) return null;
+  let out = String(total + cur);
+  if (frac && frac.length) { const f = toNumber(frac.join(' ')); if (f !== null) out += '.' + f; }
+  return out;
+}
