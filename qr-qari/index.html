@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قارئ رمز QR من الكاميرا أو الصورة | أدوات</title>
+<meta name="description" content="امسح رمز QR بكاميرا الجوال أو من صورة، واعرف وش فيه قبل ما تفتحه: رابط أو نص أو شبكة واي فاي.">
+<link rel="canonical" href="https://adawat-ar.com/qr-qari/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css?v=53">
+
+<!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="قارئ رمز QR من الكاميرا أو الصورة | أدوات"><meta property="og:description" content="امسح رمز QR بكاميرا الجوال أو من صورة، واعرف وش فيه قبل ما تفتحه: رابط أو نص أو شبكة واي فاي."><meta property="og:url" content="https://adawat-ar.com/qr-qari/"><meta property="og:image" content="https://adawat-ar.com/og/qr-qari.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "قارئ QR", "url": "https://adawat-ar.com/qr-qari/", "description": "امسح رمز QR بكاميرا الجوال أو من صورة، واعرف وش فيه قبل ما تفتحه: رابط أو نص أو شبكة واي فاي.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يفتح الرابط على طول؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يعرض لك الرابط كامل أول، وأنت تقرر تفتحه أو لا. انتبه من الروابط الغريبة."}}, {"@type": "Question", "name": "هل يقرأ رمز الواي فاي؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، يطلع لك اسم الشبكة وكلمة المرور، وتقدر تنسخها."}}, {"@type": "Question", "name": "ليش ما تشتغل الكاميرا؟", "acceptedAnswer": {"@type": "Answer", "text": "لازم تسمح للموقع يستخدم الكاميرا من المتصفح، أو استخدم \"اختر صورة\"."}}]}</script><!--/seohead-->
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" class="m0"/><rect x="9" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="9" y="21.5" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="21.5" width="9.5" height="9.5" rx="4.75" class="m2"/></svg><span>أدوات</span></a>
+<h1>قارئ QR</h1>
+<p>امسح الرمز بالكاميرا أو من صورة.</p>
+
+</div></header>
+<main>
+<div class="row center"><button class="pri" id="cam">افتح الكاميرا</button><label class="btn" for="f">اختر صورة</label><input type="file" id="f" accept="image/*" hidden></div>
+<div class="camwrap" id="cw" hidden><video id="v" playsinline muted></video><div class="frame"></div><button id="stop">إيقاف</button></div>
+<div class="qres" id="res" hidden>
+<span class="qtype" id="qt"></span>
+<div class="qval" id="qv" dir="auto"></div>
+<div class="qwifi" id="qw" hidden></div>
+<div class="row"><button class="pri" id="open" hidden>افتح الرابط</button><button id="cp">انسخ</button><button id="more">امسح ثاني</button></div>
+</div>
+<div class="msg" id="msg"></div>
+
+<!--seo--><section class="about"><h2>عن الأداة</h2><p>امسح رمز QR بكاميرا الجوال أو من صورة، وتشوف وش فيه قبل ما تفتحه: رابط أو نص أو شبكة واي فاي.</p><h2>أسئلة شائعة</h2><div class="faq"><details><summary>هل يفتح الرابط على طول؟</summary><p>لا، يعرض لك الرابط كامل أول، وأنت تقرر تفتحه أو لا. انتبه من الروابط الغريبة.</p></details><details><summary>هل يقرأ رمز الواي فاي؟</summary><p>إيه، يطلع لك اسم الشبكة وكلمة المرور، وتقدر تنسخها.</p></details><details><summary>ليش ما تشتغل الكاميرا؟</summary><p>لازم تسمح للموقع يستخدم الكاميرا من المتصفح، أو استخدم &quot;اختر صورة&quot;.</p></details></div><h2>أدوات قريبة</h2><div class="grid rel"><a class="tile" href="../qr/"><b>رمز QR</b></a><a class="tile" href="../siygha/"><b>تحويل صيغ الصور</b></a><a class="tile" href="../istikhraj/"><b>استخراج النص من الصورة</b></a></div></section><!--/seo-->
+</main>
+<footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
+
+<script type="module">
+import { $, say, copy } from '../common.js?v=53';
+{
+let stream = null, timer = null, last = '', det = null;
+const loadJsQR = () => window.jsQR ? Promise.resolve() : new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'; s.onload = ok; s.onerror = bad; document.head.append(s); });
+async function detector() { if (det !== null) return det; try { det = 'BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code') ? new BarcodeDetector({ formats: ['qr_code'] }) : false; } catch (e) { det = false; } return det; }
+// يقرأ من صورة أو فيديو
+async function scan(src, w, h) {
+  const d = await detector();
+  if (d) { try { const r = await d.detect(src); if (r.length) return r[0].rawValue; } catch (e) {} }
+  await loadJsQR();
+  // نجرب مقاس صغير (أسرع)، وإذا ما لقينا والصورة كبيرة نجرب بدقة أعلى
+  for (const max of src instanceof HTMLVideoElement ? [1000] : [1600, 4000]) {
+    const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, c.width, c.height);
+    const im = g.getImageData(0, 0, c.width, c.height), r = jsQR(im.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+    if (r) return r.data;
+    if (k === 1) break;
+  }
+  return null;
+}
+const safeUrl = s => { try { const u = new URL(s.trim()); return /^https?:$/.test(u.protocol) ? u.href : null; } catch (e) { return null; } };
+function wifi(s) {
+  if (!/^WIFI:/i.test(s)) return null;
+  const get = k => { const m = new RegExp('[;:]' + k + ':((?:\\\\.|[^;])*)', 'i').exec(s); return m ? m[1].replace(/\\(.)/g, '$1') : ''; };
+  return { ssid: get('S'), pass: get('P'), type: get('T') || 'بدون كلمة مرور' };
+}
+function showResult(raw) {
+  last = raw; stopCam();
+  $('res').hidden = false; $('qw').hidden = true; $('open').hidden = true; $('qv').hidden = false;
+  const url = safeUrl(raw), w = wifi(raw);
+  if (w) { $('qt').textContent = 'شبكة واي فاي'; $('qv').hidden = true; $('qw').hidden = false; $('qw').textContent = '';
+    [['اسم الشبكة', w.ssid], ['كلمة المرور', w.pass || '—'], ['الحماية', w.type]].forEach(([k, v]) => { const r = document.createElement('div'); const b = document.createElement('b'); b.textContent = k; const sp = document.createElement('span'); sp.textContent = v; sp.dir = 'auto'; r.append(b, sp); $('qw').append(r); });
+    last = w.pass || w.ssid; }
+  else if (url) { $('qt').textContent = 'رابط'; $('qv').textContent = url; $('open').hidden = false; $('open').onclick = () => { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.click(); }; }
+  else if (/^tel:/i.test(raw)) { $('qt').textContent = 'رقم جوال'; $('qv').textContent = raw.slice(4); last = raw.slice(4); }
+  else if (/^mailto:/i.test(raw)) { $('qt').textContent = 'إيميل'; $('qv').textContent = raw.slice(7).split('?')[0]; last = raw.slice(7).split('?')[0]; }
+  else if (/^(javascript|data|vbscript|file):/i.test(raw.trim())) { $('qt').textContent = 'رمز مشبوه، لا تفتحه'; $('qv').textContent = raw; }
+  else { $('qt').textContent = 'نص'; $('qv').textContent = raw; }
+  $('cp').textContent = w ? (w.pass ? 'انسخ كلمة المرور' : 'انسخ اسم الشبكة') : 'انسخ';
+  say($('msg'), '');
+}
+function stopCam() { clearTimeout(timer); timer = null; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('cw').hidden = true; }
+async function loop() {
+  const v = $('v');
+  if (!stream) return;
+  if (v.readyState >= 2 && v.videoWidth) { const r = await scan(v, v.videoWidth, v.videoHeight).catch(() => null); if (r) { navigator.vibrate && navigator.vibrate(60); return showResult(r); } }
+  timer = setTimeout(loop, 250);
+}
+$('cam').addEventListener('click', async () => {
+  $('res').hidden = true; say($('msg'), '');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say($('msg'), 'متصفحك ما يسمح بفتح الكاميرا. استخدم "اختر صورة"', true); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    const v = $('v'); v.srcObject = stream; $('cw').hidden = false; await v.play(); loop();
+  } catch (e) { stopCam(); say($('msg'), e.name === 'NotAllowedError' ? 'ما سمحت للموقع يفتح الكاميرا. اسمح له من إعدادات المتصفح، أو استخدم "اختر صورة"' : 'ما قدرت أفتح الكاميرا. استخدم "اختر صورة"', true); }
+});
+$('stop').addEventListener('click', stopCam);
+$('f').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; stopCam(); $('res').hidden = true;
+  say($('msg'), 'جاري القراءة…');
+  try { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); const r = await scan(b, b.width, b.height); if (r) showResult(r); else say($('msg'), 'ما لقيت رمز QR في الصورة. خل الرمز واضح وفي النص', true); }
+  catch (err) { say($('msg'), 'ما قدرت أفتح الصورة', true); }
+});
+$('cp').addEventListener('click', () => { if (last) { copy(last); say($('msg'), 'انسخت ✓'); } });
+$('more').addEventListener('click', () => { $('res').hidden = true; $('cam').click(); });
+}
+</script>
+</body>
+</html>

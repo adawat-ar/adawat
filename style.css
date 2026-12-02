@@ -310,3 +310,17 @@ header p{color:#c9d8e8;opacity:1}
 .tools .tile b{color:light-dark(#0a2540,#e6eef6)}
 .ic{--icbg:light-dark(#eef3f8,#12304d)}
 .tile:hover{border-color:var(--gold)}
+/* تدوير وترقيم وعلامة PDF، وتحويل الصور، وقارئ QR */
+.hint{color:var(--mut);font-size:15px;margin:8px 0}
+.fname{font-weight:500;margin:4px 0 8px;overflow-wrap:anywhere}
+.opt.chk{display:flex;align-items:center;gap:8px;align-self:end;min-height:50px}
+.rot .thumb{display:grid;place-items:center;min-height:150px}
+.rot .thumb canvas{width:auto;max-width:78%;max-height:118px;aspect-ratio:auto;transition:transform .2s}
+.camwrap{position:relative;margin:14px auto;max-width:420px;border-radius:16px;overflow:hidden;background:#000}
+.camwrap video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.camwrap .frame{position:absolute;inset:18%;border:3px solid var(--gold);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.camwrap button{position:absolute;bottom:12px;inset-inline:0;margin:auto;width:max-content}
+.qres{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card)}
+.qtype{display:inline-block;font-size:14px;color:var(--mut);margin-bottom:6px}
+.qval{font-size:18px;font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap;max-height:40vh;overflow:auto}
+.qwifi{display:grid;gap:8px}.qwifi div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px}.qwifi span{overflow-wrap:anywhere;text-align:end}
