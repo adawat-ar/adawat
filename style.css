@@ -175,11 +175,22 @@ mark{background:light-dark(#cdeffd,#0f4c81);color:inherit;border-radius:4px;padd
 .fname b{font-size:18px;direction:ltr}
 .fname span{font-size:14px;color:var(--mut)}
 .pg .mk{pointer-events:auto;cursor:grab;touch-action:none;outline:2px dashed var(--sky);outline-offset:2px;border-radius:4px;user-select:none;-webkit-user-select:none}
+.pg .mk{outline-color:transparent}
+.pg .mk.sel{outline-color:var(--sky)}
 .pg .mk.drag{cursor:grabbing;outline-style:solid}
+.pg .mk img{display:block;width:100%;pointer-events:none}
+#pages .pg{overflow:visible}
+#pages .pg canvas{border-radius:6px}
+.mk .h{position:absolute;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:#fff;border:2px solid var(--sky);color:var(--ink,#0b1f4d);display:none;align-items:center;justify-content:center;font-size:17px;line-height:1;touch-action:none;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2}
+.mk.sel .h{display:flex}
+.mk .hz{right:-18px;bottom:-18px;cursor:nwse-resize}
+.mk .hr{left:50%;top:-46px;margin-left:-16px;cursor:grab}
+.mk .hd{left:-18px;top:-18px;background:#e5484d;border-color:#e5484d;font-size:15px}
+.sigbtns{display:flex;gap:8px;width:100%}
+.sigbtns button{flex:1;padding:0 8px;justify-content:center;text-align:center}
 .sigbar{position:sticky;bottom:76px;z-index:2;display:none;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 12px;margin-top:10px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
-.sigbar.on{display:grid;grid-template-columns:auto 1fr auto;row-gap:2px}
+.sigbar.on{display:flex}
 .sigbar label{font-size:15px;color:var(--mut);flex:none}
-.sigbar #rot{grid-column:2/4}
 .sigbar .range{flex:1}
-.sigbar button{flex:none;min-height:40px}
+.sigbar button{min-height:40px}
 .stage canvas{cursor:pointer}
