@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=13">
+<link rel="stylesheet" href="../style.css?v=14">
 </head>
 <body>
 <header><div class="in">
@@ -35,7 +35,8 @@
 <label class="sw" title="لون ثاني"><i class="pick"></i>لون<input type="color" id="col" value="#f4d03f"></label>
 <label class="sw" title="صورة خلفية"><i class="img"></i>صورة<input type="file" id="bgf" accept="image/*"></label>
 </div>
-<div class="row stick"><button class="pri" id="dl" disabled>نزّل الصورة</button><button id="again">صورة ثانية</button></div>
+<p class="note center-t hide" id="tapHint">بقى جزء من الخلفية؟ اضغط عليه في الصورة ويختفي</p>
+<div class="row stick"><button class="pri" id="dl" disabled>نزّل الصورة</button><button id="undo" class="hide">تراجع</button><button id="again">صورة ثانية</button></div>
 </div>
 <div class="msg" id="msg"></div>
 </main>
@@ -46,7 +47,7 @@ import { $, say, download } from '../common.js';
 {
 const TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
 let tf = null, remover = null;
-let src = null, alpha = null, bg = 'none', bgImg = null, W = 0, H = 0;
+let src = null, alpha = null, pix = null, fgPix = null, hist = [], bg = 'none', bgImg = null, W = 0, H = 0;
 const cv = $('cv'), ctx = cv.getContext('2d');
 async function loadModel() {
   if (remover) return;
@@ -68,8 +69,8 @@ function draw() {
   ctx.clearRect(0, 0, W, H);
   if (alpha) {
     const fg = document.createElement('canvas'); fg.width = W; fg.height = H;
-    const fx = fg.getContext('2d'); fx.drawImage(src, 0, 0);
-    const d = fx.getImageData(0, 0, W, H);
+    const fx = fg.getContext('2d'), d = fx.createImageData(W, H);
+    d.data.set(fgPix);
     for (let i = 0, j = 3; i < alpha.length; i++, j += 4) d.data[j] = alpha[i];
     fx.putImageData(d, 0, 0);
     if (bg !== 'none' && bg !== 'img') { ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); }
@@ -78,13 +79,53 @@ function draw() {
   } else ctx.drawImage(src, 0, 0);
   cv.classList.toggle('see', bg === 'none' && !!alpha);
 }
+// ---- قص بالألوان: للشعارات والتصاميم اللي خلفيتها لون واحد ----
+const TOL = 70;
+const near = (i, c) => Math.abs(pix[i] - c[0]) + Math.abs(pix[i + 1] - c[1]) + Math.abs(pix[i + 2] - c[2]);
+function borderColor() {
+  const pts = [], step = Math.max(1, Math.floor((W + H) / 600));
+  for (let x = 0; x < W; x += step) pts.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y += step) pts.push(y * W, y * W + W - 1);
+  const ch = k => pts.map(p => pix[p * 4 + k]).sort((a, b) => a - b)[pts.length >> 1];
+  const c = [ch(0), ch(1), ch(2)];
+  const ok = pts.filter(p => near(p * 4, c) < TOL / 2).length / pts.length;
+  return ok > 0.8 ? { c, seeds: pts.filter(p => near(p * 4, c) < TOL) } : null;
+}
+// يمسح كل المنطقة المتصلة اللي لونها قريب من c، ويخلي الأطراف ناعمة
+function cutFrom(seeds, c) {
+  const seen = new Uint8Array(W * H), stack = [];
+  for (const p of seeds) if (!seen[p]) { seen[p] = 1; stack.push(p); }
+  while (stack.length) {
+    const p = stack.pop(); alpha[p] = 0;
+    const x = p % W, y = (p / W) | 0;
+    const nb = [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1];
+    for (const q of nb) if (q >= 0 && !seen[q] && alpha[q] && near(q * 4, c) < TOL) { seen[q] = 1; stack.push(q); }
+  }
+  for (let p = 0; p < W * H; p++) {
+    if (seen[p] || !alpha[p]) continue;
+    const x = p % W, y = (p / W) | 0;
+    if (!((x > 0 && seen[p - 1]) || (x < W - 1 && seen[p + 1]) || (y > 0 && seen[p - W]) || (y < H - 1 && seen[p + W]))) continue;
+    const a = Math.max(0, Math.min(1, (near(p * 4, c) - TOL * 0.5) / TOL));
+    alpha[p] = Math.min(alpha[p], Math.round(a * 255));
+    if (a > 0 && a < 1) for (let k = 0; k < 3; k++) fgPix[p * 4 + k] = Math.max(0, Math.min(255, (pix[p * 4 + k] - c[k] * (1 - a)) / a));
+  }
+}
 $('f').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   say($('msg'), '');
   try { src = await readImg(f, 1600); } catch (err) { say($('msg'), 'ما قدرت أفتح الصورة. صور الآيفون (HEIC) تفتح من متصفح Safari.', true); return; }
-  W = src.width; H = src.height; alpha = null;
+  W = src.width; H = src.height; alpha = null; hist = [];
+  pix = src.getContext('2d').getImageData(0, 0, W, H).data; fgPix = new Uint8ClampedArray(pix);
+  $('tapHint').classList.add('hide'); $('undo').classList.add('hide');
   $('drop').classList.add('hide'); $('work').classList.remove('hide'); $('busy').classList.remove('hide'); $('dl').disabled = true;
   draw();
+  const flat = borderColor();
+  if (flat) {
+    alpha = new Uint8ClampedArray(W * H).fill(255); cutFrom(flat.seeds, flat.c);
+    if (bg === 'none') bg = '#ffffff', document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.bg === '#ffffff'));
+    draw(); $('busy').classList.add('hide'); $('dl').disabled = false; $('tapHint').classList.remove('hide');
+    return;
+  }
   try {
     await loadModel();
     $('busyT').textContent = 'جاري قص الخلفية…';
@@ -98,9 +139,17 @@ $('f').addEventListener('change', async e => {
     let on = 0; for (let i = 0; i < alpha.length; i += 16) if (alpha[i] > 128) on++;
     if (on < alpha.length / 16 * 0.01) throw new Error('empty mask');
     if (bg === 'none') bg = '#ffffff', document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.bg === '#ffffff'));
-    draw(); $('busy').classList.add('hide'); $('dl').disabled = false;
+    draw(); $('busy').classList.add('hide'); $('dl').disabled = false; $('tapHint').classList.remove('hide');
   } catch (err) { $('busy').classList.add('hide'); say($('msg'), 'ما قدرت أقص الخلفية. تأكد إن الإنترنت شغال أول مرة، وجرب مرة ثانية.', true); }
 });
+cv.addEventListener('click', e => {
+  if (!alpha) return;
+  const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) * W / r.width), y = Math.floor((e.clientY - r.top) * H / r.height);
+  const p = y * W + x; if (p < 0 || p >= W * H || !alpha[p]) return;
+  hist.push([alpha.slice(), fgPix.slice()]); if (hist.length > 15) hist.shift();
+  cutFrom([p], [pix[p * 4], pix[p * 4 + 1], pix[p * 4 + 2]]); draw(); $('undo').classList.remove('hide');
+});
+$('undo').addEventListener('click', () => { const h = hist.pop(); if (!h) return; [alpha, fgPix] = h; draw(); if (!hist.length) $('undo').classList.add('hide'); });
 $('sw').addEventListener('click', e => {
   const b = e.target.closest('button.sw'); if (!b) return;
   bg = b.dataset.bg; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); draw();

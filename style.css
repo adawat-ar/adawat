@@ -181,3 +181,4 @@ mark{background:light-dark(#cdeffd,#0f4c81);color:inherit;border-radius:4px;padd
 .sigbar label{font-size:15px;color:var(--mut);flex:none}
 .sigbar .range{flex:1}
 .sigbar button{flex:none;min-height:40px}
+.stage canvas{cursor:pointer}
