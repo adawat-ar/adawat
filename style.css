@@ -177,8 +177,9 @@ mark{background:light-dark(#cdeffd,#0f4c81);color:inherit;border-radius:4px;padd
 .pg .mk{pointer-events:auto;cursor:grab;touch-action:none;outline:2px dashed var(--sky);outline-offset:2px;border-radius:4px;user-select:none;-webkit-user-select:none}
 .pg .mk.drag{cursor:grabbing;outline-style:solid}
 .sigbar{position:sticky;bottom:76px;z-index:2;display:none;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 12px;margin-top:10px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
-.sigbar.on{display:flex}
+.sigbar.on{display:grid;grid-template-columns:auto 1fr auto;row-gap:2px}
 .sigbar label{font-size:15px;color:var(--mut);flex:none}
+.sigbar #rot{grid-column:2/4}
 .sigbar .range{flex:1}
 .sigbar button{flex:none;min-height:40px}
 .stage canvas{cursor:pointer}

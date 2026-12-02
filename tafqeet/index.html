@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=14">
+<link rel="stylesheet" href="../style.css?v=15">
 </head>
 <body>
 <header><div class="in">
@@ -34,8 +34,8 @@
 <footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
 
 <script type="module">
-import { $, copy } from '../common.js?v=14';
-import { tafqeet } from './tafqeet.js?v=14';
+import { $, copy } from '../common.js?v=15';
+import { tafqeet } from './tafqeet.js?v=15';
 {
 let cur = 'sar';
 const run = () => { const v = $('n').value.trim(); if (!v) { $('out').textContent = '—'; return; } const r = tafqeet(v, cur); $('out').textContent = r || 'اكتب رقم صحيح، مثل 1500 أو 250.75'; };
