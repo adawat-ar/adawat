@@ -206,3 +206,6 @@ footer a.back:active{background:var(--navyBg);color:#fff}
 .rinfo em{font-style:normal;color:var(--mut)}
 .rinfo b{color:var(--navy)}
 .rcard button{width:100%;justify-content:center}
+.rpv{display:grid;place-items:center;aspect-ratio:1;background:repeating-conic-gradient(#e6ebf0 0 25%,#fff 0 50%) 50%/16px 16px;border-radius:8px;overflow:hidden}
+.rpv canvas{display:block}
+.rpv canvas.pan{cursor:grab;touch-action:none;outline:3px solid var(--sky);outline-offset:-3px}
