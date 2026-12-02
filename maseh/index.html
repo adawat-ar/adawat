@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=22">
+<link rel="stylesheet" href="../style.css?v=23">
 </head>
 <body>
 <header><div class="in">
@@ -26,7 +26,7 @@
 <div class="row center"><label class="btn pri" for="cam">صوّر</label><input type="file" id="cam" accept="image/*" capture="environment"><label class="btn" for="gal">من الصور</label><input type="file" id="gal" accept="image/*"></div></div>
 <div id="edit" class="hide">
 <div class="shead"><b>حرّك النقاط الأربع على زوايا الورقة</b></div>
-<div class="cropwrap"><canvas id="cv" class="cropcv"></canvas></div>
+<div class="cropwrap"><canvas id="cv" class="cropcv"></canvas><canvas id="lp" class="loupe hide" width="300" height="300"></canvas></div>
 <div class="chips" id="modes"><button class="chip on" data-m="bw">أبيض وأسود</button><button class="chip" data-m="gray">رمادي</button><button class="chip" data-m="color">ألوان</button></div>
 <div class="row"><button class="pri" id="add">أضف الصفحة</button><button id="cancel">إلغاء</button></div>
 </div>
@@ -39,7 +39,7 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script type="module">
-import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=22';
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=23';
 {
 let img = null, pts = [], VW = 0, VH = 0, k = 1, mode = 'bw', pages = [];
 const cv = $('cv'), ctx = cv.getContext('2d');
@@ -66,10 +66,31 @@ const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.l
 cv.addEventListener('pointerdown', e => {
   const p = at(e); let best = -1, bd = 1e9;
   pts.forEach(([x, y], i) => { const d = Math.hypot(x - p[0], y - p[1]); if (d < bd) { bd = d; best = i; } });
-  if (bd * k < 48) { drag = best; cv.setPointerCapture(e.pointerId); }
+  if (bd * k < 48) { drag = best; cv.setPointerCapture(e.pointerId); loupe(); }
 });
-cv.addEventListener('pointermove', e => { if (drag < 0) return; const p = at(e); pts[drag] = [Math.max(0, Math.min(img.width, p[0])), Math.max(0, Math.min(img.height, p[1]))]; draw(); });
-cv.addEventListener('pointerup', () => drag = -1); cv.addEventListener('pointercancel', () => drag = -1);
+cv.addEventListener('pointermove', e => { if (drag < 0) return; const p = at(e); pts[drag] = [Math.max(0, Math.min(img.width, p[0])), Math.max(0, Math.min(img.height, p[1]))]; draw(); loupe(); });
+const stopDrag = () => { drag = -1; $('lp').classList.add('hide'); };
+cv.addEventListener('pointerup', stopDrag); cv.addEventListener('pointercancel', stopDrag);
+// عدسة مكبرة فوق الإصبع: تبين الزاوية مكبرة عشان تركبها بالضبط
+function loupe() {
+  const lp = $('lp'), lx = lp.getContext('2d'), S = lp.width, R = 60, Z = 3.2;
+  const [x, y] = pts[drag];
+  lx.clearRect(0, 0, S, S); lx.save(); lx.beginPath(); lx.arc(S / 2, S / 2, S / 2, 0, 7); lx.clip();
+  lx.fillStyle = '#000'; lx.fillRect(0, 0, S, S);
+  const half = R / (Z * k);
+  lx.drawImage(img, x - half, y - half, half * 2, half * 2, 0, 0, S, S);
+  // الخطوط الزرقاء لأقرب ضلعين، والنقطة في النص
+  const sc = S / (half * 2), tp = ([px, py]) => [(px - x) * sc + S / 2, (py - y) * sc + S / 2];
+  lx.strokeStyle = '#38bdf8'; lx.lineWidth = 3;
+  [pts[(drag + 3) % 4], pts[(drag + 1) % 4]].forEach(q => { const a = tp(pts[drag]), b = tp(q); lx.beginPath(); lx.moveTo(...a); lx.lineTo(...b); lx.stroke(); });
+  lx.strokeStyle = '#fff'; lx.lineWidth = 2; lx.beginPath(); lx.moveTo(S / 2 - 18, S / 2); lx.lineTo(S / 2 + 18, S / 2); lx.moveTo(S / 2, S / 2 - 18); lx.lineTo(S / 2, S / 2 + 18); lx.stroke();
+  lx.restore(); lx.lineWidth = 6; lx.strokeStyle = '#fff'; lx.beginPath(); lx.arc(S / 2, S / 2, S / 2 - 3, 0, 7); lx.stroke();
+  // مكانها: فوق الإصبع، وإذا الزاوية فوق تنزل تحت
+  const ox = cv.offsetLeft + x * k, oy = cv.offsetTop + y * k, up = y * k > 2 * R + 40;
+  lp.style.left = Math.max(0, Math.min(cv.parentElement.clientWidth - 2 * R, ox - R)) + 'px';
+  lp.style.top = (up ? oy - 2 * R - 40 : oy + 40) + 'px';
+  lp.classList.remove('hide');
+}
 $('modes').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; mode = b.dataset.m; document.querySelectorAll('#modes .chip').forEach(x => x.classList.toggle('on', x === b)); });
 // تحويل منظوري: من مستطيل الناتج إلى الزوايا الأربع في الصورة
 function homography(src, dst) {
