@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=42">
+<link rel="stylesheet" href="../style.css?v=43">
 </head>
 <body>
 <header><div class="in">
@@ -34,8 +34,8 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script type="module">
-import { $, say, readImg, loadPdfJs, copy } from '../common.js?v=42';
-import { fix } from '../naskh/fix.js?v=42';
+import { $, say, readImg, loadPdfJs, copy } from '../common.js?v=43';
+import { fix } from '../naskh/fix.js?v=43';
 {
 let busy = false;
 function prog(p, t, s = '') { if (t) $('busyT').textContent = t; $('pbarI').style.width = Math.max(0, Math.min(100, p)) + '%'; $('busyS').textContent = s; }
@@ -142,7 +142,80 @@ async function ocrCanvas(c, base, span) {
     for (let k = 0; k < cols.length; k++) parts.push(await readRegion(w, crop(img, cols[k]), base + span * (0.15 + 0.4 * k), span * 0.4));
     return tidy(parts.join('\n'));
   }
-  return tidy(await readRegion(w, img, base + span * 0.15, span * 0.8));
+  const normal = tidy(await readRegion(w, img, base + span * 0.15, span * 0.8));
+  // تصاميم وشعارات: النص لونه ثابت فوق خلفية زحمة. نفصل الصورة طبقات حسب الألوان، ونقرأ كل طبقة لحالها
+  if (lastQ.conf < 60) {
+    try {
+      prog(base + span * 0.9, 'النص صعب، أجرب طريقة ثانية…');
+      const lay = await layers(c, w);
+      dbg('layers', lay.score, lastQ.score, lay.text);
+      if (lay.score > lastQ.score * 1.2 && lay.text) return tidy(lay.text);
+    } catch (e) { dbg('layers-err', String(e)); }
+  }
+  return normal;
+}
+let lastQ = { conf: 100, score: 0 };
+function erode(m, W, H, r) {
+  const t = new Uint8Array(m.length), o = new Uint8Array(m.length);
+  for (let y = 0; y < H; y++) { let run = 0; for (let x = 0; x < W; x++) { run = m[y * W + x] ? run + 1 : 0; t[y * W + x] = run; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!m[i]) continue; let ok = x + r < W && x - r >= 0 && t[y * W + x + r] >= 2 * r + 1; o[i] = ok ? 1 : 0; }
+  const u = new Uint8Array(m.length);
+  for (let x = 0; x < W; x++) { let run = 0; for (let y = 0; y < H; y++) { run = o[y * W + x] ? run + 1 : 0; t[y * W + x] = run; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; u[i] = o[i] && y + r < H && y - r >= 0 && t[(y + r) * W + x] >= 2 * r + 1 ? 1 : 0; }
+  return u;
+}
+async function layers(c, w) {
+  const s = small(c, 1000), W = s.width, H = s.height, d = s.getContext('2d').getImageData(0, 0, W, H).data, N = W * H;
+  // تجميع الألوان (k-means) على عينة
+  const K = 7, cen = [];
+  for (let k = 0; k < K; k++) { const i = (Math.floor((k + 0.5) / K * N)) * 4; cen.push([d[i], d[i + 1], d[i + 2]]); }
+  const lab = new Uint8Array(N);
+  for (let it = 0; it < 8; it++) {
+    const sum = cen.map(() => [0, 0, 0, 0]);
+    for (let p = 0; p < N; p += (it < 7 ? 3 : 1)) {
+      const i = p * 4; let b = 0, bd = 1e9;
+      for (let k = 0; k < K; k++) { const dd = (d[i] - cen[k][0]) ** 2 + (d[i + 1] - cen[k][1]) ** 2 + (d[i + 2] - cen[k][2]) ** 2; if (dd < bd) { bd = dd; b = k; } }
+      lab[p] = b; const S = sum[b]; S[0] += d[i]; S[1] += d[i + 1]; S[2] += d[i + 2]; S[3]++;
+    }
+    sum.forEach((S, k) => { if (S[3]) cen[k] = [S[0] / S[3], S[1] / S[3], S[2] / S[3]]; });
+  }
+  const scale = Math.min(2.5, 1800 / W), lines = [];
+  let score = 0;
+  for (let k = 0; k < K; k++) {
+    let cnt = 0, edge = 0;
+    for (let p = 0; p < N; p++) if (lab[p] === k) { cnt++; const x = p % W, y = (p / W) | 0; if (x < 3 || y < 3 || x > W - 4 || y > H - 4) edge++; }
+    if (cnt < N * 0.005 || cnt > N * 0.4 || edge > (2 * (W + H)) * 0.5) continue; // خلفية أو نقاط
+    // حجم الحروف: نقيس ارتفاع أسطر الطبقة، ونكبّر أو نصغّر لين يصير ارتفاع السطر تقريباً 60 بكسل
+    let bands = [], inB = false, st = 0;
+    for (let y = 0; y <= H; y++) { let any = false; if (y < H) for (let x = 0; x < W; x++) if (lab[y * W + x] === k) { any = true; break; } if (any && !inB) { inB = true; st = y; } else if (!any && inB) { inB = false; bands.push(y - st); } }
+    bands = bands.filter(b => b >= 4).sort((a, b) => a - b); const lh = bands.length ? bands[bands.length >> 1] : 30;
+    const sc = Math.max(0.3, Math.min(3, 60 / lh));
+    const m = document.createElement('canvas'); m.width = Math.round(W * sc) + 40; m.height = Math.round(H * sc) + 40;
+    let mask = new Uint8Array(N); for (let p = 0; p < N; p++) mask[p] = lab[p] === k ? 1 : 0;
+    const before = lines.length;
+    for (const thin of [0, 0.1, 0.18]) {
+      const r = Math.round(lh * thin); if (thin && r < 1) continue;
+      const mm = r ? erode(mask, W, H, r) : mask;
+      await readLayer(mm, sc);
+      if (lines.length > before) break; // قرينا شي من هذي الطبقة
+    }
+  }
+  async function readLayer(mask, sc) {
+    const mt = document.createElement('canvas'); mt.width = W; mt.height = H; const mx = mt.getContext('2d'), id = mx.createImageData(W, H);
+    for (let p = 0; p < N; p++) { const v = mask[p] ? 0 : 255; id.data[p * 4] = id.data[p * 4 + 1] = id.data[p * 4 + 2] = v; id.data[p * 4 + 3] = 255; }
+    const m = document.createElement('canvas'); m.width = Math.round(W * sc) + 40; m.height = Math.round(H * sc) + 40;
+    mx.putImageData(id, 0, 0); const x2 = m.getContext('2d'); x2.imageSmoothingQuality = 'high'; x2.fillStyle = '#fff'; x2.fillRect(0, 0, m.width, m.height); x2.drawImage(mt, 20, 20, m.width - 40, m.height - 40);
+    const rs = [(await w.recognize(m, {}, OUT)).data];
+    try { rs.push((await (await getWorker('eng')).recognize(m, {}, OUT)).data); } catch (e) {}
+    for (const l of rs.flatMap(linesOf)) {
+      const t = (l.text || '').replace(/[\u200e\u200f]/g, '').trim(), real = (t.match(/[ء-ي]{2,}|[A-Za-z]{2,}|[0-9]+/g) || []).join('').length;
+      dbg('lline', t, l.confidence, real); if ((l.confidence >= 60 || (l.confidence >= 45 && /[ء-ي]{4,}|[A-Za-z]{4,}/.test(t))) && real >= 2 && real >= t.replace(/\s/g, '').length * 0.75) { lines.push({ y: (l.bbox.y0 - 20) / sc, h: (l.bbox.y1 - l.bbox.y0) / sc, t, c: l.confidence }); score += l.confidence / 100 * real; }
+    }
+  }
+  lines.sort((a, b) => a.y - b.y || b.c - a.c);
+  const keep = []; for (const l of lines) { const o = keep.find(k => Math.abs(k.y - l.y) < l.h * 0.6); if (!o) keep.push(l); else if (l.c > o.c) Object.assign(o, l); }
+  const seen = new Set(), out = keep.filter(l => !seen.has(l.t) && seen.add(l.t)).map(l => latinShare(l.t) > 0.6 ? l.t : arFix(l.t));
+  return { text: out.join('\n'), score };
 }
 function crop(c, r) { const o = document.createElement('canvas'); o.width = r.w; o.height = c.height; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, r.x, 0, r.w, c.height, 0, 0, r.w, c.height); return o; }
 function columns(c) {
@@ -178,6 +251,7 @@ async function readRegion(w, img, base, span) {
       dbg('ens', k, q, data.confidence); if (data.confidence >= 85) break;
     }
   }
+  lastQ = { conf: data.confidence, score: (() => { let sc = 0; linesOf(data).forEach(l => { const t = l.text || ''; sc += (l.confidence || 0) / 100 * (t.match(/[ء-ي]{2,}|[A-Za-z]{2,}|[0-9]+/g) || []).join('').length; }); return sc; })() };
   // صورة ضبابية أو حروف مهزوزة: نجرب نسخة أوضح (تحديد الحواف) ونختار الأفضل
   if (data.confidence < 60) {
     try { const sh = sharpen(img), d2 = (await w.recognize(sh, {}, OUT)).data; if (d2.confidence > data.confidence + 5) { data = d2; img = sh; } } catch (e) {}
