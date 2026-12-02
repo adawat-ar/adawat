@@ -7,19 +7,19 @@
 <meta name="description" content="شيل الحركات والتشكيل من النص العربي بضغطة: مُحَمَّدٌ تصير محمد. مع خيار إزالة التطويل.">
 <link rel="canonical" href="https://adawat-ar.com/tashkeel/">
 <link rel="manifest" href="../manifest.webmanifest">
-<meta name="theme-color" content="#0f4c81">
+<meta name="theme-color" content="#0a2540">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=50">
+<link rel="stylesheet" href="../style.css?v=51">
 
 
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="إزالة التشكيل من النص العربي | أدوات"><meta property="og:description" content="شيل الحركات والتشكيل من النص العربي بضغطة: مُحَمَّدٌ تصير محمد. مع خيار إزالة التطويل."><meta property="og:url" content="https://adawat-ar.com/tashkeel/"><meta property="og:image" content="https://adawat-ar.com/og/tashkeel.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "إزالة التشكيل", "url": "https://adawat-ar.com/tashkeel/", "description": "شيل الحركات والتشكيل من النص العربي بضغطة: مُحَمَّدٌ تصير محمد. مع خيار إزالة التطويل.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "وش الفايدة من إزالة التشكيل؟", "acceptedAnswer": {"@type": "Answer", "text": "يسهّل البحث في النص ونسخه للبرامج والمواقع اللي ما تتعامل زين مع الحركات."}}, {"@type": "Question", "name": "هل يشيل الشدة والتنوين؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، يشيل كل الحركات: الفتحة والضمة والكسرة والسكون والشدة والتنوين."}}, {"@type": "Question", "name": "وش هو التطويل؟", "acceptedAnswer": {"@type": "Answer", "text": "التطويل أو الكشيدة هو الخط اللي يمدّ الحرف مثل مـــرحبا، والأداة تقدر تشيله."}}]}</script><!--/seohead-->
 </head>
 <body>
 <header><div class="in">
-<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<a class="brand" href="../"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" class="m0"/><rect x="9" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="9" y="21.5" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="21.5" width="9.5" height="9.5" rx="4.75" class="m2"/></svg><span>أدوات</span></a>
 <h1>شيل التشكيل من النص</h1>
 <p>الصق نص مشكّل، ويطلع لك بدون حركات: "مُحَمَّدٌ" تصير "محمد".</p>
 </div></header>
@@ -42,7 +42,7 @@
 
 <script type="module">
 import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
-import { $, copy, say } from '../common.js?v=50';
+import { $, copy, say } from '../common.js?v=51';
 {
 const run = () => { let v = AM.removeDiacritics($('inp').value); if ($('oTat').checked) v = AM.removeTatweel(v); $('out').value = v; };
 $('inp').addEventListener('input', run);
