@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الخطوط العربية: جرّب نصك بأكثر من 40 خط | أدوات</title>
-<meta name="description" content="اكتب نصك وشوفه بأكثر من 40 خط عربي واحد واحد، وانسخه أو نزّله صورة بالخط اللي يعجبك. مجاني.">
+<title>الخطوط العربية: جرّب نصك بأكثر من 50 خط | أدوات</title>
+<meta name="description" content="اكتب نصك وشوفه بأكثر من 50 خط عربي، منها خط المصحف الشريف، واحد واحد، وانسخه أو نزّله صورة بالخط اللي يعجبك. مجاني.">
 <link rel="canonical" href="https://adawat-ar.com/khutoot/">
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0f4c81">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=27">
+<link rel="stylesheet" href="../style.css?v=28">
 </head>
 <body>
 <header><div class="in">
@@ -28,7 +28,7 @@
 <div class="fprev" id="prev"><div id="ptext"></div></div>
 <div class="fnav">
 <button id="back" aria-label="الخط السابق">→</button>
-<div class="fname"><b id="fname"></b><span id="fcount"></span></div>
+<div class="fname"><select id="fsel" aria-label="اختر الخط"></select><span id="fcount"></span></div>
 <button id="next" class="pri" aria-label="الخط التالي">←</button>
 </div>
 </section>
@@ -39,15 +39,16 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a></div></footer>
 
 <script type="module">
-import { $, say, download, toBlob } from '../common.js?v=27';
+import { $, say, download, toBlob } from '../common.js?v=28';
 {
-const FONTS = ['Cairo', 'Tajawal', 'Almarai', 'Amiri', 'Aref Ruqaa', 'Reem Kufi', 'El Messiri', 'Lalezar', 'Rakkas', 'Marhey', 'Changa', 'Lateef', 'Scheherazade New', 'Noto Naskh Arabic', 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', 'Readex Pro', 'Markazi Text', 'Mada', 'Harmattan', 'Katibeh', 'Jomhuria', 'Mirza', 'Vibes', 'Blaka', 'Gulzar', 'Kufam', 'Qahiri', 'Alkalami', 'Amiri Quran', 'Reem Kufi Fun', 'Reem Kufi Ink', 'Playpen Sans Arabic', 'Zain', 'Beiruti', 'Ruwudu', 'Badeen Display', 'Noto Nastaliq Urdu', 'Aref Ruqaa Ink', 'Baloo Bhaijaan 2', 'Handjet', 'Noto Sans Arabic'];
+const FONTS = [['KFGQPC Uthmanic Script HAFS', 'خط المصحف العثماني', 'https://cdn.jsdelivr.net/npm/kfgqpc-uthmanic-script-hafs-regular@1.0.0/arabic.otf'], ['Amiri Quran', 'أميري قرآن', ''], ['Scheherazade New', 'شهرزاد', ''], ['Cairo', 'Cairo', ''], ['Tajawal', 'Tajawal', ''], ['Almarai', 'Almarai', ''], ['Amiri', 'Amiri', ''], ['Aref Ruqaa', 'Aref Ruqaa', ''], ['Aref Ruqaa Ink', 'Aref Ruqaa Ink', ''], ['Reem Kufi', 'Reem Kufi', ''], ['Reem Kufi Fun', 'Reem Kufi Fun', ''], ['Reem Kufi Ink', 'Reem Kufi Ink', ''], ['El Messiri', 'El Messiri', ''], ['Lalezar', 'Lalezar', ''], ['Rakkas', 'Rakkas', ''], ['Marhey', 'Marhey', ''], ['Changa', 'Changa', ''], ['Lateef', 'Lateef', ''], ['Noto Naskh Arabic', 'Noto Naskh Arabic', ''], ['Noto Kufi Arabic', 'Noto Kufi Arabic', ''], ['Noto Sans Arabic', 'Noto Sans Arabic', ''], ['IBM Plex Sans Arabic', 'IBM Plex Sans Arabic', ''], ['Readex Pro', 'Readex Pro', ''], ['Markazi Text', 'Markazi Text', ''], ['Mada', 'Mada', ''], ['Harmattan', 'Harmattan', ''], ['Katibeh', 'Katibeh', ''], ['Jomhuria', 'Jomhuria', ''], ['Mirza', 'Mirza', ''], ['Vibes', 'Vibes', ''], ['Blaka', 'Blaka', ''], ['Blaka Hollow', 'Blaka Hollow', ''], ['Blaka Ink', 'Blaka Ink', ''], ['Gulzar', 'Gulzar', ''], ['Kufam', 'Kufam', ''], ['Qahiri', 'Qahiri', ''], ['Alkalami', 'Alkalami', ''], ['Playpen Sans Arabic', 'Playpen Sans Arabic', ''], ['Zain', 'Zain', ''], ['Beiruti', 'Beiruti', ''], ['Ruwudu', 'Ruwudu', ''], ['Badeen Display', 'Badeen Display', ''], ['Noto Nastaliq Urdu', 'Noto Nastaliq Urdu', ''], ['Baloo Bhaijaan 2', 'Baloo Bhaijaan 2', ''], ['Handjet', 'Handjet', ''], ['Alexandria', 'Alexandria', ''], ['Cairo Play', 'Cairo Play', ''], ['Fustat', 'Fustat', ''], ['Lemonada', 'Lemonada', ''], ['Oi', 'Oi', ''], ['Parastoo', 'Parastoo', ''], ['Rubik', 'Rubik', ''], ['Vazirmatn', 'Vazirmatn', '']];
 let i = 0, color = '#111111';
 const css = new Map();
 const chars = t => [...new Set([...t.replace(/\s+/g, ' ')])].join('');
 const text = () => $('txt').value.trim() || 'أدوات عربية';
 async function ensure(f) {
-  const t = chars(text()), key = f + '|' + t;
+  const t = chars(text()), F = FONTS.find(x => x[0] === f), key = F[2] ? f : f + '|' + t;
+  if (!css.has(key) && F[2]) css.set(key, new FontFace(f, 'url(' + F[2] + ')').load().then(ff => document.fonts.add(ff)).catch(() => {}));
   if (!css.has(key)) {
     const l = document.createElement('link'); l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + '&text=' + encodeURIComponent(t) + '&display=block';
@@ -59,14 +60,14 @@ async function ensure(f) {
 }
 let tick = 0;
 async function show() {
-  const f = FONTS[i], my = ++tick;
-  $('fname').textContent = f; $('fcount').textContent = (i + 1).toLocaleString('ar') + ' من ' + FONTS.length.toLocaleString('ar');
+  const f = FONTS[i][0], my = ++tick;
+  $('fsel').value = i; $('fcount').textContent = (i + 1).toLocaleString('ar') + ' من ' + FONTS.length.toLocaleString('ar');
   $('prev').classList.add('loading');
   await ensure(f);
   if (my !== tick) return;
   const p = $('ptext'); p.textContent = text(); p.style.fontFamily = '"' + f + '", serif'; p.style.color = color;
   $('prev').classList.toggle('dark', color === '#ffffff'); $('prev').classList.remove('loading');
-  ensure(FONTS[(i + 1) % FONTS.length]);
+  ensure(FONTS[(i + 1) % FONTS.length][0]);
 }
 const go = d => { i = (i + d + FONTS.length) % FONTS.length; show(); };
 $('next').addEventListener('click', () => go(1));
@@ -75,11 +76,14 @@ document.addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA')
 let sx = null;
 $('prev').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
 $('prev').addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); sx = null; });
+// القائمة المنسدلة: خطوط المصحف أول، وبعدها باقي الخطوط
+$('fsel').innerHTML = '<optgroup label="خطوط المصحف الشريف">' + FONTS.slice(0, 3).map((f, k) => '<option value="' + k + '">' + f[1] + '</option>').join('') + '</optgroup><optgroup label="كل الخطوط">' + FONTS.slice(3).map((f, k) => '<option value="' + (k + 3) + '">' + f[1] + '</option>').join('') + '</optgroup>';
+$('fsel').addEventListener('change', e => { i = +e.target.value; show(); });
 let deb = 0; $('txt').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(show, 250); });
 $('cols').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; color = b.dataset.c; document.querySelectorAll('#cols .chip').forEach(x => x.classList.toggle('on', x === b)); show(); });
 // يرسم النص بالخط المختار على صورة شفافة
 async function render() {
-  const f = FONTS[i], t = text(); await ensure(f);
+  const f = FONTS[i][0], t = text(); await ensure(f);
   const size = 140, pad = 60, maxW = 1800, c = document.createElement('canvas'), x = c.getContext('2d');
   x.font = size + 'px "' + f + '"';
   const lines = [];
@@ -101,7 +105,7 @@ $('copy').addEventListener('click', async () => {
     say($('msg'), 'انسخت ✓ الصقها في الواتساب أو التصميم أو أي مكان.');
   } catch (e) { say($('msg'), 'متصفحك ما يسمح بنسخ الصور. استخدم زر التنزيل.', true); }
 });
-$('dl').addEventListener('click', async () => { download(await toBlob(await render(), 'image/png'), 'نص بخط ' + FONTS[i] + '.png'); say($('msg'), 'تم ✓'); });
+$('dl').addEventListener('click', async () => { download(await toBlob(await render(), 'image/png'), 'نص بخط ' + FONTS[i][1] + '.png'); say($('msg'), 'تم ✓'); });
 show();
 }
 </script>
