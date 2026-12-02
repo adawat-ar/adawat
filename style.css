@@ -257,3 +257,12 @@ details.prev summary{cursor:pointer;font-weight:500}
 @media(max-width:380px){.fgrid .field{font-size:17px;padding-inline:4px}}
 [hidden]{display:none!important}
 .stats.s3 .stat b{font-size:clamp(17px,5.4vw,28px);overflow-wrap:anywhere}
+/* عن الأداة والأسئلة الشائعة */
+.about{margin-top:40px;padding-top:8px;border-top:1px solid var(--line)}
+.about h2{font-size:20px;margin:22px 0 10px}
+.about p{color:var(--mut);line-height:1.8;margin:0}
+.faq{display:grid;gap:8px}
+.faq details{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.faq summary{cursor:pointer;font-weight:500}
+.faq details p{margin-top:8px}
+.grid.rel .tile{min-height:0;padding:14px 16px}
