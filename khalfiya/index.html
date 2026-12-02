@@ -12,13 +12,14 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=29">
+<link rel="stylesheet" href="../style.css?v=33">
 </head>
 <body>
 <header><div class="in">
 <a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
 <h1>شيل خلفية الصورة أو غيّرها</h1>
 <p>خلفية بيضاء للصور الشخصية، أو شفافة لصور المنتجات، أو أي لون تبيه.</p>
+
 </div></header>
 <main>
 <div class="drop" id="drop"><b>اختر صورة</b><small>صورة شخص أو منتج أو أي شي واضح</small>
@@ -92,7 +93,7 @@ function borderColor() {
 }
 // يمسح المنطقة المتصلة: يمشي مع تدرج الألوان، ويوقف عند الحدود الواضحة (مثل إطار الشعار)
 const STEP = 40, DRIFT = 70;
-function cutFrom(seeds) {
+function cutFrom(seeds, islands = false) {
   const N = W * H, seen = new Uint8Array(N), ref = new Float32Array(N * 3), q = new Int32Array(N);
   let qh = 0, qt = 0, n = 0;
   for (const p of seeds) if (!seen[p] && alpha[p]) { seen[p] = 1; ref[p * 3] = pix[p * 4]; ref[p * 3 + 1] = pix[p * 4 + 1]; ref[p * 3 + 2] = pix[p * 4 + 2]; q[qt++] = p; }
@@ -106,6 +107,32 @@ function cutFrom(seeds) {
       if (Math.abs(d0 - c0) + Math.abs(d1 - c1) + Math.abs(d2 - c2) >= STEP) continue;
       if (Math.abs(d0 - r0) + Math.abs(d1 - r1) + Math.abs(d2 - r2) >= DRIFT) continue;
       seen[v] = 1; ref[v * 3] = r0 * 0.9 + d0 * 0.1; ref[v * 3 + 1] = r1 * 0.9 + d1 * 0.1; ref[v * 3 + 2] = r2 * 0.9 + d2 * 0.1; q[qt++] = v;
+    }
+  }
+  // الخلفية المحبوسة بين الحروف: نعرف ألوان الخلفية اللي انشالت، وأي منطقة داخلية
+  // كل ألوانها من نفس الخلفية تنشال بعد (مثل Magic Wand في الفوتوشوب بدون "متصل")
+  if (islands) {
+    const bin = i => ((pix[i] >> 3) << 10) | ((pix[i + 1] >> 3) << 5) | (pix[i + 2] >> 3);
+    const cnt = new Uint16Array(32768);
+    for (let p = 0; p < N; p++) if (seen[p] && cnt[bin(p * 4)] < 60000) cnt[bin(p * 4)]++;
+    const inPal = p => cnt[bin(p * 4)] >= 5, vis = new Uint8Array(N), reg = new Int32Array(N);
+    for (let p0 = 0; p0 < N; p0++) {
+      if (seen[p0] || vis[p0] || !alpha[p0] || !inPal(p0)) continue;
+      let rh = 0, rt = 0, good = 0; vis[p0] = 1; reg[rt++] = p0;
+      ref[p0 * 3] = pix[p0 * 4]; ref[p0 * 3 + 1] = pix[p0 * 4 + 1]; ref[p0 * 3 + 2] = pix[p0 * 4 + 2];
+      while (rh < rt) {
+        const p = reg[rh++], x = p % W; if (inPal(p)) good++;
+        const r0 = ref[p * 3], r1 = ref[p * 3 + 1], r2 = ref[p * 3 + 2], c0 = pix[p * 4], c1 = pix[p * 4 + 1], c2 = pix[p * 4 + 2];
+        for (let k = 0; k < 4; k++) {
+          const v = k === 0 ? (x > 0 ? p - 1 : -1) : k === 1 ? (x < W - 1 ? p + 1 : -1) : k === 2 ? p - W : p + W;
+          if (v < 0 || v >= N || seen[v] || vis[v] || !alpha[v]) continue;
+          const d0 = pix[v * 4], d1 = pix[v * 4 + 1], d2 = pix[v * 4 + 2];
+          if (Math.abs(d0 - c0) + Math.abs(d1 - c1) + Math.abs(d2 - c2) >= STEP) continue;
+          if (Math.abs(d0 - r0) + Math.abs(d1 - r1) + Math.abs(d2 - r2) >= DRIFT) continue;
+          vis[v] = 1; ref[v * 3] = r0 * 0.9 + d0 * 0.1; ref[v * 3 + 1] = r1 * 0.9 + d1 * 0.1; ref[v * 3 + 2] = r2 * 0.9 + d2 * 0.1; reg[rt++] = v;
+        }
+      }
+      if (rt >= 4 && good / rt >= 0.85) for (let j = 0; j < rt; j++) { seen[reg[j]] = 1; alpha[reg[j]] = 0; n++; }
     }
   }
   // أطراف حادة وناعمة: لكل بكسل على الحد نعرف لون الخلفية جنبه ولون الشعار من الداخل،
@@ -144,6 +171,22 @@ function cutFrom(seeds) {
     alpha[p] = Math.min(alpha[p], Math.round(a * 255));
     if (a > 0 && a < 1) for (let k = 0; k < 3; k++) fgPix[p * 4 + k] = f >= 0 ? pix[f * 4 + k] : Math.max(0, Math.min(255, (pix[p * 4 + k] - B[k] * (1 - a)) / a));
   }
+  // نقاط صغيرة متفرقة باقية من الخلفية (أقل من 8 بكسل) تنشال
+  if (islands) {
+    const lab = new Uint8Array(N), st = new Int32Array(N);
+    for (let p0 = 0; p0 < N; p0++) {
+      if (lab[p0] || alpha[p0] < 40) continue;
+      let t = 0, h = 0; st[t++] = p0; lab[p0] = 1;
+      while (h < t && t < 9) {
+        const p = st[h++], x = p % W;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, v = p + dy * W + dx; if ((!dx && !dy) || xx < 0 || xx >= W || v < 0 || v >= N || lab[v] || alpha[v] < 40) continue;
+          lab[v] = 1; st[t++] = v;
+        }
+      }
+      if (t < 9 && h >= t) for (let j = 0; j < t; j++) alpha[st[j]] = 0;
+    }
+  }
   return n / N;
 }
 // الشعارات والتصاميم فيها مساحات لونها ثابت، والصور الحقيقية لا
@@ -174,7 +217,7 @@ $('f').addEventListener('change', async e => {
   let done = false;
   if (flat || isGraphic()) {
     alpha = new Uint8ClampedArray(W * H).fill(255);
-    const cut = cutFrom(flat ? flat.seeds : borderPts());
+    const cut = cutFrom(flat ? flat.seeds : borderPts(), true);
     done = cut > 0.05 && cut < 0.95;
     if (!done) { alpha = null; fgPix = new Uint8ClampedArray(pix); }
   }
