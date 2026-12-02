@@ -209,3 +209,4 @@ footer a.back:active{background:var(--navyBg);color:#fff}
 .rpv{display:grid;place-items:center;aspect-ratio:1;background:repeating-conic-gradient(#e6ebf0 0 25%,#fff 0 50%) 50%/16px 16px;border-radius:8px;overflow:hidden}
 .rpv canvas{display:block}
 .rpv canvas.pan{cursor:grab;touch-action:none;outline:3px solid var(--sky);outline-offset:-3px}
+.fname select{width:100%;min-height:46px;font-size:18px;font-weight:700;text-align:center;text-align-last:center;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink);cursor:pointer}
