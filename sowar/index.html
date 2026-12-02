@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=28">
+<link rel="stylesheet" href="../style.css?v=29">
 </head>
 <body>
 <header><div class="in">
@@ -27,11 +27,24 @@
 <section class="panel">
 <label class="opt" for="sz">المقاس</label>
 <select id="sz" class="field">
-<option value="same">نفس مقاس الصورة</option>
 <option value="web" selected>عادي (للمواقع والواتساب)</option>
+<option value="same">نفس مقاس الصورة</option>
+<optgroup label="صور شخصية ورسمية">
 <option value="4x6">صورة شخصية ٤×٦</option>
 <option value="3x4">صورة شخصية ٣×٤</option>
-<option value="sq">مربع (صورة البروفايل)</option>
+<option value="2x3">صورة شخصية ٢×٣</option>
+<option value="35x45">جواز وتأشيرة ٣٫٥×٤٫٥ (شنغن وبريطانيا)</option>
+<option value="5x5">تأشيرة أمريكا ٥×٥</option>
+</optgroup>
+<optgroup label="سوشال ميديا">
+<option value="sq">مربع (بروفايل وانستقرام)</option>
+<option value="ig45">انستقرام طولي ٤:٥</option>
+<option value="story">ستوري وحالة واتساب وتيك توك</option>
+<option value="wide">عرضي (يوتيوب وتويتر) ١٦:٩</option>
+</optgroup>
+<optgroup label="أخرى">
+<option value="a4">ورقة A4</option>
+</optgroup>
 </select>
 <label class="opt" for="target">الحجم المطلوب (أقصى حد)</label>
 <select id="target" class="field"><option value="100">١٠٠ كيلوبايت</option><option value="200" selected>٢٠٠ كيلوبايت</option><option value="500">٥٠٠ كيلوبايت</option><option value="1024">١ ميقابايت</option><option value="2048">٢ ميقابايت</option><option value="0">بدون حد</option></select>
@@ -44,12 +57,14 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb } from '../common.js?v=28';
+import { $, say, download, kb } from '../common.js?v=29';
 {
 let items = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // المقاسات: 4×6 و3×4 بدقة 300 نقطة في البوصة (مقاس الطباعة الحقيقي)
-const SIZES = { same: {}, web: { max: 1280 }, '4x6': { w: 472, h: 709 }, '3x4': { w: 354, h: 472 }, sq: { w: 600, h: 600 } };
+const SIZES = { same: {}, web: { max: 1280 }, '4x6': { w: 472, h: 709 }, '3x4': { w: 354, h: 472 }, '2x3': { w: 236, h: 354 },
+  '35x45': { w: 413, h: 531 }, '5x5': { w: 600, h: 600 }, sq: { w: 1080, h: 1080 }, ig45: { w: 1080, h: 1350 }, story: { w: 1080, h: 1920 },
+  wide: { w: 1280, h: 720 }, a4: { w: 1240, h: 1754 } };
 const spec = () => SIZES[$('sz').value];
 // الجزء اللي ينقص من الصورة حسب المقاس ومكان السحب (fx, fy من 0 إلى 1)
 function cropOf(it) {
@@ -60,8 +75,8 @@ function cropOf(it) {
   return { sx: (w - sw) * it.fx, sy: (h - sh) * it.fy, sw, sh };
 }
 function paintCard(it) {
-  const cv = it.cv, c = cropOf(it), d = window.devicePixelRatio || 1, box = cv.parentElement.clientWidth || 150;
-  const dw = c.sw >= c.sh ? box : box * c.sw / c.sh, dh = c.sw >= c.sh ? box * c.sh / c.sw : box;
+  const cv = it.cv, c = cropOf(it), d = window.devicePixelRatio || 1, bw = cv.parentElement.clientWidth || 240, bh = cv.parentElement.clientHeight || 180;
+  const fit = Math.min(bw / c.sw, bh / c.sh), dw = c.sw * fit, dh = c.sh * fit;
   cv.style.width = dw + 'px'; cv.style.height = dh + 'px'; cv.width = Math.round(dw * d); cv.height = Math.round(dh * d);
   cv.getContext('2d').drawImage(it.bmp, c.sx, c.sy, c.sw, c.sh, 0, 0, cv.width, cv.height);
   const sp = spec(); cv.classList.toggle('pan', !!sp.w && (c.sw < it.bmp.width - 1 || c.sh < it.bmp.height - 1));
@@ -108,7 +123,7 @@ const toBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
 async function shrink(it, maxKB) {
   const sp = spec(), cr = cropOf(it);
   let w = Math.round(cr.sw), h = Math.round(cr.sh);
-  if (sp.w) { w = sp.w; h = sp.h; }
+  if (sp.w) { const k = Math.min(1, cr.sw / sp.w); w = Math.round(sp.w * k); h = Math.round(sp.h * k); } // ما نكبّر الصورة أكبر من أصلها
   else if (sp.max && Math.max(w, h) > sp.max) { const k = sp.max / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
   const c = document.createElement('canvas');
   const paint = (W, H) => { c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(it.bmp, cr.sx, cr.sy, cr.sw, cr.sh, 0, 0, W, H); };

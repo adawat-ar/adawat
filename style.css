@@ -198,7 +198,7 @@ footer a.back{display:flex;align-items:center;justify-content:center;gap:6px;min
 footer a.back:active{background:var(--navyBg);color:#fff}
 .cropwrap{position:relative}
 .loupe{position:absolute;width:120px;height:120px;border-radius:50%;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:3}
-.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:14px 0}
 .rcard{display:grid;gap:8px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .rcard img{width:100%;aspect-ratio:1;object-fit:contain;background:repeating-conic-gradient(#e6ebf0 0 25%,#fff 0 50%) 50%/16px 16px;border-radius:8px}
 .rinfo{display:grid;gap:2px;font-size:13px;min-width:0}
@@ -206,7 +206,7 @@ footer a.back:active{background:var(--navyBg);color:#fff}
 .rinfo em{font-style:normal;color:var(--mut)}
 .rinfo b{color:var(--navy)}
 .rcard button{width:100%;justify-content:center}
-.rpv{display:grid;place-items:center;aspect-ratio:1;background:repeating-conic-gradient(#e6ebf0 0 25%,#fff 0 50%) 50%/16px 16px;border-radius:8px;overflow:hidden}
+.rpv{display:grid;place-items:center;aspect-ratio:4/3;background:repeating-conic-gradient(#e6ebf0 0 25%,#fff 0 50%) 50%/16px 16px;border-radius:8px;overflow:hidden}
 .rpv canvas{display:block}
 .rpv canvas.pan{cursor:grab;touch-action:none;outline:3px solid var(--sky);outline-offset:-3px}
 .fname select{width:100%;min-height:46px;font-size:18px;font-weight:700;text-align:center;text-align-last:center;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink);cursor:pointer}
