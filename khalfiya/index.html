@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إزالة خلفية الصورة وتغييرها | أدوات</title>
+<meta name="description" content="شيل خلفية صورتك الشخصية تلقائياً، وخلها شفافة أو بيضاء أو بأي لون أو صورة. مجاني، والصورة ما تطلع من جهازك.">
+<link rel="canonical" href="https://adawat-ar.com/khalfiya/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=10">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>شيل خلفية الصورة أو غيّرها</h1>
+<p>للصور الشخصية: خلفية بيضاء للجهات الرسمية، أو شفافة، أو أي لون تبيه.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="drop" id="drop"><b>اختر صورة</b><small>الأفضل صورة شخص واضحة</small>
+<div class="row center"><label class="btn pri" for="f">اختر صورة</label><input type="file" id="f" accept="image/*"></div></div>
+<div id="work" class="hide">
+<div class="stage" id="stage"><canvas id="cv"></canvas><div class="busy" id="busy"><span id="busyT">جاري قص الخلفية…</span></div></div>
+<div class="shead"><b>اختر الخلفية</b></div>
+<div class="swatches" id="sw">
+<button data-bg="none" class="sw t on" title="شفافة"><i></i>شفافة</button>
+<button data-bg="#ffffff" class="sw" title="أبيض"><i style="background:#fff"></i>أبيض</button>
+<button data-bg="#1e6fd9" class="sw" title="أزرق"><i style="background:#1e6fd9"></i>أزرق</button>
+<button data-bg="#d9dde1" class="sw" title="رمادي"><i style="background:#d9dde1"></i>رمادي</button>
+<label class="sw" title="لون ثاني"><i class="pick"></i>لون<input type="color" id="col" value="#f4d03f"></label>
+<label class="sw" title="صورة خلفية"><i class="img"></i>صورة<input type="file" id="bgf" accept="image/*"></label>
+</div>
+<div class="row stick"><button class="pri" id="dl" disabled>نزّل الصورة</button><button id="again">صورة ثانية</button></div>
+</div>
+<div class="msg" id="msg"></div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+
+<script type="module">
+import { $, say, download } from '../common.js';
+{
+const TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
+let tf = null, model = null, processor = null;
+let src = null, alpha = null, bg = 'none', bgImg = null, W = 0, H = 0;
+const cv = $('cv'), ctx = cv.getContext('2d');
+async function loadModel() {
+  if (model) return;
+  tf = await import(TF);
+  tf.env.allowLocalModels = false;
+  $('busyT').textContent = 'أول مرة: جاري تجهيز الأداة…';
+  model = await tf.AutoModel.from_pretrained('Xenova/modnet', { dtype: 'fp16' });
+  processor = await tf.AutoProcessor.from_pretrained('Xenova/modnet');
+}
+async function readImg(file, max) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+function draw() {
+  if (!src) return;
+  cv.width = W; cv.height = H;
+  ctx.clearRect(0, 0, W, H);
+  if (alpha) {
+    const fg = document.createElement('canvas'); fg.width = W; fg.height = H;
+    const fx = fg.getContext('2d'); fx.drawImage(src, 0, 0);
+    const d = fx.getImageData(0, 0, W, H);
+    for (let i = 0, j = 3; i < alpha.length; i++, j += 4) d.data[j] = alpha[i];
+    fx.putImageData(d, 0, 0);
+    if (bg !== 'none' && bg !== 'img') { ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); }
+    if (bg === 'img' && bgImg) { const s = Math.max(W / bgImg.width, H / bgImg.height), bw = bgImg.width * s, bh = bgImg.height * s; ctx.drawImage(bgImg, (W - bw) / 2, (H - bh) / 2, bw, bh); }
+    ctx.drawImage(fg, 0, 0);
+  } else ctx.drawImage(src, 0, 0);
+  cv.classList.toggle('see', bg === 'none' && !!alpha);
+}
+$('f').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  say($('msg'), '');
+  try { src = await readImg(f, 1600); } catch (err) { say($('msg'), 'ما قدرت أفتح الصورة. صور الآيفون (HEIC) تفتح من متصفح Safari.', true); return; }
+  W = src.width; H = src.height; alpha = null;
+  $('drop').classList.add('hide'); $('work').classList.remove('hide'); $('busy').classList.remove('hide'); $('dl').disabled = true;
+  draw();
+  try {
+    await loadModel();
+    $('busyT').textContent = 'جاري قص الخلفية…';
+    const blob = await new Promise(r => src.toBlob(r, 'image/png'));
+    const image = await tf.RawImage.fromBlob(blob);
+    const { pixel_values } = await processor(image);
+    const { output } = await model({ input: pixel_values });
+    const mask = await tf.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(W, H);
+    alpha = mask.data;
+    if (bg === 'none') bg = '#ffffff', document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.bg === '#ffffff'));
+    draw(); $('busy').classList.add('hide'); $('dl').disabled = false;
+  } catch (err) { $('busy').classList.add('hide'); say($('msg'), 'ما قدرت أقص الخلفية. تأكد إن الإنترنت شغال أول مرة، وجرب مرة ثانية.', true); }
+});
+$('sw').addEventListener('click', e => {
+  const b = e.target.closest('button.sw'); if (!b) return;
+  bg = b.dataset.bg; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); draw();
+});
+$('col').addEventListener('input', e => { bg = e.target.value; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x.contains(e.target))); draw(); });
+$('bgf').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { bgImg = await readImg(f, 2000); bg = 'img'; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x.contains(e.target))); draw(); }
+  catch (err) { say($('msg'), 'ما قدرت أفتح صورة الخلفية.', true); }
+});
+$('dl').addEventListener('click', () => {
+  const png = bg === 'none';
+  cv.toBlob(b => download(b, 'صورة - ' + (png ? 'بدون خلفية.png' : 'خلفية جديدة.jpg')), png ? 'image/png' : 'image/jpeg', 0.92);
+});
+$('again').addEventListener('click', () => { src = null; alpha = null; $('work').classList.add('hide'); $('drop').classList.remove('hide'); say($('msg'), ''); });
+}
+</script>
+</body>
+</html>
