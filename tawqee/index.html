@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=14">
+<link rel="stylesheet" href="../style.css?v=15">
 </head>
 <body>
 <header><div class="in">
@@ -32,7 +32,7 @@
 </section>
 <div class="shead" style="margin-top:18px"><b>٢. اضغط مكان التوقيع في الصفحة</b><span id="hint">ارسم توقيعك أول</span></div>
 <div id="pages" class="pages"></div>
-<div class="sigbar" id="sigbar"><label for="size">الحجم</label><input type="range" id="size" min="0.08" max="0.6" step="0.005" value="0.25" class="range"><button id="undo" disabled>شيل التوقيع</button></div>
+<div class="sigbar" id="sigbar"><label for="size">الحجم</label><input type="range" id="size" min="0.08" max="0.6" step="0.005" value="0.25" class="range"><button id="undo" disabled>شيل التوقيع</button><label for="rot">التدوير</label><input type="range" id="rot" min="-180" max="180" step="1" value="0" class="range"></div>
 <div class="row stick"><button class="pri" id="dl" disabled>٣. نزّل الملف الموقّع</button></div>
 </div>
 <div class="msg" id="msg"></div>
@@ -40,7 +40,7 @@
 <footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script type="module">
-import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=14';
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=15';
 {
 let bytes = null, name = 'ملف', mark = null, sig = null, inked = false;
 const pad = $('pad'), px = pad.getContext('2d');
@@ -78,7 +78,7 @@ function place() {
   mark.x = Math.min(1 - mark.w, Math.max(0, mark.x)); mark.y = Math.min(1 - mark.h, Math.max(0, mark.y));
   if (el.parentElement !== pg) pg.append(el);
   if (el.getAttribute('src') !== mark.url) el.src = mark.url;
-  el.style.left = (mark.x * 100) + '%'; el.style.top = (mark.y * 100) + '%'; el.style.width = (mark.w * 100) + '%';
+  el.style.left = (mark.x * 100) + '%'; el.style.top = (mark.y * 100) + '%'; el.style.width = (mark.w * 100) + '%'; el.style.transform = 'rotate(' + (mark.a || 0) + 'deg)';
   $('dl').disabled = $('undo').disabled = false; $('sigbar').classList.add('on');
 }
 $('f').addEventListener('change', async e => {
@@ -104,7 +104,7 @@ $('pages').addEventListener('click', e => {
   if (!sig) { say($('msg'), 'ارسم توقيعك فوق أول.', true); $('pad').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   say($('msg'), '');
   const r = pg.getBoundingClientRect(), w = +$('size').value, h = w * sig.ratio * r.width / r.height;
-  mark = { p: +pg.dataset.i, w, url: sig.url, ratio: sig.ratio, x: (e.clientX - r.left) / r.width - w / 2, y: (e.clientY - r.top) / r.height - h / 2 };
+  mark = { p: +pg.dataset.i, w, url: sig.url, ratio: sig.ratio, x: (e.clientX - r.left) / r.width - w / 2, y: (e.clientY - r.top) / r.height - h / 2 }; $('rot').value = 0;
   place(); $('hint').textContent = 'اسحب التوقيع عشان تحركه، أو غيّر حجمه تحت';
 });
 let drag = null, moved = false;
@@ -121,13 +121,15 @@ $('size').addEventListener('input', e => {
   mark.w = +e.target.value; const r = el.parentElement.getBoundingClientRect(); mark.h = mark.w * mark.ratio * r.width / r.height;
   mark.x = cx - mark.w / 2; mark.y = cy - mark.h / 2; place();
 });
+$('rot').addEventListener('input', e => { if (!mark) return; let a = +e.target.value; if (Math.abs(a) < 4) a = 0; mark.a = a; place(); });
 $('undo').addEventListener('click', () => { mark = null; place(); $('hint').textContent = sig ? 'اضغط على الصفحة تحت' : 'ارسم توقيعك أول'; });
 $('dl').addEventListener('click', async () => {
   if (!mark) return;
   try {
     const doc = await PDFLib.PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
     const p = doc.getPages()[mark.p], { width: W, height: H } = p.getSize(), w = mark.w * W, h = w * mark.ratio;
-    p.drawImage(await doc.embedPng(mark.url), { x: mark.x * W, y: H - mark.y * H - h, width: w, height: h });
+    const t = -(mark.a || 0) * Math.PI / 180, cx = (mark.x + mark.w / 2) * W, cy = H - (mark.y * H + h / 2);
+    p.drawImage(await doc.embedPng(mark.url), { x: cx - (w / 2 * Math.cos(t) - h / 2 * Math.sin(t)), y: cy - (w / 2 * Math.sin(t) + h / 2 * Math.cos(t)), width: w, height: h, rotate: PDFLib.degrees(-(mark.a || 0)) });
     download(new Blob([await doc.save()], { type: 'application/pdf' }), name + ' - موقّع.pdf');
     say($('msg'), 'تم ✓ نزل الملف الموقّع');
   } catch (err) { say($('msg'), 'ما قدرت أحفظ الملف.', true); }
