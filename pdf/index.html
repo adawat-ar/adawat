@@ -12,13 +12,13 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=6">
+<link rel="stylesheet" href="../style.css?v=7">
 </head>
 <body>
 <header><div class="in">
 <a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
 <h1>ادمج ملفات PDF أو قسّمها</h1>
-<p>بدون رفع لأي سيرفر: الملفات تتعالج داخل جهازك.</p>
+<p>اجمع أكثر من ملف في ملف واحد، أو اختار صفحات من ملف.</p>
 <div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
 </div></header>
 <main>
@@ -30,13 +30,12 @@
 <div class="row"><button class="pri" id="mgo" disabled>ادمج ونزّل</button></div>
 </section>
 <section id="split" class="hide">
-<div class="drop"><b>اختر ملف PDF</b><small>وبعدين حدد الصفحات</small>
+<div class="drop" id="sdrop"><b>اختر ملف PDF</b><small>بتطلع لك صفحاته، واضغط على اللي تبيها</small>
 <div class="row center"><label class="btn pri" for="sf">اختر ملف</label><input type="file" id="sf" accept="application/pdf,.pdf"></div></div>
-<div id="sopts" class="panel hide">
-<div id="sinfo" class="note"></div>
-<label class="opt" for="pages">الصفحات اللي تبيها</label>
-<input id="pages" class="field" inputmode="numeric" placeholder="مثال: 1-3, 5, 8">
-<div class="row"><button class="pri" id="sgo">استخرج في ملف واحد</button><button id="sall">كل صفحة ملف (ZIP)</button></div>
+<div id="sbox" class="hide">
+<div class="row sbar"><span id="scount"></span><button id="sallsel">اختر الكل</button><button id="snew">ملف ثاني</button></div>
+<div id="thumbs" class="thumbs"></div>
+<div class="row stick"><button class="pri" id="sgo" disabled>نزّل الصفحات المختارة</button><button id="sall">كل صفحة ملف لوحده</button></div>
 </div>
 </section>
 <div class="msg" id="msg"></div>
@@ -45,7 +44,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb } from '../common.js';
+import { $, say, download, kb, loadPdfJs } from '../common.js';
 {
 const msg = $('msg');
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
@@ -79,43 +78,54 @@ $('mgo').addEventListener('click', async () => {
     say(msg, 'تم ✓ ' + out.getPageCount().toLocaleString('ar') + ' صفحة في ملف واحد.');
   } catch (e) { say(msg, 'ما قدرت أدمج. يمكن أحد الملفات محمي بكلمة مرور أو تالف.', true); }
 });
-let sdoc = null, sname = 'ملف';
-$('sf').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try {
-    sdoc = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
-    sname = f.name.replace(/\.pdf$/i, '');
-    $('sinfo').textContent = f.name + ': ' + sdoc.getPageCount().toLocaleString('ar') + ' صفحة';
-    $('sopts').classList.remove('hide'); say(msg, '');
-  } catch (err) { say(msg, 'ما قدرت أفتح الملف.', true); }
-});
-const parse = (txt, n) => {
-  const out = [];
-  for (const part of txt.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[,،\s]+/).filter(Boolean)) {
-    const m = part.match(/^(\d+)(?:-(\d+))?$/); if (!m) return null;
-    let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a];
-    for (let i = a; i <= b; i++) if (i >= 1 && i <= n && !out.includes(i - 1)) out.push(i - 1);
-  }
-  return out;
+let sdoc = null, sname = 'ملف', sel = new Set(), N = 0;
+const upd = () => {
+  document.querySelectorAll('.thumb').forEach(t => t.classList.toggle('on', sel.has(+t.dataset.i)));
+  $('scount').textContent = sel.size ? 'مختار ' + sel.size.toLocaleString('ar') + ' من ' + N.toLocaleString('ar') : N.toLocaleString('ar') + ' صفحة، اضغط على اللي تبيها';
+  $('sgo').disabled = !sel.size;
+  $('sgo').textContent = sel.size ? 'نزّل الصفحات المختارة (' + sel.size.toLocaleString('ar') + ')' : 'نزّل الصفحات المختارة';
+  $('sallsel').textContent = sel.size === N ? 'شيل الكل' : 'اختر الكل';
 };
+$('sf').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  say(msg, 'جاري فتح الملف…');
+  try {
+    const buf = await f.arrayBuffer();
+    sdoc = await PDFLib.PDFDocument.load(buf.slice(0), { ignoreEncryption: true });
+    sname = f.name.replace(/\.pdf$/i, ''); N = sdoc.getPageCount(); sel = new Set();
+    $('thumbs').innerHTML = Array.from({ length: N }, (_, i) => '<button class="thumb" data-i="' + i + '" aria-label="صفحة ' + (i + 1) + '"><canvas></canvas><span>' + (i + 1).toLocaleString('ar') + '</span></button>').join('');
+    $('sdrop').classList.add('hide'); $('sbox').classList.remove('hide'); upd(); say(msg, '');
+    const pdfjs = await loadPdfJs();
+    const doc = await pdfjs.getDocument({ data: buf }).promise;
+    const tiles = document.querySelectorAll('.thumb canvas');
+    for (let i = 0; i < doc.numPages && i < tiles.length; i++) {
+      const page = await doc.getPage(i + 1);
+      const v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 220 / v0.width });
+      const c = tiles[i]; c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+  } catch (err) { if (!sdoc) say(msg, 'ما قدرت أفتح الملف. تأكد إنه PDF وغير محمي.', true); }
+});
+$('thumbs').addEventListener('click', e => { const t = e.target.closest('.thumb'); if (!t) return; const i = +t.dataset.i; sel.has(i) ? sel.delete(i) : sel.add(i); upd(); });
+$('sallsel').addEventListener('click', () => { sel = sel.size === N ? new Set() : new Set(Array.from({ length: N }, (_, i) => i)); upd(); });
+$('snew').addEventListener('click', () => { $('sbox').classList.add('hide'); $('sdrop').classList.remove('hide'); $('thumbs').innerHTML = ''; sdoc = null; say(msg, ''); });
 $('sgo').addEventListener('click', async () => {
-  const idx = parse($('pages').value, sdoc.getPageCount());
-  if (!idx || !idx.length) { say(msg, 'اكتب أرقام صفحات صحيحة، مثل: 1-3, 5', true); return; }
+  const idx = [...sel].sort((a, b) => a - b);
   const out = await PDFLib.PDFDocument.create();
   (await out.copyPages(sdoc, idx)).forEach(p => out.addPage(p));
-  download(new Blob([await out.save()], { type: 'application/pdf' }), sname + ' - صفحات.pdf');
-  say(msg, 'تم ✓ ' + idx.length.toLocaleString('ar') + ' صفحة.');
+  download(new Blob([await out.save()], { type: 'application/pdf' }), sname + ' - صفحات مختارة.pdf');
+  say(msg, 'تم ✓ ' + idx.length.toLocaleString('ar') + ' صفحة في ملف واحد.');
 });
 $('sall').addEventListener('click', async () => {
   say(msg, 'جاري التقسيم…');
-  const zip = new JSZip(), n = sdoc.getPageCount();
-  for (let i = 0; i < n; i++) {
+  const zip = new JSZip();
+  for (let i = 0; i < N; i++) {
     const out = await PDFLib.PDFDocument.create();
     const [p] = await out.copyPages(sdoc, [i]); out.addPage(p);
     zip.file(sname + ' - ' + (i + 1) + '.pdf', await out.save());
   }
   download(await zip.generateAsync({ type: 'blob' }), sname + ' - صفحات.zip');
-  say(msg, 'تم ✓ ' + n.toLocaleString('ar') + ' ملف داخل ZIP.');
+  say(msg, 'تم ✓ ' + N.toLocaleString('ar') + ' ملف داخل ZIP.');
 });
 }
 </script>
