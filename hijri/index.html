@@ -69,7 +69,7 @@ function setToday() {
   run();
 }
 function show(main, day) { $('rMain').textContent = main; $('rDay').textContent = day; out = main; }
-const line = (d, m, y, names, suf, t) => [d + ' ' + names[m - 1] + ' (' + m + ') ' + y + ' ' + suf, 'يوم ' + wd.format(t) + ' · ' + d + '/' + m + '/' + y];
+const line = (d, m, y, names, suf, t) => [d + ' / ' + names[m - 1] + ' (' + m + ') / ' + y + ' ' + suf, 'يوم ' + wd.format(t) + ' · ' + d + '/' + m + '/' + y];
 function run() {
   const d = +$('d').value, m = +$('m').value, y = +$('y').value;
   if (mode === 'g') {
