@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=41">
+<link rel="stylesheet" href="../style.css?v=42">
 </head>
 <body>
 <header><div class="in">
@@ -34,27 +34,31 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script type="module">
-import { $, say, readImg, loadPdfJs, copy } from '../common.js?v=41';
-import { fix } from '../naskh/fix.js?v=41';
+import { $, say, readImg, loadPdfJs, copy } from '../common.js?v=42';
+import { fix } from '../naskh/fix.js?v=42';
 {
-let worker = null, busy = false;
+let busy = false;
 function prog(p, t, s = '') { if (t) $('busyT').textContent = t; $('pbarI').style.width = Math.max(0, Math.min(100, p)) + '%'; $('busyS').textContent = s; }
 const ar = n => n.toLocaleString('ar');
-// نجهّز القارئ مرة وحدة (أول مرة ينزّل ملفات اللغة العربية والإنجليزية، تقريباً 5 ميقا)
+// قراء منفصلين: عربي+إنجليزي للصفحة، وعربي لحاله وإنجليزي لحاله لإعادة قراءة الأسطر الصعبة
 let stage = { base: 0, span: 100 };
-async function getWorker() {
-  if (worker) return worker;
-  prog(2, 'أول مرة بس: جاري تجهيز القارئ', '');
-  worker = await Tesseract.createWorker('ara+eng', 1, {
-    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
-    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
-    logger: m => {
-      if (m.status === 'recognizing text') prog(stage.base + stage.span * m.progress, '', ar(Math.round(stage.base + stage.span * m.progress)) + '٪');
-      else if (/loading|initializ/.test(m.status) && m.progress) prog(2 + 8 * m.progress, 'أول مرة بس: جاري تجهيز القارئ', ar(Math.round(m.progress * 100)) + '٪');
-    }
-  });
-  await worker.setParameters({ preserve_interword_spaces: '1' });
-  return worker;
+const workers = {};
+async function getWorker(lang = 'ara+eng') {
+  if (workers[lang]) return workers[lang];
+  workers[lang] = (async () => {
+    if (lang === 'ara+eng') prog(2, 'أول مرة بس: جاري تجهيز القارئ', '');
+    const w = await Tesseract.createWorker(lang, 1, {
+      workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+      logger: m => {
+        if (m.status === 'recognizing text' && lang === 'ara+eng') prog(stage.base + stage.span * m.progress, '', ar(Math.round(stage.base + stage.span * m.progress)) + '٪');
+        else if (/loading|initializ/.test(m.status) && m.progress && lang === 'ara+eng') prog(2 + 8 * m.progress, 'أول مرة بس: جاري تجهيز القارئ', ar(Math.round(m.progress * 100)) + '٪');
+      }
+    });
+    await w.setParameters({ preserve_interword_spaces: '1' });
+    return w;
+  })();
+  return workers[lang];
 }
 // تحسين الصورة قبل القراءة: رمادي، وإضاءة متساوية (نشيل الظل)، وتكبير الصور الصغيرة
 function prep(src) {
@@ -74,14 +78,157 @@ function prep(src) {
     const bg = Math.max(60, t[Math.min(gh - 1, (y / cs) | 0) * gw + Math.min(gw - 1, (xx / cs) | 0)]);
     const v = Math.max(0, Math.min(255, g[j] / bg * 255)); o[j * 4] = o[j * 4 + 1] = o[j * 4 + 2] = v;
   }
+  // خطوط الجداول والتسطير تلخبط القارئ: أي خط مستقيم طويل نمسحه
+  const hl = Math.max(60, w * 0.07), vl = Math.max(70, h * 0.12), dk = j => o[j * 4] < 140, wipe = j => { o[j * 4] = o[j * 4 + 1] = o[j * 4 + 2] = 255; };
+  for (let y = 0; y < h; y++) { let run = 0; for (let xx = 0; xx <= w; xx++) { if (xx < w && dk(y * w + xx)) run++; else { if (run >= hl) for (let k = xx - run; k < xx; k++) wipe(y * w + k); run = 0; } } }
+  for (let xx = 0; xx < w; xx++) { let run = 0; for (let y = 0; y <= h; y++) { if (y < h && dk(y * w + xx)) run++; else { if (run >= vl) for (let k = y - run; k < y; k++) wipe(k * w + xx); run = 0; } } }
   x.putImageData(id, 0, 0); return c;
 }
 // تنظيف نص القارئ: مسافات زايدة، وأسطر فاضية كثيرة
 const tidy = s => s.replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+// جودة القراءة: الثقة × نسبة الحروف اللي تكوّن كلمات حقيقية (عشان الخربشة ما تغشنا)
+const quality = d => { const t = d.text || '', good = (t.match(/[ء-يً-ْ]{2,}|[A-Za-z]{3,}|[0-9]{2,}/g) || []).join('').length, all = t.replace(/\s/g, '').length || 1; return (d.confidence || 0) / 100 * good * Math.min(1, good / all * 1.15); };
+function scaled(c, k) { const o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, o.width, o.height); return o; }
+// تدوير لوحة رسم
+function rotated(c, deg) {
+  const r = deg * Math.PI / 180, sn = Math.abs(Math.sin(r)), cs = Math.abs(Math.cos(r));
+  const w = Math.round(c.width * cs + c.height * sn), h = Math.round(c.width * sn + c.height * cs);
+  const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.rotate(r); x.drawImage(c, -c.width / 2, -c.height / 2); return o;
+}
+function small(c, max) { const k = Math.min(1, max / Math.max(c.width, c.height)); const o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o; }
+// تعديل الميلان: نجرب زوايا صغيرة، والزاوية اللي تخلي الأسطر أوضح (صفوف حبر وفراغ) هي الصح
+function skewAngle(c) {
+  const s = small(c, 900), d = s.getContext('2d').getImageData(0, 0, s.width, s.height).data, pts = [];
+  for (let y = 0; y < s.height; y += 2) for (let x = 0; x < s.width; x += 2) { const i = (y * s.width + x) * 4; if (d[i] < 110) pts.push(x - s.width / 2, y - s.height / 2); }
+  if (pts.length < 200) return 0;
+  let best = 0, bv = -1;
+  for (let a = -12; a <= 12; a += 0.5) {
+    const r = a * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), H = new Float32Array(s.height * 2 + 10);
+    for (let k = 0; k < pts.length; k += 2) { const y = Math.round(pts[k + 1] * cs - pts[k] * sn + s.height); if (y >= 0 && y < H.length) H[y]++; }
+    let m = 0; for (const v of H) m += v * v; if (m > bv) { bv = m; best = a; }
+  }
+  return Math.abs(best) >= 0.5 ? best : 0;
+}
+const OUT = { text: true, blocks: true };
+const dbg = (...a) => { try { (window.__ocr = window.__ocr || []).push(a); } catch (e) {} };
+const linesOf = data => { const L = []; (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => L.push(l)))); return L; };
+const letters = t => ((t.match(/[ء-ي]/g) || []).length) + ((t.match(/[A-Za-z]/g) || []).length);
+const latinShare = t => { const a = (t.match(/[ء-ي]/g) || []).length, l = (t.match(/[A-Za-z]/g) || []).length; return a + l ? l / (a + l) : 0; };
+// تصحيحات عربية بعد القراءة: مسافات ناقصة بعد ة/ى، وكلمتين لاصقة قبل "ال"
+function arFix(t) {
+  t = t.replace(/(^|\s)[Il|][\s\u00a0]*(?=ل[ء-ي])/g, '$1ا'); // حرف الألف قبل لام التعريف ينقرأ أحياناً I
+  return t.replace(/([ةى])(?=[ء-ي])/g, '$1 ').replace(/([ء-ي])(?=[0-9])/g, '$1 ').replace(/([0-9])(?=[ء-ي])/g, '$1 ')
+          .replace(/([ء-ي]{3,})(ال[ء-ي]{3,})/g, (m, a, b) => /[بفكو]$/.test(a) || /^(بال|فال|كال|وال)$/.test(a) ? m : a + ' ' + b);
+}
 async function ocrCanvas(c, base, span) {
-  const w = await getWorker(); stage = { base, span };
-  const { data } = await w.recognize(prep(c));
-  return tidy(data.text || '');
+  const w = await getWorker();
+  // 1) الاتجاه: إذا الثقة ضعيفة نجرب الصورة مقلوبة أو على جنبها ونختار الأوضح
+  stage = { base, span: span * 0.1 };
+  let img = prep(c);
+  const probe = async im => quality((await w.recognize(small(im, 1100))).data);
+  let conf = await probe(img); dbg('probe', conf);
+  if ((conf / Math.max(1, ((await w.recognize(small(img, 1100))).data.text || '').replace(/\s/g, '').length)) * 100 < 55) {
+    let bestR = 0, bestC = conf;
+    for (const r of [180, 90, 270]) { const cc = await probe(rotated(img, r)); if (cc > bestC + 15) { bestC = cc; bestR = r; } }
+    if (bestR) img = rotated(img, bestR); dbg('rot', bestR, bestC);
+  }
+  // 2) الميلان
+  const sk = skewAngle(img); if (sk) img = rotated(img, -sk); dbg('skew', sk);
+  // 3) الأعمدة: فراغ عمودي في منتصف الصفحة = عمودين، نقرأ اليمين أول (عربي) ثم اليسار
+  const cols = columns(img); dbg('cols', !!cols);
+  if (cols) {
+    const parts = [];
+    for (let k = 0; k < cols.length; k++) parts.push(await readRegion(w, crop(img, cols[k]), base + span * (0.15 + 0.4 * k), span * 0.4));
+    return tidy(parts.join('\n'));
+  }
+  return tidy(await readRegion(w, img, base + span * 0.15, span * 0.8));
+}
+function crop(c, r) { const o = document.createElement('canvas'); o.width = r.w; o.height = c.height; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, r.x, 0, r.w, c.height, 0, 0, r.w, c.height); return o; }
+function columns(c) {
+  const s = small(c, 900), W = s.width, H = s.height, d = s.getContext('2d').getImageData(0, 0, W, H).data, col = new Float32Array(W);
+  let rowsWithInk = 0;
+  for (let y = 0; y < H; y++) { let any = 0; for (let x = 0; x < W; x++) if (d[(y * W + x) * 4] < 120) { col[x]++; any = 1; } rowsWithInk += any; }
+  if (rowsWithInk < 40) return null;
+  // أطراف النص
+  let L = 0, R = W - 1; while (L < W && col[L] === 0) L++; while (R > 0 && col[R] === 0) R--;
+  const span = R - L; if (span < W * 0.4) return null;
+  // أعرض فراغ فاضي في المنتصف
+  let best = null, run = 0;
+  for (let x = L + span * 0.25; x < L + span * 0.75; x++) { if (col[x | 0] <= rowsWithInk * 0.01) { run++; if (!best || run > best.len) best = { len: run, end: x | 0 }; } else run = 0; }
+  if (!best || best.len < span * 0.04) return null;
+  const gx = best.end - best.len / 2; let bands = 0, both = 0, inBand = false, l = 0, r = 0;
+  for (let y = 0; y <= H; y++) {
+    let a = 0, b2 = 0; if (y < H) for (let x = L; x <= R; x++) if (d[(y * W + x) * 4] < 120) { if (x < gx) a = 1; else b2 = 1; }
+    if (a || b2) { if (!inBand) { inBand = true; l = r = 0; } l |= a; r |= b2; } else if (inBand) { inBand = false; bands++; if (l && r) both++; }
+  }
+  if (both < 2 || both < bands * 0.5) return null;
+  const k = c.width / W, mid = gx * k;
+  return [{ x: Math.round(mid), w: Math.round(c.width - mid) }, { x: 0, w: Math.round(mid) }];
+}
+async function readRegion(w, img, base, span) {
+  stage = { base, span: span * 0.75 };
+  let { data } = await w.recognize(img, {}, OUT), q = quality(data); dbg('first', q, data.confidence, data.text);
+  if (data.confidence < 75) {
+    const wa = await getWorker('ara');
+    for (const k of [0.5, 1, 0.75]) {
+      try { const im2 = k === 1 ? img : scaled(img, k), d2 = (await (k === 1 ? wa : w).recognize(im2, {}, OUT)).data, q2 = quality(d2);
+        const d3 = k === 1 ? null : (await wa.recognize(im2, {}, OUT)).data, q3 = d3 ? quality(d3) : -1;
+        if (q2 > q + 3) { data = d2; img = im2; q = q2; } if (q3 > q + 3) { data = d3; img = im2; q = q3; } } catch (e) {}
+      dbg('ens', k, q, data.confidence); if (data.confidence >= 85) break;
+    }
+  }
+  // صورة ضبابية أو حروف مهزوزة: نجرب نسخة أوضح (تحديد الحواف) ونختار الأفضل
+  if (data.confidence < 60) {
+    try { const sh = sharpen(img), d2 = (await w.recognize(sh, {}, OUT)).data; if (d2.confidence > data.confidence + 5) { data = d2; img = sh; } } catch (e) {}
+  }
+  // 4) كل سطر لحاله: نشيل الأسطر اللي كلها خربشة، والسطر اللي فيه إنجليزي أو ثقته ضعيفة نقرأه مرة ثانية بقارئ اللغة المناسبة ونختار الأوضح
+  const lines = linesOf(data), out = [];
+  prog(base + span * 0.8, 'جاري التدقيق…');
+  for (const l of lines) {
+    const strip = t => (t || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
+    let txt = strip(l.text), cf = l.confidence || 0; const orig = txt;
+    if (!txt) continue;
+    const realWords = (txt.match(/[ء-ي]{2,}|[A-Za-z]{3,}|\d{2,}/g) || []).length;
+    if ((cf < 30 && realWords < 2) || (realWords === 0 && cf < 60)) { dbg('drop', txt, cf); continue; } // خربشة من أطراف الورقة أو الخلفية
+    const b = l.bbox, pad = 6, rect = { left: Math.max(0, b.x0 - pad), top: Math.max(0, b.y0 - pad), width: Math.min(img.width, b.x1 + pad) - Math.max(0, b.x0 - pad), height: Math.min(img.height, b.y1 + pad) - Math.max(0, b.y0 - pad) };
+    const ls = latinShare(txt);
+    try {
+      if (ls > 0.5) {
+        const r = (await (await getWorker('eng')).recognize(img, { rectangle: rect })).data;
+        if (r.confidence > cf + 5 && latinShare(r.text) > 0.6) { txt = r.text.trim(); cf = r.confidence; }
+      }
+      if (cf < 75 && ls === 0) {
+        const r = (await (await getWorker('ara')).recognize(img, { rectangle: rect })).data;
+        if (r.confidence > cf + 5 && letters(r.text) >= letters(txt) * 0.7) { txt = r.text.trim(); cf = r.confidence; }
+      }
+    } catch (e) {}
+    // كلمة إنجليزية غريبة وسط سطر عربي (القارئ خلط بين اللغتين): نقرأ مكانها بالعربي
+    if (latinShare(txt) < 0.5 && l.words && txt === orig) {
+      for (const wd of l.words) {
+        const wt = strip(wd.text); if (!/^[A-Za-z]{2,}[.,]?$/.test(wt) || wd.confidence > (latinShare(txt) < 0.25 ? 97 : 85)) continue;
+        try {
+          const bb = wd.bbox, rr = { left: Math.max(0, bb.x0 - 4), top: Math.max(0, bb.y0 - 4), width: bb.x1 - bb.x0 + 8, height: bb.y1 - bb.y0 + 8 };
+          const r = (await (await getWorker('ara')).recognize(img, { rectangle: rr })).data, t2 = (r.text || '').trim();
+          dbg('word', wt, wd.confidence, t2, r.confidence);
+          if (/[ء-ي]{2,}/.test(t2) && !/[A-Za-z]/.test(t2) && r.confidence >= 70 && r.confidence >= wd.confidence - 5) txt = txt.replace(wt, t2);
+        } catch (e) {}
+      }
+    }
+    out.push(latinShare(txt) > 0.6 ? txt : arFix(txt));
+  }
+  return out.join('\n');
+}
+function sharpen(c) {
+  const w = c.width, h = c.height, x = c.getContext('2d'), src = x.getImageData(0, 0, w, h).data, o = document.createElement('canvas'); o.width = w; o.height = h;
+  const ox = o.getContext('2d'), id = ox.createImageData(w, h), d = id.data;
+  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
+    const i = (y * w + xx) * 4; let s = 0, n = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, x2 = xx + dx; if (yy >= 0 && yy < h && x2 >= 0 && x2 < w) { s += src[(yy * w + x2) * 4]; n++; } }
+    let v = src[i] + 1.6 * (src[i] - s / n); v = v < 150 ? Math.max(0, v - 40) : 255;
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+  }
+  ox.putImageData(id, 0, 0); return o;
 }
 // نرتب نص الملف حسب مكانه في الصفحة: سطر سطر، والعربي من اليمين، والإنجليزي والأرقام بترتيبها
 const RTL = /[֐-ࣿיִ-﷿ﹰ-﻿]/, LTR = /[A-Za-z0-9]/;
