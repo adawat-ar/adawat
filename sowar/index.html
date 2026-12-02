@@ -59,7 +59,7 @@ const draw = () => {
   clearUrls();
   $('list').innerHTML = files.map((f, i) => {
     const o = outs[i], u = URL.createObjectURL(o ? o.blob : f); urls.push(u);
-    return '<div class="rcard"><img alt="" src="' + u + '"><div class="rinfo"><span>' + esc(f.name) + '</span><em>' + kb(f.size) + (o ? ' ← <b>' + kb(o.blob.size) + '</b> · ' + o.w + '×' + o.h : '') + '</em></div>' +
+    return '<div class="rcard"><img alt="" src="' + u + '"><div class="rinfo"><span>' + esc(f.name) + '</span><em>' + kb(f.size) + (o ? ' ← <b>' + kb(o.blob.size) + '</b> · <bdi dir="ltr">' + o.w + '×' + o.h + '</bdi>' : '') + '</em></div>' +
       (o ? '<button class="pri" data-i="' + i + '">نزّل</button>' : o === null ? '<em>ما قدرت أفتحها</em>' : '') + '</div>';
   }).join('');
 };
