@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=10">
+<link rel="stylesheet" href="../style.css?v=11">
 </head>
 <body>
 <header><div class="in">
@@ -35,7 +35,7 @@
 <div id="sbox" class="hide">
 <div class="shead"><b>اضغط على الصفحات اللي تبي تاخذها</b><span id="scount"></span></div>
 <div class="row sbar"><button id="sallsel">تحديد الكل</button><button id="snew" class="linkish">تغيير الملف</button></div>
-<div id="thumbs" class="thumbs"></div>
+<div id="thumbs" class="thumbs pick"></div>
 <div class="row stick"><button class="pri" id="sgo" disabled>اختر صفحة أو أكثر</button></div>
 <div class="row"><button id="sall">افصل كل صفحة في ملف</button></div>
 </div>
@@ -46,7 +46,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb, loadPdfJs } from '../common.js?v=10';
+import { $, say, download, kb, loadPdfJs } from '../common.js?v=11';
 {
 const msg = $('msg');
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {

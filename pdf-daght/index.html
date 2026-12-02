@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ضغط ملف PDF وتصغير حجمه | أدوات</title>
+<meta name="description" content="صغّر حجم ملف PDF عشان ترفعه في المنصات اللي عندها حد للحجم. مجاني، والملف ما يطلع من جهازك.">
+<link rel="canonical" href="https://adawat-ar.com/pdf-daght/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f4c81">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=11">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
+<h1>صغّر حجم ملف PDF</h1>
+<p>للمنصات اللي ترفض الملف لأن حجمه كبير.</p>
+<div class="lock"><i></i>كل شي يتعالج داخل جهازك</div>
+</div></header>
+<main>
+<div class="drop" id="drop"><b>اختر ملف PDF</b><small>وبعدين اختر قوة الضغط</small>
+<div class="row center"><label class="btn pri" for="f">اختر ملف</label><input type="file" id="f" accept="application/pdf,.pdf"></div></div>
+<section id="box" class="panel hide">
+<div class="shead"><b id="fname"></b><span id="fsize"></span></div>
+<div class="tabs" role="tablist"><button class="tab on" data-l="mid">ضغط عادي</button><button class="tab" data-l="high">ضغط قوي</button></div>
+<div class="row"><button class="pri" id="go">صغّر الملف</button><button id="again">ملف ثاني</button></div>
+<div class="result hide" id="res"><span>الحجم الجديد</span><b id="newSize"></b><small id="saved"></small></div>
+<div class="row hide" id="dlRow"><button class="pri" id="dl">نزّل الملف المضغوط</button></div>
+</section>
+<div class="msg" id="msg"></div>
+</main>
+<footer><div class="in"><a href="../">كل الأدوات</a></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script type="module">
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs, copy } from '../common.js?v=11';
+{
+const L = { mid: { dpi: 130, q: 0.65 }, high: { dpi: 90, q: 0.45 } };
+let file = null, level = 'mid', out = null;
+$('f').addEventListener('change', e => {
+  file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  $('fname').textContent = file.name; $('fsize').textContent = 'الحجم الحالي: ' + kb(file.size);
+  $('drop').classList.add('hide'); $('box').classList.remove('hide'); $('res').classList.add('hide'); $('dlRow').classList.add('hide'); say($('msg'), '');
+});
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { level = b.dataset.l; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); }));
+$('go').addEventListener('click', async () => {
+  $('go').disabled = true; $('res').classList.add('hide'); $('dlRow').classList.add('hide');
+  try {
+    const pdfjs = await loadPdfJs();
+    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const outDoc = await PDFLib.PDFDocument.create(), { dpi, q } = L[level];
+    for (let i = 1; i <= doc.numPages; i++) {
+      say($('msg'), 'جاري الضغط… صفحة ' + i.toLocaleString('ar') + ' من ' + doc.numPages.toLocaleString('ar'));
+      const page = await doc.getPage(i), v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: dpi / 72 });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: x, viewport: vp }).promise;
+      const img = await outDoc.embedJpg(await (await toBlob(c, 'image/jpeg', q)).arrayBuffer());
+      outDoc.addPage([v0.width, v0.height]).drawImage(img, { x: 0, y: 0, width: v0.width, height: v0.height });
+    }
+    const bytes = await outDoc.save();
+    say($('msg'), '');
+    if (bytes.length >= file.size * 0.95) { say($('msg'), 'ملفك صغير أصلاً وما يتصغر أكثر. جرّب "ضغط قوي".', true); }
+    else {
+      out = new Blob([bytes], { type: 'application/pdf' });
+      $('newSize').textContent = kb(bytes.length);
+      $('saved').textContent = 'كان ' + kb(file.size) + ' · أصغر بـ ' + Math.round((1 - bytes.length / file.size) * 100).toLocaleString('ar') + '٪';
+      $('res').classList.remove('hide'); $('dlRow').classList.remove('hide');
+    }
+  } catch (e) { say($('msg'), 'ما قدرت أضغط الملف. تأكد إنه PDF وغير محمي.', true); }
+  $('go').disabled = false;
+});
+$('dl').addEventListener('click', () => out && download(out, file.name.replace(/\.pdf$/i, '') + ' - مضغوط.pdf'));
+$('again').addEventListener('click', () => { $('box').classList.add('hide'); $('drop').classList.remove('hide'); say($('msg'), ''); });
+}
+</script>
+</body>
+</html>
