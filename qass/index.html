@@ -12,13 +12,14 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=38">
+<link rel="stylesheet" href="../style.css?v=40">
 </head>
 <body>
 <header><div class="in">
 <a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
 <h1>قص الصورة بالمقاس اللي تبيه</h1>
 <p>اختر المقاس، وحرّك الصورة داخل الإطار، ونزّلها.</p>
+
 </div></header>
 <main>
 <div class="drop" id="drop"><b>اختر صورة</b><small>وبعدين اختر المقاس</small>
@@ -41,7 +42,7 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a></div></footer>
 
 <script type="module">
-import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=38';
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs } from '../common.js?v=40';
 {
 let img = null, rw = 2, rh = 3, outW = 472, outH = 709, zoom = 1, ox = 0, oy = 0, VW = 0, VH = 0, base = 1;
 const cv = $('cv'), ctx = cv.getContext('2d');

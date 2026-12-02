@@ -12,13 +12,14 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=38">
+<link rel="stylesheet" href="../style.css?v=40">
 </head>
 <body>
 <header><div class="in">
 <a class="brand" href="../"><img src="../icon-192.png" alt="">أدوات</a>
 <h1>حوّل التاريخ بين الهجري والميلادي</h1>
 <p>حسب تقويم أم القرى المعتمد في السعودية.</p>
+
 </div></header>
 <main>
 <div class="tabs" role="tablist">
@@ -43,8 +44,8 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a></div></footer>
 
 <script type="module">
-import { $, copy } from '../common.js?v=38';
-import { hToDay, dayToH, Y0, Y1 } from './uq.js?v=38';
+import { $, copy } from '../common.js?v=40';
+import { hToDay, dayToH, Y0, Y1 } from './uq.js?v=40';
 {
 const HM = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'], GM = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const loc = 'ar-SA-u-nu-latn';
@@ -63,8 +64,8 @@ function setup() {
 }
 function setToday() {
   const n = new Date(), t = new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
-  if (mode === 'g') { $('d').value = t.getUTCDate(); $('m').value = t.getUTCMonth() + 1; $('y').value = t.getUTCFullYear(); }
-  else { const h = hOf(t); $('d').value = h.d; $('m').value = h.m; $('y').value = h.y; }
+  if (mode === 'g') { $('m').value = t.getUTCMonth() + 1; $('y').value = t.getUTCFullYear(); days(); $('d').value = t.getUTCDate(); }
+  else { const h = hOf(t); $('m').value = h.m; $('y').value = h.y; days(); $('d').value = h.d; }
   run();
 }
 function show(main, day) { $('rMain').textContent = main; $('rDay').textContent = day; out = main; }
@@ -89,9 +90,16 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
   if (mode === 'g') { const h = y && hOf(new Date(Date.UTC(y, m - 1, d))); if (h) next = [h.d, h.m, h.y]; }
   else { const t = y && hToG(y, m, d); if (t) next = [t.getUTCDate(), t.getUTCMonth() + 1, t.getUTCFullYear()]; }
   mode = b.dataset.t; setup();
-  if (next) { $('d').value = next[0]; $('m').value = next[1]; $('y').value = next[2]; run(); } else setToday();
+  if (next) { $('m').value = next[1]; $('y').value = next[2]; days(); $('d').value = next[0]; run(); } else setToday();
 }));
-['d', 'm', 'y'].forEach(id => $(id).addEventListener('change', run));
+// أيام الشهر حسب الشهر والسنة (فبراير 28 أو 29، والشهر الهجري 29 أو 30 حسب أم القرى)
+function days() {
+  const m = +$('m').value, y = +$('y').value, d = +$('d').value || 1;
+  const n = mode === 'g' ? new Date(Date.UTC(y, m, 0)).getUTCDate() : (hToG(y, m, 30) ? 30 : 29);
+  if ($('d').options.length !== n) { fill($('d'), 1, n); $('d').value = Math.min(d, n); }
+}
+$('d').addEventListener('change', run);
+['m', 'y'].forEach(id => $(id).addEventListener('change', () => { days(); run(); }));
 $('today').addEventListener('click', setToday);
 $('copy').addEventListener('click', () => copy(out !== '—' ? out : '', $('msg')));
 setup(); setToday();
