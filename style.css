@@ -210,3 +210,10 @@ footer a.back:active{background:var(--navyBg);color:#fff}
 .rpv canvas{display:block}
 .rpv canvas.pan{cursor:grab;touch-action:none;outline:3px solid var(--sky);outline-offset:-3px}
 .fname select{width:100%;min-height:46px;font-size:18px;font-weight:700;text-align:center;text-align-last:center;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.flist{display:grid;gap:12px;margin-top:10px}
+.fitem{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.fsample{padding:18px 14px;font-size:30px;line-height:1.7;text-align:center;background:var(--bg);color:var(--ink);overflow-wrap:anywhere}
+.fbar{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.fbar span{flex:1;display:grid;min-width:0}
+.fbar b{font-size:16px;direction:ltr;text-align:right}
+.fbar em{font-style:normal;font-size:13px;color:var(--mut)}
