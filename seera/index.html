@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=58">
+<link rel="stylesheet" href="../style.css?v=59">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="إنشاء سيرة ذاتية مجاناً بالعربي والإنجليزي PDF | أدوات"><meta property="og:description" content="اكتب بياناتك واختر القالب، وحمّل سيرتك الذاتية PDF مجاناً بالعربي أو الإنجليزي، بدون تسجيل وبدون علامة مائية."><meta property="og:url" content="https://adawat-ar.com/seera/"><meta property="og:image" content="https://adawat-ar.com/og/seera.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "إنشاء سيرة ذاتية", "url": "https://adawat-ar.com/seera/", "description": "اكتب بياناتك واختر القالب، وحمّل سيرتك الذاتية PDF مجاناً بالعربي أو الإنجليزي، بدون تسجيل وبدون علامة مائية.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل السيرة تقرأها أنظمة فرز السير الذاتية (ATS)؟", "acceptedAnswer": {"@type": "Answer", "text": "الملف نص حقيقي مو صورة، فالأنظمة تقدر تقرأه. وإذا بتقدّم على شركة عالمية، الأفضل ترفع النسخة الإنجليزية."}}, {"@type": "Question", "name": "كيف أحمّلها PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط \"نزّل PDF\" وينزل الملف على جهازك مباشرة."}}, {"@type": "Question", "name": "هل تنحفظ بياناتي لو سكّرت الصفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، تنحفظ في جهازك، ولما ترجع تلقاها. وتقدر تمسحها من \"ابدأ من جديد\"."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -40,6 +40,8 @@
 .sv-photo img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
 .sv-wrap{margin-top:18px;overflow:hidden;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.12);background:#fff}
 .sv-scale{transform-origin:top right;width:794px}
+.sv-date{display:grid;grid-template-columns:.9fr 1.4fr 1.1fr;gap:6px}.sv-date select{padding-inline:6px;min-width:0}
+.fgrid label.sv-dl{grid-column:1/-1}
 .sv-ptitle{display:flex;justify-content:space-between;align-items:center;margin-top:22px}
 @media(min-width:1000px){main{max-width:1240px}.sv-grid{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:24px;align-items:start}.sv-prev{position:sticky;top:10px}}
 /* السيرة نفسها */
@@ -131,8 +133,8 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&display=swap">
 <script type="module">
-import { $, say, download } from '../common.js?v=58';
-import { makePdf } from './pdf.js?v=58';
+import { $, say, download } from '../common.js?v=57';
+import { makePdf } from './pdf.js?v=57';
 {
 const FIELDS = {"exp": [["title", "المسمى", "محاسب"], ["org", "الجهة", "شركة …"], ["from", "من", "2020"], ["to", "إلى", "2024"], ["desc", "وش سويت؟ (كل إنجاز في سطر)", ""]], "edu": [["title", "الشهادة", "بكالوريوس محاسبة"], ["org", "الجامعة أو المعهد", "جامعة …"], ["from", "من", "2014"], ["to", "إلى", "2019"], ["desc", "تفاصيل (اختياري)", "المعدل 4.2 من 5"]], "crs": [["title", "اسم الدورة أو الشهادة", "مهارات العرض والتقديم"], ["org", "الجهة", "معهد …"], ["to", "السنة", "2023"]]};
 const KEY = 'adawat-seera-1';
@@ -152,6 +154,35 @@ const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { local
 const SIMPLE = ['name', 'role', 'phone', 'email', 'city', 'link', 'summary', 'skills', 'langs'];
 SIMPLE.forEach(k => { $(k).value = str(S[k]); $(k).addEventListener('input', () => { S[k] = $(k).value; render(); save(); }); });
 const ITEMN = { exp: 'خبرة', edu: 'تعليم', crs: 'دورة' };
+// التاريخ: يوم وشهر اختياريين + سنة. يتخزن 2020 أو 2020-03 أو 2020-03-15
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const pad = n => String(n).padStart(2, '0');
+function parseDate(v) {
+  v = str(v).trim(); let m;
+  if ((m = v.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/))) return { y: m[1], m: +m[2], d: +(m[3] || 0) };
+  if ((m = v.match(/^(?:(\d{1,2})[\/.-])?(\d{1,2})[\/.-](\d{4})$/))) return { y: m[3], m: +m[2], d: +(m[1] || 0) };
+  if ((m = v.match(/^(\d{4})$/))) return { y: m[1], m: 0, d: 0 };
+  return null;
+}
+function showDate(v) {
+  const p = parseDate(v); if (!p) return str(v).trim();
+  if (p.m >= 1 && p.m <= 12) return (p.d >= 1 && p.d <= 31 ? pad(p.d) + '/' : '') + pad(p.m) + '/' + p.y;
+  return p.y;
+}
+function dateBox(f, v, off) {
+  const box = document.createElement('div'); box.className = 'sv-date'; box.dataset.f = f;
+  const p = parseDate(v) || { y: '', m: 0, d: 0 }, Y = new Date().getFullYear();
+  const mk = (part, first, opts, val) => { const s = document.createElement('select'); s.className = 'field'; s.dataset.part = part; s.disabled = off; s.setAttribute('aria-label', first);
+    s.append(new Option(off ? (part === 'y' ? 'للحين' : '—') : first, '')); for (const [t, x] of opts) s.append(new Option(t, x)); s.value = val ? String(val) : ''; return s; };
+  const days = []; for (let i = 1; i <= 31; i++) days.push([String(i), String(i)]);
+  const ys = []; for (let y = Y + 6; y >= 1960; y--) ys.push([String(y), String(y)]);
+  box.append(mk('d', 'اليوم', days, p.d || ''), mk('m', 'الشهر', MONTHS.map((t, i) => [(i + 1) + ' - ' + t, String(i + 1)]), p.m || ''), mk('y', 'السنة', ys, p.y));
+  return box;
+}
+function readDate(box) {
+  const g = x => box.querySelector('[data-part=' + x + ']').value, y = g('y'), m = g('m'), d = g('d');
+  if (!y) return ''; if (!m) return y; return y + '-' + pad(m) + (d ? '-' + pad(d) : '');
+}
 function itemHtml(k, i) {
   const d = document.createElement('div'); d.className = 'sv-item'; d.dataset.k = k; d.dataset.i = i;
   const top = document.createElement('div'); top.className = 'sv-ihead';
@@ -161,12 +192,14 @@ function itemHtml(k, i) {
   const now = k === 'exp' && !!S[k][i].now;
   for (const [f, label, ph] of FIELDS[k]) {
     const l = document.createElement('label'); const sp = document.createElement('span'); sp.textContent = label; l.append(sp);
+    if (f === 'from' || f === 'to') {
+      l.className = 'sv-dl'; l.append(dateBox(f, f === 'to' && now ? '' : str(S[k][i][f]), f === 'to' && now)); g.append(l);
+    } else {
     const inp = document.createElement(f === 'desc' ? 'textarea' : 'input'); inp.className = 'field'; inp.dataset.f = f; inp.placeholder = ph ? 'مثال: ' + ph : ''; inp.maxLength = f === 'desc' ? 1500 : 120; inp.autocomplete = 'off';
-    if (f === 'from' || f === 'to') inp.inputMode = 'numeric';
     inp.value = str(S[k][i][f]);
-    if (f === 'desc' || (k === 'crs' && f === 'to')) l.style.gridColumn = '1/-1';
-    if (f === 'to' && now) { inp.disabled = true; inp.value = ''; inp.placeholder = 'للحين'; }
+    if (f === 'desc') l.style.gridColumn = '1/-1';
     l.append(inp); g.append(l);
+    }
     if (f === 'to' && k === 'exp') {
       const c = document.createElement('label'); c.className = 'opt sv-now'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.f = 'now'; cb.checked = now;
       c.append(cb, ' أشتغل فيها للحين'); g.append(c);
@@ -177,7 +210,7 @@ function itemHtml(k, i) {
 function buildList(k) { const box = $(k); box.textContent = ''; S[k].forEach((_, i) => box.append(itemHtml(k, i))); }
 ['exp', 'edu', 'crs'].forEach(k => {
   buildList(k);
-  $(k).addEventListener('input', e => { const it = e.target.closest('.sv-item'), f = e.target.dataset.f; if (!it || !f) return; if (e.target.type === 'checkbox') return; S[k][+it.dataset.i][f] = e.target.value; render(); save(); });
+  $(k).addEventListener('input', e => { const it = e.target.closest('.sv-item'); if (!it || e.target.type === 'checkbox') return; const db = e.target.dataset.part ? e.target.closest('.sv-date') : null, f = db ? db.dataset.f : e.target.dataset.f; if (!f) return; S[k][+it.dataset.i][f] = db ? readDate(db) : e.target.value; render(); save(); });
   $(k).addEventListener('change', e => { if (e.target.type !== 'checkbox') return; const it = e.target.closest('.sv-item'), i = +it.dataset.i; S[k][i].now = e.target.checked; if (e.target.checked) S[k][i].to = ''; it.replaceWith(itemHtml(k, i)); render(); save(); });
   $(k).addEventListener('click', e => { const b = e.target.closest('.del'); if (!b) return; S[k].splice(+b.closest('.sv-item').dataset.i, 1); buildList(k); render(); save(); });
 });
@@ -213,7 +246,7 @@ function section(key, L) {
   for (const x of items) {
     const it = el('div', 'it'), ih = el('div', 'ih');
     ih.append(el('b', '', str(x.title).trim() || str(x.org).trim()));
-    const to = x.now ? L.now : str(x.to).trim(), fr = str(x.from).trim();
+    const to = x.now ? L.now : showDate(x.to), fr = showDate(x.from);
     const dt = fr && to ? fr + ' – ' + to : fr || to; if (dt) ih.append(el('span', 'date', dt));
     it.append(ih); if (str(x.title).trim() && str(x.org).trim()) it.append(el('div', 'org', x.org.trim()));
     const ds = lines(x.desc); if (ds.length > 1) { const u = el('ul'); ds.forEach(d => u.append(el('li', '', d))); it.append(u); } else if (ds.length) it.append(el('p', '', ds[0]));
@@ -263,15 +296,15 @@ $('pdf').addEventListener('click', toPdf); $('pdf2').addEventListener('click', t
 const SAMPLES = {
   ar: { name: 'نورة عبدالله', role: 'أخصائية تسويق رقمي', phone: '0500000000', email: 'noura@example.com', city: 'الرياض', link: 'linkedin.com/in/noura',
     summary: 'أخصائية تسويق رقمي بخبرة 6 سنوات في إدارة الحملات الإعلانية ومنصات التواصل، وزيادة المبيعات عبر المتاجر الإلكترونية.',
-    exp: [{ title: 'أخصائية تسويق رقمي', org: 'شركة الأفق للتجارة', from: '2022', now: true, desc: 'إدارة حملات إعلانية بميزانية شهرية 200 ألف ريال\nرفع المبيعات عبر المتجر الإلكتروني 35%\nبناء خطة محتوى شهرية لأربع منصات' },
-          { title: 'منسقة تسويق', org: 'مؤسسة النخبة', from: '2019', to: '2022', desc: 'تنسيق الفعاليات والمعارض\nكتابة محتوى الموقع والنشرات البريدية' }],
+    exp: [{ title: 'أخصائية تسويق رقمي', org: 'شركة الأفق للتجارة', from: '2022-03', now: true, desc: 'إدارة حملات إعلانية بميزانية شهرية 200 ألف ريال\nرفع المبيعات عبر المتجر الإلكتروني 35%\nبناء خطة محتوى شهرية لأربع منصات' },
+          { title: 'منسقة تسويق', org: 'مؤسسة النخبة', from: '2019-09', to: '2022-02', desc: 'تنسيق الفعاليات والمعارض\nكتابة محتوى الموقع والنشرات البريدية' }],
     edu: [{ title: 'بكالوريوس تسويق', org: 'جامعة …', from: '2015', to: '2019', desc: 'مرتبة الشرف الثانية' }],
     skills: 'إعلانات قوقل، إعلانات سناب شات، تحليل البيانات، كتابة المحتوى، Excel', langs: 'العربية: اللغة الأم\nالإنجليزية: ممتاز',
     crs: [{ title: 'شهادة قوقل للإعلانات', org: 'Google', to: '2023' }] },
   en: { name: 'Sarah Ahmed', role: 'Digital Marketing Specialist', phone: '+966 50 000 0000', email: 'sarah@example.com', city: 'Riyadh', link: 'linkedin.com/in/sarah',
     summary: 'Digital marketing specialist with 6 years of experience managing paid campaigns and social media, and growing e-commerce sales.',
-    exp: [{ title: 'Digital Marketing Specialist', org: 'Horizon Trading Co.', from: '2022', now: true, desc: 'Managed ad campaigns with a monthly budget of SAR 200K\nIncreased online store sales by 35%\nBuilt a monthly content plan for four platforms' },
-          { title: 'Marketing Coordinator', org: 'Elite Est.', from: '2019', to: '2022', desc: 'Coordinated events and exhibitions\nWrote website content and newsletters' }],
+    exp: [{ title: 'Digital Marketing Specialist', org: 'Horizon Trading Co.', from: '2022-03', now: true, desc: 'Managed ad campaigns with a monthly budget of SAR 200K\nIncreased online store sales by 35%\nBuilt a monthly content plan for four platforms' },
+          { title: 'Marketing Coordinator', org: 'Elite Est.', from: '2019-09', to: '2022-02', desc: 'Coordinated events and exhibitions\nWrote website content and newsletters' }],
     edu: [{ title: 'Bachelor of Marketing', org: 'University …', from: '2015', to: '2019', desc: 'Second class honors' }],
     skills: 'Google Ads, Snapchat Ads, Data analysis, Content writing, Excel', langs: 'Arabic: Native\nEnglish: Fluent',
     crs: [{ title: 'Google Ads Certification', org: 'Google', to: '2023' }] },
