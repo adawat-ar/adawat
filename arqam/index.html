@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=54">
+<link rel="stylesheet" href="../style.css?v=57">
 
 
 
@@ -45,7 +45,7 @@
 
 <script type="module">
 import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
-import { $, copy, say } from '../common.js?v=54';
+import { $, copy, say } from '../common.js?v=57';
 {
 let mode = 'en';
 const run = () => { const v = $('inp').value; $('out').value = !v ? '' : mode === 'ar' ? AM.toArabicDigits(AM.normalizeDigits(v), { separators: true }) : AM.normalizeDigits(v); };
