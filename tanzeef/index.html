@@ -205,7 +205,10 @@ $('run').addEventListener('click', async () => {
     const counts = new Map();
     rowIdx.forEach(i => { const v = String(rows[i][col]).trim(); counts.set(v, (counts.get(v) || 0) + 1); });
     const variants = [...counts.entries()].sort((a, b) => b[1] - a[1] || (/[a-z]/i.test(a[0]) - /[a-z]/i.test(b[0])));
-    const pick = variants.find(v => !/[a-z]/i.test(v[0])) || variants[0];
+    // الاسم الموحد: العربي أولاً، وبعدين الأصح كتابة (ة بدل ه، الهمزة، ي بدل ى، مسافة وحدة)، وبعدين الأكثر تكرار
+    const q = t => (/[a-z]/i.test(t) ? -100 : 0) + (t.match(/ة(?=\s|$)/g) || []).length * 2 + (t.match(/(^|\s)[أإآ]/g) || []).length * 2 - (t.match(/ى(?=\s|$)/g) || []).length - (/\s{2,}/.test(t) ? 3 : 0) + (/[A-Z]/.test(t) && /[a-z]/.test(t) ? 1 : 0);
+    const best = [...variants].sort((a, b) => q(b[0]) - q(a[0]) || b[1] - a[1])[0];
+    const pick = [best[0].replace(/\s+/g, ' ')];
     groups.push({ id: 0, name: pick[0], variants, rows: rowIdx.sort((a, b) => a - b), on: true });
   }
   groups.sort((a, b) => b.rows.length - a.rows.length).forEach((g, i) => g.id = i + 1);
@@ -239,7 +242,9 @@ function groupMaps() {
   on.forEach(g => g.rows.forEach(i => { gid.set(i, g.id); gname.set(i, g.name); gsize.set(i, g.rows.length); }));
   return { gid, gname, gsize, first: new Set(on.map(g => g.rows[0])) };
 }
-const cells = (r, i, m) => head.map((_, c) => (c === result.col && $('optUnify').checked && m.gname.has(i) ? m.gname.get(i) : r[c] ?? ''));
+// الأرقام ترجع أرقام في Excel (بدون صفر بادئ عشان أرقام الجوال تبقى نص)
+const back = v => typeof v === 'string' && /^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(v) ? Number(v) : v;
+const cells = (r, i, m) => head.map((_, c) => (c === result.col && $('optUnify').checked && m.gname.has(i) ? m.gname.get(i) : back(r[c] ?? '')));
 function outRows() {
   const m = groupMaps();
   const aoa = [[...head, 'رقم مجموعة التكرار', 'الاسم الموحد', 'الحالة']];
