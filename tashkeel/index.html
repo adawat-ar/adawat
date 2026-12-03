@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=62">
+<link rel="stylesheet" href="../style.css?v=63">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="إزالة التشكيل من النص العربي | أدوات"><meta property="og:description" content="شيل الحركات والتشكيل من النص العربي بضغطة: مُحَمَّدٌ تصير محمد. مع خيار إزالة التطويل."><meta property="og:url" content="https://adawat-ar.com/tashkeel/"><meta property="og:image" content="https://adawat-ar.com/og/tashkeel.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "إزالة التشكيل", "url": "https://adawat-ar.com/tashkeel/", "description": "شيل الحركات والتشكيل من النص العربي بضغطة: مُحَمَّدٌ تصير محمد. مع خيار إزالة التطويل.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "وش الفايدة من إزالة التشكيل؟", "acceptedAnswer": {"@type": "Answer", "text": "يسهّل البحث في النص ونسخه للبرامج والمواقع اللي ما تتعامل زين مع الحركات."}}, {"@type": "Question", "name": "هل يشيل الشدة والتنوين؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، يشيل كل الحركات: الفتحة والضمة والكسرة والسكون والشدة والتنوين."}}, {"@type": "Question", "name": "وش هو التطويل؟", "acceptedAnswer": {"@type": "Answer", "text": "التطويل أو الكشيدة هو الخط اللي يمدّ الحرف مثل مـــرحبا، والأداة تقدر تشيله."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -38,7 +38,7 @@
 
 <script type="module">
 import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
-import { $, copy, say } from '../common.js?v=62';
+import { $, copy, say } from '../common.js?v=63';
 {
 const run = () => { let v = AM.removeDiacritics($('inp').value).replace(/ٱ/g, 'ا').replace(/[ۖ-ۭ]/g, ''); if ($('oTat').checked) v = AM.removeTatweel(v); $('out').value = v; };
 $('inp').addEventListener('input', run);

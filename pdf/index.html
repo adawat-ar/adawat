@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=62">
+<link rel="stylesheet" href="../style.css?v=63">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="دمج ملفات PDF وتقسيمها | أدوات"><meta property="og:description" content="ادمج أكثر من ملف PDF في ملف واحد، أو استخرج صفحات معينة من ملف. مجاني، وملفاتك ما تطلع من جهازك."><meta property="og:url" content="https://adawat-ar.com/pdf/"><meta property="og:image" content="https://adawat-ar.com/og/pdf.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "دمج وتقسيم PDF", "url": "https://adawat-ar.com/pdf/", "description": "ادمج أكثر من ملف PDF في ملف واحد، أو استخرج صفحات معينة من ملف. مجاني، وملفاتك ما تطلع من جهازك.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أدمج ملفات PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر الملفات، ورتبها بالأسهم، واضغط دمج."}}, {"@type": "Question", "name": "كيف آخذ صفحات معينة من ملف؟", "acceptedAnswer": {"@type": "Answer", "text": "من تبويب التقسيم، ارفع الملف واختر الصفحات اللي تبيها."}}, {"@type": "Question", "name": "هل يشتغل مع الملفات المحمية بكلمة مرور؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، افتح الملف واحفظه بدون حماية أول."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -47,7 +47,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb, loadPdfJs, pdfBytes } from '../common.js?v=62';
+import { $, say, download, kb, loadPdfJs, pdfBytes, qpdfPages } from '../common.js?v=63';
 {
 const msg = $('msg');
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
@@ -71,19 +71,20 @@ $('mlist').addEventListener('click', e => {
 $('mgo').addEventListener('click', async () => {
   say(msg, 'جاري الدمج…');
   try {
-    const out = await PDFLib.PDFDocument.create();
+    const out = await PDFLib.PDFDocument.create(), parts = [];
     for (const f of files) {
       let raw; try { raw = await pdfBytes(f, msg); } catch (e) { say(msg, e.locked ? 'الملف «' + f.name + '» محمي بكلمة مرور، وما انكتبت كلمة المرور الصحيحة.' : 'الملف «' + f.name + '» ما انفتح، يمكن يكون تالف.', true); $('mgo').disabled = false; return; }
       const doc = await PDFLib.PDFDocument.load(raw, { ignoreEncryption: true });
       if (doc.isEncrypted) { say(msg, 'الملف «' + f.name + '» محمي بكلمة مرور، وما أقدر أدمجه. افتحه واحفظه بدون حماية وجرب مرة ثانية.', true); return; }
-      (await out.copyPages(doc, doc.getPageIndices())).forEach(p => out.addPage(p));
+      (await out.copyPages(doc, doc.getPageIndices())).forEach(p => out.addPage(p)); parts.push({ bytes: raw });
     }
-    const bytes = await out.save();
+    // QPDF يحافظ على الروابط ونماذج التعبئة والفهرس، وإذا ما نفع نرجع للطريقة العادية
+    const bytes = (await qpdfPages(parts)) || await out.save();
     download(new Blob([bytes], { type: 'application/pdf' }), 'مدمج.pdf');
     say(msg, 'تم ✓ ' + out.getPageCount().toLocaleString('ar') + ' صفحة في ملف واحد.');
   } catch (e) { say(msg, 'ما قدرت أدمج. يمكن أحد الملفات محمي بكلمة مرور أو تالف.', true); }
 });
-let sdoc = null, sname = 'ملف', sel = new Set(), N = 0;
+let sdoc = null, sraw = null, sname = 'ملف', sel = new Set(), N = 0;
 const upd = () => {
   document.querySelectorAll('.thumb').forEach(t => t.classList.toggle('on', sel.has(+t.dataset.i)));
   $('scount').textContent = 'اخترت ' + sel.size.toLocaleString('ar') + ' من ' + N.toLocaleString('ar');
@@ -96,7 +97,7 @@ $('sf').addEventListener('change', async e => {
   say(msg, 'جاري فتح الملف…');
   try {
     let buf; try { buf = (await pdfBytes(f, msg)).buffer; } catch (e) { say(msg, e.locked ? 'الملف محمي بكلمة مرور، وما انكتبت كلمة المرور الصحيحة.' : 'ما قدرت أفتح الملف، يمكن يكون تالف', true); return; }
-    sdoc = await PDFLib.PDFDocument.load(buf.slice(0), { ignoreEncryption: true });
+    sdoc = await PDFLib.PDFDocument.load(buf.slice(0), { ignoreEncryption: true }); sraw = new Uint8Array(buf.slice(0));
     if (sdoc.isEncrypted) { sdoc = null; say(msg, 'الملف محمي بكلمة مرور، وما أقدر أقسمه. افتحه واحفظه بدون حماية وجرب مرة ثانية.', true); return; }
     sname = f.name.replace(/\.pdf$/i, ''); N = sdoc.getPageCount(); sel = new Set();
     $('thumbs').innerHTML = Array.from({ length: N }, (_, i) => '<button class="thumb" data-i="' + i + '" aria-label="صفحة ' + (i + 1) + '"><canvas></canvas><span>' + (i + 1).toLocaleString('ar') + '</span></button>').join('');
@@ -117,9 +118,9 @@ $('sallsel').addEventListener('click', () => { sel = sel.size === N ? new Set() 
 $('snew').addEventListener('click', () => { $('sbox').classList.add('hide'); $('sdrop').classList.remove('hide'); $('thumbs').innerHTML = ''; sdoc = null; say(msg, ''); });
 $('sgo').addEventListener('click', async () => {
   const idx = [...sel].sort((a, b) => a - b);
-  const out = await PDFLib.PDFDocument.create();
-  (await out.copyPages(sdoc, idx)).forEach(p => out.addPage(p));
-  download(new Blob([await out.save()], { type: 'application/pdf' }), sname + ' - صفحات مختارة.pdf');
+  let bytes = sraw ? await qpdfPages([{ bytes: sraw, pages: idx.map(i => i + 1).join(',') }]) : null;
+  if (!bytes) { const out = await PDFLib.PDFDocument.create(); (await out.copyPages(sdoc, idx)).forEach(p => out.addPage(p)); bytes = await out.save(); }
+  download(new Blob([bytes], { type: 'application/pdf' }), sname + ' - صفحات مختارة.pdf');
   say(msg, 'تم ✓ ' + idx.length.toLocaleString('ar') + ' صفحة في ملف واحد.');
 });
 $('sall').addEventListener('click', async () => {

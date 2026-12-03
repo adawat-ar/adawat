@@ -51,10 +51,10 @@ function loadQpdf() {
 export const isEncrypted = u => { const n = u.length, part = (a, b) => { let s = ''; for (let i = a; i < b; i++) s += String.fromCharCode(u[i]); return s; };
   // القاموس /Encrypt يكون في ذيل الملف أو في xref stream؛ ندور بآخر 64KB وبأوله لملفات linearized
   return /\/Encrypt\s/.test(part(Math.max(0, n - 65536), n)) || /\/Encrypt\s/.test(part(0, Math.min(n, 65536))); };
-async function qpdfCall(bytes, args) {
+async function qpdfCall(bytes, args, more = []) {
   const create = await loadQpdf(), base = new URL('assets/qpdf/', import.meta.url).href;
   const q = await create({ locateFile: () => base + 'qpdf.wasm', noInitialRun: true, print: () => {}, printErr: () => {} });
-  q.FS.writeFile('/in.pdf', bytes);
+  q.FS.writeFile('/in.pdf', bytes); more.forEach((b, i) => q.FS.writeFile('/f' + i + '.pdf', b));
   let code; try { code = q.callMain(args); } catch (e) { code = e && e.status != null ? e.status : 2; }
   let out = null; try { out = q.FS.readFile('/out.pdf'); } catch (e) {}
   return { code, out };
@@ -70,6 +70,17 @@ export async function protectPdf(u, pw) {
   const r = await qpdfCall(u, ['--encrypt', pw, pw, '256', '--', '/in.pdf', '/out.pdf']);
   if ((r.code === 0 || r.code === 3) && r.out) return r.out;
   throw new Error('protect');
+}
+// دمج أو اختيار صفحات مع الإبقاء على الروابط ونماذج التعبئة والفهرس (pdf-lib يضيعها).
+// parts: [{ bytes, pages: '1-z' أو '3,1,5' }] ، الأول هو الأساس. يرجع null إذا ما نفع وترجع الأداة لـ pdf-lib
+export async function qpdfPages(parts) {
+  try {
+    const args = ['/in.pdf', '--pages', '.', parts[0].pages || '1-z'];
+    parts.slice(1).forEach((p, i) => args.push('/f' + i + '.pdf', p.pages || '1-z'));
+    args.push('--', '/out.pdf');
+    const r = await qpdfCall(parts[0].bytes, args, parts.slice(1).map(p => p.bytes));
+    return (r.code === 0 || r.code === 3) && r.out ? r.out : null;
+  } catch (e) { return null; }
 }
 export async function pdfBytes(file, msgEl) {
   const u = new Uint8Array(await file.arrayBuffer());
