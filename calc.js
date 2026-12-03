@@ -106,7 +106,7 @@ export function vat(amount, mode = 'add', rate = 15) {
 }
 
 // ---------- التواريخ ----------
-import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=61';
+import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=62';
 const DAY = 864e5;
 export const HMIN = HY0, HMAX = HY1;
 const gLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -169,4 +169,86 @@ export function zakat(v) {
   const net = Math.max(total, 0);
   const due = nisab == null ? null : net >= nisab;
   return { total: round2(net), pureGold: round2(pureGold), goldValue: round2(goldValue), silverValue: round2(silverValue), nisab: nisab == null ? null : round2(nisab), basis, due, zakat: due ? round2(net * 0.025) : 0 };
+}
+
+// ===== التأمينات الاجتماعية (GOSI) =====
+// الأجر الخاضع = الأساسي + السكن (حده الأعلى 45,000). النظام الجديد (م/273) لمن سُجل أول مرة بعد 3 يوليو 2024:
+// نسبة المعاشات ترتفع 0.5% كل 1 يوليو لين 11% في 2028. ساند 0.75% على الموظف السعودي، والأخطار المهنية 2% على صاحب العمل.
+export const GOSI_CAP = 45000;
+export function pensionRate(kind, ymd) {
+  if (kind === 'old') return 9;
+  if (kind === 'gov') return 9;
+  if (kind !== 'new') return 0;
+  const steps = [['2025-07-01', 9], ['2026-07-01', 9.5], ['2027-07-01', 10], ['2028-07-01', 10.5]];
+  for (const [d, r] of steps) if (ymd < d) return r;
+  return 11;
+}
+export function gosi({ basic = 0, housing = 0, other = 0, kind = 'old', ymd }) {
+  const subject = Math.min(Math.max(0, basic) + Math.max(0, housing), GOSI_CAP), gross = Math.max(0, basic) + Math.max(0, housing) + Math.max(0, other);
+  const pen = pensionRate(kind, ymd), saned = kind === 'old' || kind === 'new' ? 0.75 : 0;
+  const empRate = pen + saned, erRate = kind === 'non' ? 2 : kind === 'gov' ? pen : pen + saned + 2;
+  const ded = round2(subject * empRate / 100);
+  return { subject, gross, empRate, erRate, ded, net: round2(gross - ded), employer: round2(subject * erRate / 100), capped: basic + housing > GOSI_CAP };
+}
+
+// ===== موعد الراتب =====
+// رواتب الدولة يوم 27 ميلادي؛ الجمعة تتقدم للخميس، والسبت تتأخر للأحد (وزارة المالية). المعاشات يوم 1 بنفس القاعدة.
+export function payDay(y, m, day = 27) {
+  const d = new Date(Date.UTC(y, m - 1, day)), w = d.getUTCDay();
+  if (w === 5) d.setUTCDate(d.getUTCDate() - 1); else if (w === 6) d.setUTCDate(d.getUTCDate() + 1);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
+}
+export function nextPay(todayYmd, day = 27) {
+  let [y, m] = todayYmd.split('-').map(Number);
+  for (let k = 0; k < 3; k++) {
+    const p = payDay(y, m, day), s = p.y + '-' + String(p.m).padStart(2, '0') + '-' + String(p.d).padStart(2, '0');
+    if (s >= todayYmd) return { ...p, ymd: s, days: gDay(s) - gDay(todayYmd) };
+    m++; if (m > 12) { m = 1; y++; }
+  }
+}
+
+// ===== القرض =====
+// flat: نسبة ربح ثابتة سنوية على أصل المبلغ (اللي تعلنها أغلب البنوك للتمويل الشخصي)
+// apr: نسبة متناقصة على الرصيد المتبقي (القسط الثابت المعتاد)
+export function loan(P, ratePct, months, type = 'flat', fee = 0) {
+  if (!(P > 0) || !(months > 0) || !(ratePct >= 0)) return null;
+  let monthly, total;
+  if (type === 'flat') { total = P + P * ratePct / 100 * months / 12; monthly = total / months; }
+  else { const r = ratePct / 100 / 12; monthly = r ? P * r / (1 - Math.pow(1 + r, -months)) : P / months; total = monthly * months; }
+  // النسبة الفعلية السنوية: نلقى r اللي يخلي القيمة الحالية للأقساط = المبلغ ناقص الرسوم
+  const net = P - (fee || 0); let lo = 0, hi = 1;
+  const pv = r => r ? monthly * (1 - Math.pow(1 + r, -months)) / r : monthly * months;
+  if (pv(0) <= net) lo = hi = 0; else for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (pv(mid) > net) lo = mid; else hi = mid; }
+  return { monthly: round2(monthly), total: round2(total), profit: round2(total - P), apr: round2((Math.pow(1 + (lo + hi) / 2, 12) - 1) * 100), aprNominal: round2((lo + hi) / 2 * 1200) };
+}
+
+// ===== الآيبان السعودي =====
+export const BANKS = { '05': 'مصرف الإنماء', '10': 'البنك الأهلي السعودي', '15': 'بنك البلاد', '20': 'بنك الرياض', '30': 'البنك العربي الوطني',
+  '40': 'البنك الأهلي السعودي (حساب سامبا سابقاً)', '45': 'البنك السعودي الأول (ساب)', '50': 'البنك السعودي الأول (حساب الأول سابقاً)', '55': 'البنك السعودي الفرنسي',
+  '60': 'بنك الجزيرة', '65': 'البنك السعودي للاستثمار', '71': 'بنك البحرين الوطني', '75': 'بنك الكويت الوطني', '76': 'بنك مسقط', '80': 'مصرف الراجحي',
+  '81': 'دويتشه بنك', '82': 'البنك الوطني الباكستاني', '84': 'بنك زراعات التركي', '86': 'جي بي مورغان', '90': 'بنك الخليج الدولي', '95': 'بنك الإمارات دبي الوطني' };
+export function iban(s) {
+  const t = String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-_.‎‏‪-‮]/g, '').toUpperCase();
+  if (!t) return { ok: false, why: '' };
+  if (!t.startsWith('SA')) return { ok: false, why: 'الآيبان السعودي يبدأ بـ SA', t };
+  if (!/^SA\d+$/.test(t)) return { ok: false, why: 'بعد SA لازم تكون كلها أرقام', t };
+  if (t.length !== 24) return { ok: false, why: 'الآيبان السعودي 24 خانة، وهذا ' + t.length, t };
+  const r = t.slice(4) + '2810' + t.slice(2, 4); let m = 0; for (const c of r) m = (m * 10 + +c) % 97;
+  const code = t.slice(4, 6), fmt = t.replace(/(.{4})/g, '$1 ').trim();
+  if (m !== 1) return { ok: false, why: 'فيه رقم غلط أو ناقص (رقم التحقق ما يطابق)', t, fmt, code, bank: BANKS[code] };
+  return { ok: true, t, fmt, code, bank: BANKS[code] || null, account: t.slice(6) };
+}
+
+// ===== الحمل =====
+// قاعدة نيجل: الولادة = أول يوم آخر دورة + 280 يوم، وتُعدّل حسب طول الدورة
+export function pregnancy(lmpDay, todayDay, cycle = 28) {
+  const due = lmpDay + 280 + (cycle - 28), ga = todayDay - lmpDay - (cycle - 28);
+  return { due, conceive: lmpDay + 14 + (cycle - 28), weeks: Math.floor(ga / 7), days: ga - Math.floor(ga / 7) * 7, left: due - todayDay, tri: ga < 14 * 7 ? 1 : ga < 28 * 7 ? 2 : 3, ga };
+}
+// ===== كتلة الجسم =====
+export function bmi(kg, cm) {
+  if (!(kg > 0) || !(cm > 0)) return null;
+  const h = cm / 100, v = kg / (h * h);
+  const cat = v < 18.5 ? 'نقص في الوزن' : v < 25 ? 'وزن طبيعي' : v < 30 ? 'زيادة في الوزن' : v < 35 ? 'سمنة درجة أولى' : v < 40 ? 'سمنة درجة ثانية' : 'سمنة مفرطة';
+  return { v: round2(v), cat, lo: round2(18.5 * h * h), hi: round2(24.9 * h * h) };
 }

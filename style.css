@@ -259,7 +259,7 @@ details.prev summary{cursor:pointer;font-weight:500}
 .hmeta span{color:var(--mut);font-size:14px}
 @media(max-width:380px){.fgrid .field{font-size:17px;padding-inline:4px}}
 [hidden]{display:none!important}
-.stats.s3 .stat b{font-size:clamp(17px,5.4vw,28px);overflow-wrap:anywhere}
+.stats.s3 .stat b{font-size:clamp(14px,4.3vw,28px);overflow-wrap:normal;white-space:nowrap}
 /* عن الأداة والأسئلة الشائعة */
 .about{margin-top:40px;padding-top:8px;border-top:1px solid var(--line)}
 .about h2{font-size:20px;margin:22px 0 10px}
@@ -324,3 +324,4 @@ header p{color:#c9d8e8;opacity:1}
 .qtype{display:inline-block;font-size:14px;color:var(--mut);margin-bottom:6px}
 .qval{font-size:18px;font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap;max-height:40vh;overflow:auto}
 .qwifi{display:grid;gap:8px}.qwifi div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px}.qwifi span{overflow-wrap:anywhere;text-align:end}
+.h2s{font-size:19px;margin:28px 0 0}

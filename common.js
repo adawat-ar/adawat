@@ -48,7 +48,7 @@ function loadQpdf() {
     .then(() => window.Module).catch(e => { qpdfP = null; throw e; });
   return qpdfP;
 }
-const isEncrypted = u => { const n = u.length, part = (a, b) => { let s = ''; for (let i = a; i < b; i++) s += String.fromCharCode(u[i]); return s; };
+export const isEncrypted = u => { const n = u.length, part = (a, b) => { let s = ''; for (let i = a; i < b; i++) s += String.fromCharCode(u[i]); return s; };
   // القاموس /Encrypt يكون في ذيل الملف أو في xref stream؛ ندور بآخر 64KB وبأوله لملفات linearized
   return /\/Encrypt\s/.test(part(Math.max(0, n - 65536), n)) || /\/Encrypt\s/.test(part(0, Math.min(n, 65536))); };
 async function qpdfCall(bytes, args) {
@@ -62,6 +62,14 @@ async function qpdfCall(bytes, args) {
 async function qpdfRun(bytes, pw) {
   const r = await qpdfCall(bytes, ['--decrypt', '--password=' + pw, '/in.pdf', '/out.pdf']);
   return (r.code === 0 || r.code === 3) && r.out ? r.out : null;
+}
+// فك الحماية بكلمة مرور معروفة (فاضية = مقفول للتعديل بس). يرجع null إذا كلمة المرور غلط
+export const unlockPdf = (u, pw = '') => qpdfRun(u, pw);
+// حماية بكلمة مرور فتح (AES-256). يرجع الملف الجديد
+export async function protectPdf(u, pw) {
+  const r = await qpdfCall(u, ['--encrypt', pw, pw, '256', '--', '/in.pdf', '/out.pdf']);
+  if ((r.code === 0 || r.code === 3) && r.out) return r.out;
+  throw new Error('protect');
 }
 export async function pdfBytes(file, msgEl) {
   const u = new Uint8Array(await file.arrayBuffer());
