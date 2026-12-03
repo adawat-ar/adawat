@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=61">
+<link rel="stylesheet" href="../style.css?v=63">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="تحويل الأرقام العربية والإنجليزية | أدوات"><meta property="og:description" content="حوّل الأرقام من ١٢٣ إلى 123 أو العكس في أي نص، مع الفواصل العشرية. مجاني وسريع."><meta property="og:url" content="https://adawat-ar.com/arqam/"><meta property="og:image" content="https://adawat-ar.com/og/arqam.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "تحويل الأرقام العربية والإنجليزية", "url": "https://adawat-ar.com/arqam/", "description": "حوّل الأرقام من ١٢٣ إلى 123 أو العكس في أي نص، مع الفواصل العشرية. مجاني وسريع.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "متى أحتاج أحوّل الأرقام؟", "acceptedAnswer": {"@type": "Answer", "text": "لما تعبّي نموذج أو منصة ما تقبل إلا الأرقام الإنجليزية، أو تبي نصك كله بالأرقام العربية."}}, {"@type": "Question", "name": "هل يحوّل الفواصل العشرية؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، يحوّل الفاصلة العشرية العربية ٫ للنقطة، والعكس."}}, {"@type": "Question", "name": "هل يغيّر الكلمات؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يغيّر الأرقام بس."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -38,7 +38,7 @@
 
 <script type="module">
 import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
-import { $, copy, say } from '../common.js?v=61';
+import { $, copy, say } from '../common.js?v=63';
 {
 let mode = 'en';
 const run = () => { const v = $('inp').value; $('out').value = !v ? '' : mode === 'ar' ? AM.toArabicDigits(AM.normalizeDigits(v), { separators: true }) : AM.normalizeDigits(v); };
