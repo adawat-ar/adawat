@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=59">
+<link rel="stylesheet" href="../style.css?v=60">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="إنشاء سيرة ذاتية مجاناً بالعربي والإنجليزي PDF | أدوات"><meta property="og:description" content="اكتب بياناتك واختر القالب، وحمّل سيرتك الذاتية PDF مجاناً بالعربي أو الإنجليزي، بدون تسجيل وبدون علامة مائية."><meta property="og:url" content="https://adawat-ar.com/seera/"><meta property="og:image" content="https://adawat-ar.com/og/seera.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "إنشاء سيرة ذاتية", "url": "https://adawat-ar.com/seera/", "description": "اكتب بياناتك واختر القالب، وحمّل سيرتك الذاتية PDF مجاناً بالعربي أو الإنجليزي، بدون تسجيل وبدون علامة مائية.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل السيرة تقرأها أنظمة فرز السير الذاتية (ATS)؟", "acceptedAnswer": {"@type": "Answer", "text": "الملف نص حقيقي مو صورة، فالأنظمة تقدر تقرأه. وإذا بتقدّم على شركة عالمية، الأفضل ترفع النسخة الإنجليزية."}}, {"@type": "Question", "name": "كيف أحمّلها PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط \"نزّل PDF\" وينزل الملف على جهازك مباشرة."}}, {"@type": "Question", "name": "هل تنحفظ بياناتي لو سكّرت الصفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، تنحفظ في جهازك، ولما ترجع تلقاها. وتقدر تمسحها من \"ابدأ من جديد\"."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -233,7 +233,8 @@ $('pdel').addEventListener('click', () => { S.photo = ''; showPhoto(); render();
 showPhoto();
 
 // ---- رسم السيرة
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// كل نص في عنصر معزول باتجاهه، عشان "Almarai Co." ما تنقلب نقطتها داخل سيرة عربية
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) { if (cls === 'date') e.textContent = text; else { const b = document.createElement('bdi'); b.textContent = String(text); e.append(b); } } return e; };
 const lines = t => str(t).split(/\n+/).map(s => s.replace(/^[\s•\-–*·]+/, '').trim()).filter(Boolean);
 const list = t => str(t).split(/[\n،,]+/).map(s => s.trim()).filter(Boolean);
 const has = o => o && Object.entries(o).some(([k, v]) => k !== 'now' && str(v).trim());
