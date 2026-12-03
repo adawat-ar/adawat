@@ -134,7 +134,7 @@ const RUNS = new RegExp('[' + A + '](?:[\\s' + A + '،؛؟]*[' + A + '])?[،؛؟
 
 export async function makePdf(cv, name) {
   await libs();
-  const { PDFDocument, rgb } = window.PDFLib;
+  const { PDFDocument, rgb, PDFOperator, PDFOperatorNames, PDFNumber } = window.PDFLib; const mx = document.createElement('canvas').getContext('2d');
   // نشتغل على نسخة مخفية بحجم A4 الحقيقي
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;pointer-events:none';
   const clone = cv.cloneNode(true); host.append(clone); document.body.append(host);
@@ -158,18 +158,22 @@ export async function makePdf(cv, name) {
         const f = await getFont(l.family, l.weight);
         // نقسم السطر لمقاطع عربية وغير عربية، والخط نفسه يرتب حروف المقطع العربي من اليمين لليسار
         const runs = (l.text.replace(/[\u200c\u200d\u200e\u200f]/g, '').match(RUNS) || []);
-        let size = l.size * PT; const w0 = runs.reduce((a, r) => a + f.widthOfTextAtSize(r, size), 0), target = (l.x1 - l.x0) * PT;
-        if (w0 > 0 && isFinite(w0) && target > 0) size = Math.max(2, Math.min(size * 1.4, size * target / w0));
-        if (!isFinite(size) || size <= 0) size = (l.size || 14) * PT;
-        const y = (H - (l.y1 - p * H)) * PT + 2; let cur = l.dir === 'rtl' ? l.x1 * PT : l.x0 * PT;
+        // نفس حجم الخط الظاهر، ونمط العرض أفقيًا (Tz) عشان التحديد ينطبق على الكلام بالضبط
+        let size = (l.size || 14) * PT; if (!isFinite(size) || size <= 0) size = 14 * PT;
         const sp = f.widthOfTextAtSize(' ', size) || size * 0.25;
-        for (const r of runs) {
-          const lead = r.length - r.trimStart().length, trail = r.length - r.trimEnd().length, core = r.trim();
-          const w = core ? (f.widthOfTextAtSize(core, size) || 0) : 0, k = l.dir === 'rtl' ? -1 : 1;
-          cur += k * lead * sp;
-          if (core) { if (k < 0) cur -= w; page.drawText(core, { x: cur, y, size, font: f, color: rgb(0, 0, 0), opacity: 0 }); if (k > 0) cur += w; }
-          cur += k * trail * sp;
+        const parts = runs.map(r => { const core = r.trim(); return { core, lead: r.length - r.trimStart().length, trail: r.length - r.trimEnd().length, w: core ? (f.widthOfTextAtSize(core, size) || 0) : 0 }; });
+        const total = parts.reduce((a, q) => a + q.w + (q.lead + q.trail) * sp, 0), target = (l.x1 - l.x0) * PT;
+        let hz = total > 0 && target > 0 ? target / total : 1; if (!isFinite(hz)) hz = 1; hz = Math.max(0.2, Math.min(4, hz));
+        mx.font = l.font; const m = mx.measureText(l.text), asc = m.fontBoundingBoxAscent || l.size * 0.9, desc = m.fontBoundingBoxDescent || l.size * 0.3;
+        const base = l.y0 + ((l.y1 - l.y0) - (asc + desc)) / 2 + asc;
+        const y = (H - (base - p * H)) * PT; let cur = l.dir === 'rtl' ? l.x1 * PT : l.x0 * PT; const k = l.dir === 'rtl' ? -1 : 1;
+        page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(+(hz * 100).toFixed(2))]));
+        for (const q of parts) {
+          cur += k * q.lead * sp * hz;
+          if (q.core) { const w = q.w * hz; if (k < 0) cur -= w; page.drawText(q.core, { x: cur, y, size, font: f, color: rgb(0, 0, 0), opacity: 0 }); if (k > 0) cur += w; }
+          cur += k * q.trail * sp * hz;
         }
+        page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(100)]));
       }
     }
     return new Blob([await doc.save()], { type: 'application/pdf' });
