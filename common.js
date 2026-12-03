@@ -38,6 +38,47 @@ export function loadPdfJs() {
   });
 }
 
+// ملفات PDF المقفولة: كشوف البنوك والملفات الحكومية تنفتح بدون كلمة مرور بس مقفولة للتعديل،
+// وبعضها يحتاج كلمة مرور للفتح. نفكها داخل الجهاز بـ QPDF ونرجع نسخة عادية.
+let qpdfP = null;
+function loadQpdf() {
+  if (qpdfP) return qpdfP;
+  const base = new URL('assets/qpdf/', import.meta.url).href;
+  qpdfP = new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = base + 'qpdf.js'; sc.onload = ok; sc.onerror = bad; document.head.append(sc); })
+    .then(() => window.Module).catch(e => { qpdfP = null; throw e; });
+  return qpdfP;
+}
+const isEncrypted = u => { const n = u.length, part = (a, b) => { let s = ''; for (let i = a; i < b; i++) s += String.fromCharCode(u[i]); return s; };
+  // القاموس /Encrypt يكون في ذيل الملف أو في xref stream؛ ندور بآخر 64KB وبأوله لملفات linearized
+  return /\/Encrypt\s/.test(part(Math.max(0, n - 65536), n)) || /\/Encrypt\s/.test(part(0, Math.min(n, 65536))); };
+async function qpdfCall(bytes, args) {
+  const create = await loadQpdf(), base = new URL('assets/qpdf/', import.meta.url).href;
+  const q = await create({ locateFile: () => base + 'qpdf.wasm', noInitialRun: true, print: () => {}, printErr: () => {} });
+  q.FS.writeFile('/in.pdf', bytes);
+  let code; try { code = q.callMain(args); } catch (e) { code = e && e.status != null ? e.status : 2; }
+  let out = null; try { out = q.FS.readFile('/out.pdf'); } catch (e) {}
+  return { code, out };
+}
+async function qpdfRun(bytes, pw) {
+  const r = await qpdfCall(bytes, ['--decrypt', '--password=' + pw, '/in.pdf', '/out.pdf']);
+  return (r.code === 0 || r.code === 3) && r.out ? r.out : null;
+}
+export async function pdfBytes(file, msgEl) {
+  const u = new Uint8Array(await file.arrayBuffer());
+  if (!isEncrypted(u)) return u;
+  if (msgEl) say(msgEl, 'الملف مقفول للتعديل، جاري فتحه…');
+  // أول محاولة بدون كلمة مرور (أغلب كشوف البنوك كذا)، وإذا ما نفع نطلبها
+  let out = await qpdfRun(u, '');
+  for (let i = 0; !out && i < 3; i++) {
+    const pw = window.prompt(i ? 'كلمة المرور غلط. اكتبها مرة ثانية:' : 'الملف "' + file.name + '" محمي بكلمة مرور. اكتبها عشان نفتحه (ما تطلع من جهازك):');
+    if (pw === null) break;
+    out = await qpdfRun(u, pw);
+  }
+  if (msgEl) say(msgEl, '');
+  if (!out) { const e = new Error('locked'); e.locked = true; throw e; }
+  return out;
+}
+
 // يفتح صورة (مع اتجاه الكاميرا الصحيح) ويرجعها canvas بأقصى مقاس
 export async function readImg(file, max = 2400) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });

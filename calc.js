@@ -4,7 +4,8 @@
 // يقرأ رقم مكتوب بالعربي أو الإنجليزي: ١٢٬٥٠٠٫٥ أو 12,500.5
 export function num(s) {
   if (typeof s === 'number') return s;
-  let t = String(s ?? '').trim()
+  // الناس تلصق المبلغ مع العملة: 1150 ريال، SAR 1150، 1150 ر.س
+  let t = String(s ?? '').replace(/ر\.?\s?س\.?|ريال(?:ات)?|﷼|\bSAR\b|\bSR\b|\bRS\b|\$/gi, '').trim()
     .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
     .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
     .replace(/[٫]/g, '.').replace(/[٬،,\s]/g, '').replace(/[%٪]/g, '');
@@ -70,6 +71,12 @@ export function between(a, b) {
   if (s == null || e == null || e < s) return null;
   return ymdDays(s, e, fromGDay, gLen, (y, m, d) => toGDay(y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')));
 }
+// المدة شاملة آخر يوم (من 1 يناير إلى 31 ديسمبر = سنة كاملة)، مثل حساب نهاية الخدمة
+export function betweenIncl(a, b) {
+  const s = toGDay(a), e = toGDay(b);
+  if (s == null || e == null || e < s) return null;
+  return ymdDays(s, e + 1, fromGDay, gLen, (y, m, d) => toGDay(y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')));
+}
 export const years = p => p.y + p.m / 12 + p.d / 365;
 
 // مكافأة نهاية الخدمة حسب المادة 84 و 85 من نظام العمل السعودي
@@ -99,7 +106,7 @@ export function vat(amount, mode = 'add', rate = 15) {
 }
 
 // ---------- التواريخ ----------
-import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=59';
+import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=61';
 const DAY = 864e5;
 export const HMIN = HY0, HMAX = HY1;
 const gLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
