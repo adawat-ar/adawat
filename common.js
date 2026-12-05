@@ -25,6 +25,14 @@ export const kb = n => (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)).toLo
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('sw.js', import.meta.url)).catch(() => {});
 
+// الحروف المركبة في الخط العربي (مثل "ين" و"بي" و"لا" في ملفات LibreOffice وغيرها) ينكتب كل واحد منها
+// كحرف واحد بأكثر من حرف. pdf.js يقلب الكلام العربي لأنه مرسوم من اليسار، فتنقلب حروف المركب معه
+// ("بين" تطلع "بني"). نقلب حروف المركب العربي مقدماً، فترجع صح بعد القلب.
+export function fixLigatures(w) {
+  return w.replace('const d=s.unicode;saveLastChar(d)&&u.str.push(" ");u.str.push(d);',
+    'const d=s.unicode;saveLastChar(d)&&u.str.push(" ");u.str.push(d.length>1&&/^[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+$/.test(d)?[...d].reverse().join(""):d);');
+}
+
 // pdf.js لعرض صفحات PDF وقراءة نصها (يتحمل وقت الحاجة بس)
 export function loadPdfJs() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
@@ -32,7 +40,7 @@ export function loadPdfJs() {
   return new Promise((ok, bad) => {
     const sc = document.createElement('script'); sc.src = base + 'pdf.min.js'; sc.onload = ok; sc.onerror = bad; document.head.append(sc);
   }).then(async () => {
-    const w = await (await fetch(base + 'pdf.worker.min.js')).text();
+    const w = fixLigatures(await (await fetch(base + 'pdf.worker.min.js')).text());
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([w], { type: 'text/javascript' }));
     return window.pdfjsLib;
   });
