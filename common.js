@@ -39,9 +39,12 @@ export function fixLigatures(w) {
 // ترتيب نص صفحة PDF حسب مكان كل قطعة: الأسطر من فوق لتحت، والسطر العربي من اليمين لليسار
 // (ملفات كروم تكتب كل حرف لحاله، و LibreOffice يكتب الفواصل والنقاط قطع منفصلة فوق السطر)
 const RTL_ = /[֐-ࣿיִ-﷿ﹰ-﻿]/, LTR_ = /[A-Za-z0-9]/;
-export function pdfLayout(items) {
+export function pdfLayout(items) { return pdfLines(items).map(l => l.text).join('\n'); }
+
+// نفس الترتيب، بس كل سطر مع مكانه وحجم خطه (لتحويل PDF إلى Word)
+export function pdfLines(items) {
   const its = items.filter(i => i.str)
-    .map(i => ({ s: i.str.replace(/[\u0000-\u0008\u000B-\u001F]/g, ''), x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || Math.abs(i.height) || 10 }))
+    .map(i => ({ s: i.str.replace(/[\u0000-\u0008\u000B-\u001F]/g, ''), x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || Math.abs(i.height) || 10, f: i.fontName }))
     // نشيل الرموز الفاضية، والمسافات اللي ما لها عرض (بقايا من بعض البرامج تخربط الترتيب)
     .filter(i => i.s !== '' && !(/^\s+$/.test(i.s) && i.w < i.h * 0.1));
   its.sort((a, b) => b.y - a.y);
@@ -50,6 +53,8 @@ export function pdfLayout(items) {
   lines.sort((a, b) => b.y - a.y);
   let prevRtl = false;
   return lines.map(l => {
+    const info = t => { const vis = l.items.filter(i => /\S/.test(i.s)), fc = {}; for (const i of vis) fc[i.f] = (fc[i.f] || 0) + i.s.length;
+      return { text: t, y: l.y, size: Math.max(...vis.map(i => i.h), 1), x0: Math.min(...vis.map(i => i.x)), x1: Math.max(...vis.map(i => i.x + i.w)), rtl, font: Object.keys(fc).sort((a, b) => fc[b] - fc[a])[0] }; };
     const txt = l.items.map(i => i.s).join(''), rtl = (txt.match(new RegExp(RTL_, 'g')) || []).length >= (txt.match(/[A-Za-z]/g) || []).length;
     let list = l.items;
     if (rtl) {
@@ -83,7 +88,7 @@ export function pdfLayout(items) {
     }
     // نقطة آخر الجملة العربية اللي تنتهي بإنجليزي تنرسم يسار الإنجليزي (".Microsoft Word")، نرجعها لآخره
     const endDot = t => t.replace(/(^|\s)([.,،:;!?؟]+)([A-Za-z0-9][^\u0600-\u06FF\n]*?)\s*$/, '$1$3$2');
-    if (!rtl) { const t = parts.map(p => p.s).join(''), was = prevRtl; prevRtl = false; return was ? endDot(t) : t; }
+    if (!rtl) { const t = parts.map(p => p.s).join(''), was = prevRtl; prevRtl = false; return info(was ? endDot(t) : t); }
     prevRtl = true;
     // في السطر العربي: كل مجموعة إنجليزي/أرقام متتالية ترجع لترتيبها من اليسار لليمين
     const out = []; let run = [];
@@ -95,8 +100,8 @@ export function pdfLayout(items) {
     }
     flush();
     // ما فيه مسافة قبل النقطة والفاصلة في آخر الكلمة
-    return endDot(out.map(p => p.s).join('').replace(/\s+([.,،:;!?؟]+)(?=\s|$)/g, '$1'));
-  }).join('\n');
+    return info(endDot(out.map(p => p.s).join('').replace(/\s+([.,،:;!?؟]+)(?=\s|$)/g, '$1')));
+  });
 }
 
 // pdf.js لعرض صفحات PDF وقراءة نصها (يتحمل وقت الحاجة بس)
