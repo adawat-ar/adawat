@@ -102,7 +102,7 @@ const SCW = {};
   .forEach(([v, one, few, two]) => { SCW[one] = SCW[few] = { v }; two.forEach(t => SCW[t] = { v, two: true }); });
 const known = w => w in UNITS || w in TENW || w in HUNW || w in SCW || w === 'عشر' || w === 'عشره' || w === 'فاصله';
 
-export function toNumber(text) {
+function plainNumber(text) {
   const toks = nz(String(text)).replace(/[،,.\-]/g, ' ').split(/\s+/).filter(Boolean)
     .map(t => known(t) ? t : (t.startsWith('و') && known(t.slice(1)) ? t.slice(1) : t));
   let total = 0, cur = 0, unit = false, any = false, frac = null;
@@ -118,6 +118,31 @@ export function toNumber(text) {
   }
   if (!any) return null;
   let out = String(total + cur);
-  if (frac && frac.length) { const f = toNumber(frac.join(' ')); if (f !== null) out += '.' + f; }
+  if (frac && frac.length) { const f = plainNumber(frac.join(' ')); if (f !== null) out += '.' + f; }
   return out;
+}
+
+// نص الشيك فيه ريالات وهللات ("ألف ريال وخمسون هللة") — الهللات تصير بعد الفاصلة، مو تنجمع مع الريالات
+const isRiyal = t => ['ريال', 'ريالا', 'ريالات', 'ريالان'].includes(t);
+const isHal = t => ['هلله', 'هللات', 'هللتان'].includes(t);
+const numTok = t => t !== 'فاصله' && (known(t) || (t.startsWith('و') && known(t.slice(1))));
+export function toNumber(text) {
+  const raw = nz(String(text)).replace(/[،,.\-]/g, ' ').split(/\s+/).filter(Boolean)
+    .map(t => t.startsWith('و') && (isRiyal(t.slice(1)) || isHal(t.slice(1))) ? t.slice(1) : t);
+  const h = raw.findIndex(isHal);
+  if (h < 0) return plainNumber(raw.join(' ')) ?? (raw.includes('ريالان') ? '2' : null);
+  let lastR = -1; for (let k = 0; k < h; k++) if (isRiyal(raw[k])) lastR = k;
+  // "ريال واحد": الواحد (مذكر) للريال، والهللة تجي بعده
+  if (lastR >= 0 && lastR + 1 < h && raw[lastR + 1] === 'واحد') lastR++;
+  let j = h; while (j - 1 > lastR && numTok(raw[j - 1])) j--;
+  const used = new Set(); for (let k = j; k <= h; k++) used.add(k);
+  let hal;
+  if (j === h) {
+    if (h + 1 < raw.length && (raw[h + 1] === 'واحده' || raw[h + 1] === 'واحد')) used.add(h + 1);
+    hal = raw[h] === 'هللتان' ? 2 : 1;
+  } else { const p = plainNumber(raw.slice(j, h).join(' ')); hal = p === null ? null : parseInt(p, 10); }
+  const rest = raw.filter((_, k) => !used.has(k));
+  const riyal = plainNumber(rest.join(' ')) ?? (rest.includes('ريالان') ? '2' : rest.some(isRiyal) ? '1' : '0');
+  if (hal === null || !(hal > 0) || hal >= 100) return riyal;
+  return riyal + '.' + String(hal).padStart(2, '0');
 }
