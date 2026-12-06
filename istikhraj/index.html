@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=64">
+<link rel="stylesheet" href="../style.css?v=65">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="استخراج النص من الصورة أو PDF (عربي وإنجليزي) | أدوات"><meta property="og:description" content="صوّر ورقة أو ارفع صورة أو ملف PDF، ويطلع لك النص العربي جاهز للنسخ. يقرأ العربي والإنجليزي والأرقام، ومجاني."><meta property="og:url" content="https://adawat-ar.com/istikhraj/"><meta property="og:image" content="https://adawat-ar.com/og/istikhraj.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "استخراج النص من الصورة", "url": "https://adawat-ar.com/istikhraj/", "description": "صوّر ورقة أو ارفع صورة أو ملف PDF، ويطلع لك النص العربي جاهز للنسخ. يقرأ العربي والإنجليزي والأرقام، ومجاني.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تقرأ الخط العربي؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، تقرأ العربي والإنجليزي والأرقام، والأفضل تكون الصورة واضحة والخط مطبوع."}}, {"@type": "Question", "name": "هل تقرأ ملفات PDF الممسوحة؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، ارفع ملف PDF وتقرأ صفحاته وحدة وحدة، سواء كان فيه نص أو صور ممسوحة."}}, {"@type": "Question", "name": "كيف أحصل على أفضل نتيجة؟", "acceptedAnswer": {"@type": "Answer", "text": "صوّر الورقة مستقيمة وفي إضاءة زينة، وخلها تعبّي الصورة."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -35,8 +35,8 @@
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script type="module">
-import { $, say, readImg, loadPdfJs, copy } from '../common.js?v=64';
-import { fix } from '../naskh/fix.js?v=64';
+import { $, say, readImg, loadPdfJs, copy, pdfLayout } from '../common.js?v=65';
+import { fix } from '../naskh/fix.js?v=65';
 {
 let busy = false;
 function prog(p, t, s = '') { if (t) $('busyT').textContent = t; $('pbarI').style.width = Math.max(0, Math.min(100, p)) + '%'; $('busyS').textContent = s; }
@@ -306,35 +306,6 @@ function sharpen(c) {
   ox.putImageData(id, 0, 0); return o;
 }
 // نرتب نص الملف حسب مكانه في الصفحة: سطر سطر، والعربي من اليمين، والإنجليزي والأرقام بترتيبها
-const RTL = /[֐-ࣿיִ-﷿ﹰ-﻿]/, LTR = /[A-Za-z0-9]/;
-function layout(items) {
-  const its = items.filter(i => i.str !== undefined && i.str !== '').map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || Math.abs(i.height) || 10 }));
-  its.sort((a, b) => b.y - a.y);
-  const lines = [];
-  for (const it of its) { const L = lines.find(l => Math.abs(l.y - it.y) < Math.min(l.h, it.h) * 0.5); if (L) L.items.push(it); else lines.push({ y: it.y, h: it.h, items: [it] }); }
-  lines.sort((a, b) => b.y - a.y);
-  return lines.map(l => {
-    const txt = l.items.map(i => i.s).join(''), rtl = (txt.match(new RegExp(RTL, 'g')) || []).length >= (txt.match(/[A-Za-z]/g) || []).length;
-    const its2 = l.items.slice().sort((a, b) => rtl ? (b.x + b.w) - (a.x + a.w) : a.x - b.x);
-    // نضيف مسافة إذا فيه فراغ واضح بين قطعتين
-    const parts = []; let prev = null;
-    for (const it of its2) {
-      if (prev) { const gap = rtl ? prev.x - (it.x + it.w) : it.x - (prev.x + prev.w); if (gap > it.h * 0.2 && !/\s$/.test(prev.s) && !/^\s/.test(it.s)) parts.push({ s: ' ', sp: 1 }); }
-      parts.push(it); prev = it;
-    }
-    if (!rtl) return parts.map(p => p.s).join('');
-    // في السطر العربي: كل مجموعة إنجليزي/أرقام متتالية ترجع لترتيبها من اليسار لليمين
-    const out = []; let run = [];
-    const flush = () => { while (run.length && run[run.length - 1].sp) run.pop(); if (run.length) out.push(...run.reverse()); run = []; };
-    for (const p of parts) {
-      if (LTR.test(p.s) && !RTL.test(p.s)) run.push(p);
-      else if (p.sp && run.length) run.push(p);
-      else { const tail = []; while (run.length && run[run.length - 1].sp) tail.push(run.pop()); flush(); out.push(...tail, p); }
-    }
-    flush();
-    return out.map(p => p.s).join('');
-  }).join('\n');
-}
 async function fromPdf(file) {
   prog(3, 'جاري فتح الملف…');
   const pdfjs = await loadPdfJs(), doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise, n = doc.numPages;
@@ -342,7 +313,7 @@ async function fromPdf(file) {
   const pages = [];
   for (let i = 1; i <= n; i++) {
     const tc = await (await doc.getPage(i)).getTextContent();
-    pages.push(layout(tc.items));
+    pages.push(pdfLayout(tc.items));
     prog(3 + 17 * i / n, 'جاري قراءة الملف…', 'صفحة ' + ar(i) + ' من ' + ar(n));
   }
   const raw = pages.join('\n\n'), letters = (raw.match(/[\u0600-\u06FF\uFB50-\uFEFFA-Za-z0-9]/g) || []).length;

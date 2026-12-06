@@ -106,7 +106,7 @@ export function vat(amount, mode = 'add', rate = 15) {
 }
 
 // ---------- التواريخ ----------
-import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=64';
+import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=65';
 const DAY = 864e5;
 export const HMIN = HY0, HMAX = HY1;
 const gLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
