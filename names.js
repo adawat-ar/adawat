@@ -1,5 +1,5 @@
 // مطابقة أسماء الأشخاص (نفس منطق أداة تنظيف الأسماء)
-import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
+import * as AM from './assets/lib/arabic-match.js';
 
 const isLat = t => /^[a-z0-9']+$/.test(t);
 const CLS = { 'ظ': 'ض', 'ذ': 'د', 'ز': 'د', 'ث': 'س', 'ت': 'س', 'ص': 'س', 'ط': 'س', 'غ': 'ق', 'ه': 'ح' };

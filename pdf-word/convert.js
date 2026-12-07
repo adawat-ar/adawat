@@ -1,7 +1,7 @@
 // تحويل PDF إلى Word (docx) داخل الجهاز:
 // النص ينقرأ من الملف ويترتب حسب مكانه في الصفحة، ويتجمع في فقرات بنفس الحجم والسماكة والمحاذاة.
 // الصفحة اللي هي صورة (سكان) تنقرأ بالذكاء الاصطناعي، وإذا ما انقرأت تنحط كصورة عشان ما يضيع منها شي.
-import { pdfLines } from '../common.js?v=69';
+import { pdfLines } from '../common.js?v=70';
 
 const AR = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
@@ -93,7 +93,7 @@ function image(rid, idx, wPt, hPt) {
 
 // lib: pdf.js ، JSZip: مكتبة الضغط ، readImage(canvas) → نص أو null (القراءة بالذكاء الاصطناعي)
 export async function pdfToDocx(lib, JSZip, data, { onProgress = () => {}, readImage = null } = {}) {
-  const doc = await lib.getDocument({ data }).promise, n = doc.numPages;
+  const doc = await lib.getDocument({ isEvalSupported: false, data }).promise, n = doc.numPages;
   const blocks = [], media = [];
   let page0 = null, mins = { l: 1e9, r: 1e9, t: 1e9, b: 1e9 }, scanned = 0, imaged = 0;
   for (let i = 1; i <= n; i++) {
