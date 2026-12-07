@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=68">
+<link rel="stylesheet" href="../style.css?v=69">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="التوقيع على ملف PDF | أدوات"><meta property="og:description" content="ارسم توقيعك بإصبعك وحطه على ملف PDF في أي مكان، ونزّل الملف موقّع. مجاني، والملف ما يطلع من جهازك."><meta property="og:url" content="https://adawat-ar.com/tawqee/"><meta property="og:image" content="https://adawat-ar.com/og/tawqee.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "توقيع PDF", "url": "https://adawat-ar.com/tawqee/", "description": "ارسم توقيعك بإصبعك وحطه على ملف PDF في أي مكان، ونزّل الملف موقّع. مجاني، والملف ما يطلع من جهازك.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل أقدر أوقع أكثر من مرة؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، تقدر تحط أكثر من توقيع في نفس الصفحة أو في صفحات مختلفة."}}, {"@type": "Question", "name": "هل أقدر أكبّر التوقيع وأدوّره؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، من المربع اللي حول التوقيع: تكبير وتدوير وحذف."}}, {"@type": "Question", "name": "هل أقدر أرفع صورة توقيعي؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، ارفع صورة التوقيع من جهازك."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -30,18 +30,21 @@
 <canvas id="pad" class="pad"></canvas>
 <div class="row"><label class="btn" for="sigf">ارفع صورة التوقيع</label><input type="file" id="sigf" accept="image/*" hidden><button id="clr">امسح التوقيع</button></div>
 </section>
+<section class="panel" style="margin-top:14px"><div class="shead"><b>تعبئة نص أو تاريخ (اختياري)</b></div>
+<div class="row"><input id="tx" class="field" style="flex:1 1 200px" placeholder="مثال: اسمك، رقم الهوية، العنوان" autocomplete="off"><button id="txAdd">أضف النص</button><button id="dtAdd">تاريخ اليوم</button></div>
+<p class="hint">النص ينحط في الصفحة اللي قدامك، واسحبه لمكانه وكبّره مثل التوقيع.</p></section>
 <div class="shead" style="margin-top:18px"><b>٢. اضغط مكان التوقيع في الصفحة</b><span id="hint">ارسم توقيعك أول</span></div>
 <div id="pages" class="pages"></div>
 <div class="sigbar" id="sigbar"><div class="sigbtns"><button id="add">+ توقيع ثاني</button><button id="all" class="hide">كل الصفحات</button></div></div>
 <div class="row stick"><button class="pri" id="dl" disabled>٣. نزّل الملف الموقّع</button></div>
 </div>
 <div class="msg" id="msg"></div>
-<!--seo--><section class="about"><h2>عن الأداة</h2><p>ارسم توقيعك بإصبعك أو ارفع صورة توقيعك، وحطه على ملف PDF في أي مكان وأي صفحة، ونزّل الملف موقّع.</p><h2>أسئلة شائعة</h2><div class="faq"><details><summary>هل أقدر أوقع أكثر من مرة؟</summary><p>إيه، تقدر تحط أكثر من توقيع في نفس الصفحة أو في صفحات مختلفة.</p></details><details><summary>هل أقدر أكبّر التوقيع وأدوّره؟</summary><p>إيه، من المربع اللي حول التوقيع: تكبير وتدوير وحذف.</p></details><details><summary>هل أقدر أرفع صورة توقيعي؟</summary><p>إيه، ارفع صورة التوقيع من جهازك.</p></details></div><h2>أدوات قريبة</h2><div class="grid rel"><a class="tile" href="../maseh/"><b>ماسح المستندات</b></a><a class="tile" href="../sowar/"><b>ضغط الصور</b></a><a class="tile" href="../qass/"><b>قص الصور</b></a></div></section><!--/seo-->
+<!--seo--><section class="about"><h2>عن الأداة</h2><p>ارسم توقيعك بإصبعك أو ارفع صورة توقيعك، وحطه على ملف PDF في أي مكان وأي صفحة، ونزّل الملف موقّع. وتقدر تعبي نص أو تاريخ في النموذج.</p><h2>أسئلة شائعة</h2><div class="faq"><details><summary>هل أقدر أوقع أكثر من مرة؟</summary><p>إيه، تقدر تحط أكثر من توقيع في نفس الصفحة أو في صفحات مختلفة.</p></details><details><summary>هل أقدر أكبّر التوقيع وأدوّره؟</summary><p>إيه، من المربع اللي حول التوقيع: تكبير وتدوير وحذف.</p></details><details><summary>هل أقدر أرفع صورة توقيعي؟</summary><p>إيه، ارفع صورة التوقيع من جهازك.</p></details></div><h2>أدوات قريبة</h2><div class="grid rel"><a class="tile" href="../maseh/"><b>ماسح المستندات</b></a><a class="tile" href="../sowar/"><b>ضغط الصور</b></a><a class="tile" href="../qass/"><b>قص الصور</b></a></div></section><!--/seo-->
 </main>
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script type="module">
-import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs, pdfBytes } from '../common.js?v=68';
+import { $, say, download, kb, readImg, toBlob, esc, loadPdfJs, pdfBytes } from '../common.js?v=69';
 {
 let bytes = null, name = 'ملف', marks = [], cur = null, sig = null, inked = false;
 const pad = $('pad'), px = pad.getContext('2d');
@@ -66,7 +69,7 @@ function makeSig() {
   const c = document.createElement('canvas'); c.width = x1 - x0 + 8; c.height = y1 - y0 + 8;
   c.getContext('2d').drawImage(pad, x0 - 4, y0 - 4, c.width, c.height, 0, 0, c.width, c.height);
   sig = { url: c.toDataURL('image/png'), ratio: c.height / c.width };
-  marks.forEach(m => { m.url = sig.url; m.ratio = sig.ratio; place(m); });
+  marks.forEach(m => { if (m.txt) return; m.url = sig.url; m.ratio = sig.ratio; place(m); });
   $('hint').textContent = marks.length ? 'اسحب التوقيع عشان تحركه' : 'اضغط على الصفحة تحت';
 }
 // صورة توقيع جاهزة: نشيل الورقة البيضاء ونخلي الحبر بس
@@ -93,7 +96,7 @@ $('sigf').addEventListener('change', async e => {
   px.clearRect(0, 0, pad.width, pad.height); px.drawImage(o, (pw - o.width * k) / 2, (ph - o.height * k) / 2, o.width * k, o.height * k);
   inked = true; say($('msg'), '');
   sig = { url: o.toDataURL('image/png'), ratio: o.height / o.width };
-  marks.forEach(m => { m.url = sig.url; m.ratio = sig.ratio; place(m); });
+  marks.forEach(m => { if (m.txt) return; m.url = sig.url; m.ratio = sig.ratio; place(m); });
   $('hint').textContent = marks.length ? 'اسحب التوقيع عشان تحركه، ومن الزوايا تكبّره وتدوّره' : 'اضغط على الصفحة تحت';
 });
 $('clr').addEventListener('click', () => { px.clearRect(0, 0, pad.width, pad.height); inked = false; sig = null; $('hint').textContent = 'ارسم توقيعك أول'; });
@@ -110,15 +113,17 @@ function place(m) {
 function select(m) {
   cur = m; marks.forEach(k => k.el.classList.toggle('sel', k === m));
   $('sigbar').classList.toggle('on', !!m); $('dl').disabled = !marks.length;
+  if (m) $('add').textContent = m.txt ? '+ نسخة ثانية' : '+ توقيع ثاني';
   $('all').classList.toggle('hide', document.querySelectorAll('.pg').length < 2 || !m);
 }
 let drag = null, moved = false;
-function addMark(p, x, y, w, a) {
+// src: صورة خاصة للعلامة (نص أو تاريخ)، وإلا التوقيع
+function addMark(p, x, y, w, a, src) {
   const el = document.createElement('div'), img = document.createElement('img');
   el.className = 'mk'; img.alt = 'التوقيع'; img.draggable = false;
   el.innerHTML = '<span class="h hr" aria-label="تدوير"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></span><span class="h hz" aria-label="تكبير وتصغير"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M20 4l-7 7"/><path d="M4 20l7-7"/></svg></span><button class="h hd" aria-label="احذف التوقيع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button>';
   el.prepend(img);
-  const m = { p, w, a, x, y, url: sig.url, ratio: sig.ratio, el, img };
+  const m = src ? { p, w, a, x, y, url: src.url, ratio: src.ratio, txt: true, el, img } : { p, w, a, x, y, url: sig.url, ratio: sig.ratio, el, img };
   const center = () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   // سحب التوقيع نفسه: تحريك
   el.addEventListener('pointerdown', e => {
@@ -188,21 +193,37 @@ $('pages').addEventListener('click', e => { if (Date.now() - tapDone < 800) retu
 function placeAt(e) {
   if (e.target.closest('.mk') || moved) return;
   const pg = e.target.closest('.pg'); if (!pg) return;
-  if (!sig) { say($('msg'), 'ارسم توقيعك فوق أول.', true); $('pad').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (!sig && !(cur && cur.txt)) { say($('msg'), 'ارسم توقيعك فوق أول، أو أضف نص.', true); $('pad').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   say($('msg'), '');
   const p = +pg.dataset.i, r = pg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
   let m = cur && cur.p === p ? cur : null;
   if (m) { m.x = fx - m.w / 2; m.y = fy - m.h / 2; place(m); }
-  else { const w = cur ? cur.w : 0.25, h = w * sig.ratio * r.width / r.height; m = addMark(p, fx - w / 2, fy - h / 2, w, cur ? cur.a : 0); }
+  else if (!sig) return;
+  else { const w = cur && !cur.txt ? cur.w : 0.25, h = w * sig.ratio * r.width / r.height; m = addMark(p, fx - w / 2, fy - h / 2, w, cur && !cur.txt ? cur.a : 0); }
   select(m); $('hint').textContent = 'اسحب التوقيع عشان تحركه، ومن الزوايا تكبّره وتدوّره';
 }
+// نص أو تاريخ ← صورة PNG شفافة، وتنحط في أول صفحة ظاهرة قدامك
+async function addText(t) {
+  t = t.trim(); if (!t) { say($('msg'), 'اكتب النص أول', true); $('tx').focus(); return; }
+  await document.fonts.load('500 96px "Thmanyah Sans"').catch(() => {});
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = '500 96px "Thmanyah Sans", system-ui, sans-serif';
+  x.font = font; const w = Math.ceil(x.measureText(t).width + 24); c.width = w; c.height = 140;
+  x.font = font; x.fillStyle = '#0b2a6f'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.textAlign = 'center'; x.fillText(t, w / 2, 70);
+  const src = { url: c.toDataURL('image/png'), ratio: c.height / c.width };
+  const pgs = [...document.querySelectorAll('.pg')], vis = pgs.find(pg => { const r = pg.getBoundingClientRect(); return r.bottom > 80 && r.top < innerHeight - 80; }) || pgs[0];
+  const mw = Math.max(0.12, Math.min(0.6, t.length * 0.035)), m = addMark(+vis.dataset.i, (1 - mw) / 2, 0.45, mw, 0, src);
+  select(m); say($('msg'), ''); $('hint').textContent = 'اسحب النص لمكانه، ومن الزوايا تكبّره';
+}
+$('txAdd').addEventListener('click', () => { addText($('tx').value); $('tx').value = ''; });
+$('tx').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('txAdd').click(); } });
+$('dtAdd').addEventListener('click', () => { const d = new Date(); addText(String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear()); });
 $('add').addEventListener('click', () => {
   const c = cur; if (!c) return;
-  const m = addMark(c.p, c.x + 0.05, c.y + c.h + 0.03 > 1 - c.h ? c.y - c.h - 0.03 : c.y + c.h + 0.03, c.w, c.a); select(m);
+  const m = addMark(c.p, c.x + 0.05, c.y + c.h + 0.03 > 1 - c.h ? c.y - c.h - 0.03 : c.y + c.h + 0.03, c.w, c.a, c.txt ? c : null); select(m);
 });
 $('all').addEventListener('click', () => {
   const c = cur; if (!c) return;
-  document.querySelectorAll('.pg').forEach(pg => { const p = +pg.dataset.i; if (!marks.some(k => k.p === p)) addMark(p, c.x, c.y, c.w, c.a); });
+  document.querySelectorAll('.pg').forEach(pg => { const p = +pg.dataset.i; if (!marks.some(k => k.p === p && k.url === c.url)) addMark(p, c.x, c.y, c.w, c.a, c.txt ? c : null); });
   select(c); say($('msg'), 'تم ✓ حطيته في كل الصفحات، وكل واحد تقدر تعدله لحاله');
 });
 $('dl').addEventListener('click', async () => {

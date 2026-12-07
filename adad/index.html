@@ -11,7 +11,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=68">
+<link rel="stylesheet" href="../style.css?v=69">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="عداد الكلمات والحروف العربي | أدوات"><meta property="og:description" content="احسب عدد الكلمات والحروف والجمل في نصك العربي بدقة، مع وقت القراءة. مناسب للطلاب والكتّاب."><meta property="og:url" content="https://adawat-ar.com/adad/"><meta property="og:image" content="https://adawat-ar.com/og/adad.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "عداد الكلمات", "url": "https://adawat-ar.com/adad/", "description": "احسب عدد الكلمات والحروف والجمل في نصك العربي بدقة، مع وقت القراءة. مناسب للطلاب والكتّاب.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يحسب الحروف مع المسافات؟", "acceptedAnswer": {"@type": "Answer", "text": "يعطيك عدد الحروف بالمسافات وبدونها."}}, {"@type": "Question", "name": "كيف يحسب وقت القراءة؟", "acceptedAnswer": {"@type": "Answer", "text": "يحسبه على متوسط سرعة القراءة بالعربي، وهو تقريبي."}}, {"@type": "Question", "name": "هل يحسب الكلمات المشكّلة صح؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، التشكيل ما يأثر على عدد الكلمات."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -28,15 +28,20 @@
 <textarea id="inp" placeholder="الصق نصك هنا…" style="min-height:260px"></textarea>
 <div class="row"><button id="clear">امسح</button></div>
 </div>
-<!--seo--><section class="about"><h2>عن الأداة</h2><p>الصق نصك وتعرف عدد الكلمات والحروف والجمل والفقرات، ووقت القراءة التقريبي. مناسب للطلاب والكتّاب.</p><h2>أسئلة شائعة</h2><div class="faq"><details><summary>هل يحسب الحروف مع المسافات؟</summary><p>يعطيك عدد الحروف بالمسافات وبدونها.</p></details><details><summary>كيف يحسب وقت القراءة؟</summary><p>يحسبه على متوسط سرعة القراءة بالعربي، وهو تقريبي.</p></details><details><summary>هل يحسب الكلمات المشكّلة صح؟</summary><p>إيه، التشكيل ما يأثر على عدد الكلمات.</p></details></div><h2>أدوات قريبة</h2><div class="grid rel"><a class="tile" href="../tafqeet/"><b>تحويل الرقم إلى نص</b></a><a class="tile" href="../khutoot/"><b>الخطوط العربية</b></a><a class="tile" href="../tahmeel-khutoot/"><b>تحميل الخطوط العربية</b></a></div></section><!--/seo-->
+<style>#topL{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:6px 12px;border-radius:20px;background:light-dark(#eef2f7,#1b2741);font-size:15px}</style>
+<div id="top" hidden style="margin-top:16px"><b>الكلمات الأكثر تكرار</b><div id="topL" style="margin-top:8px"></div><p class="hint">تساعدك تعرف الكلمات اللي تكررت كثير وتغيّرها. حروف الجر والضمائر ما تنحسب.</p></div>
+<!--seo--><section class="about"><h2>عن الأداة</h2><p>الصق نصك وتعرف عدد الكلمات والحروف والجمل والفقرات، ووقت القراءة والإلقاء، والكلمات الأكثر تكرار، وطول التغريدة ورسائل SMS. مناسب للطلاب والكتّاب.</p><h2>أسئلة شائعة</h2><div class="faq"><details><summary>هل يحسب الحروف مع المسافات؟</summary><p>يعطيك عدد الحروف بالمسافات وبدونها.</p></details><details><summary>كيف يحسب وقت القراءة؟</summary><p>يحسبه على متوسط سرعة القراءة بالعربي، وهو تقريبي.</p></details><details><summary>هل يحسب الكلمات المشكّلة صح؟</summary><p>إيه، التشكيل ما يأثر على عدد الكلمات.</p></details></div><h2>أدوات قريبة</h2><div class="grid rel"><a class="tile" href="../tafqeet/"><b>تحويل الرقم إلى نص</b></a><a class="tile" href="../khutoot/"><b>الخطوط العربية</b></a><a class="tile" href="../tahmeel-khutoot/"><b>تحميل الخطوط العربية</b></a></div></section><!--/seo-->
 </main>
 <footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
 
 <script type="module">
 import * as AM from 'https://cdn.jsdelivr.net/npm/arabic-match@0.6.0/src/index.js';
-import { $, copy, say } from '../common.js?v=68';
+import { $, copy, say } from '../common.js?v=69';
 {
 const st = $('stats');
+// كم رسالة SMS: العربي 70 حرف للرسالة الوحدة و67 لكل جزء إذا أطول، والإنجليزي 160 و153
+const sms = v => { const n = [...v].length; if (!n) return 0; const u = /[^\x00-\x7f]/.test(v), one = u ? 70 : 160, part = u ? 67 : 153; return n <= one ? 1 : Math.ceil(n / part); };
+const STOP = new Set(['في','من','على','إلى','الى','عن','مع','هذا','هذه','ذلك','تلك','التي','الذي','الذين','اللي','أن','ان','إن','كان','كانت','يكون','لا','ما','لم','لن','هو','هي','هم','هن','أنا','انا','نحن','أنت','انت','قد','كل','بعد','قبل','ثم','أو','او','و','ف','ب','ل','ك','عند','حتى','إذا','اذا','لكن','بين','أي','اي','فيه','فيها','منه','منها','عليه','عليها','به','بها','له','لها','كما','أيضا','ايضا','وهو','وهي','the','a','an','and','or','of','to','in','on','for','is','are','was','it','this','that','with','as','at','by','be']);
 const run = () => {
   const v = $('inp').value;
   const clean = AM.removeTatweel(AM.removeDiacritics(v));
@@ -47,8 +52,14 @@ const run = () => {
   const paras = clean.split(/\n\s*\n/).filter(p => p.trim()).length;
   const mins = words / 180;
   const read = !words ? '٠' : mins < 1 ? 'أقل من دقيقة' : Math.round(mins).toLocaleString('ar') + ' دقيقة';
-  const items = [[words, 'كلمة'], [letters, 'حرف بدون مسافات'], [withSp, 'حرف مع المسافات'], [sent, 'جملة'], [paras, 'فقرة'], [read, 'وقت القراءة']];
+  // الإلقاء بصوت عالي أبطأ من القراءة: تقريباً 130 كلمة في الدقيقة
+  const speak = !words ? '٠' : words < 130 ? 'أقل من دقيقة' : Math.round(words / 130).toLocaleString('ar') + ' دقيقة';
+  const items = [[words, 'كلمة'], [letters, 'حرف بدون مسافات'], [withSp, 'حرف مع المسافات'], [sent, 'جملة'], [paras, 'فقرة'], [read, 'وقت القراءة'], [speak, 'وقت الإلقاء'], [withSp.toLocaleString('ar') + '/' + (280).toLocaleString('ar'), 'تغريدة X'], [sms(v), 'رسالة SMS']];
   st.innerHTML = items.map(([n, l]) => '<div class="stat"><b>' + (typeof n === 'number' ? n.toLocaleString('ar') : n) + '</b><span>' + l + '</span></div>').join('');
+  // الكلمات الأكثر تكرار (بدون حروف الجر والضمائر)
+  const m = new Map(); for (const w of clean.match(/[\p{L}\p{N}]+/gu) || []) { const k = w.toLowerCase(); if (k.length < 2 || STOP.has(k) || /^\d+$/.test(k)) continue; m.set(k, (m.get(k) || 0) + 1); }
+  const top = [...m].filter(e => e[1] > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8);
+  $('top').hidden = !top.length; $('topL').innerHTML = top.map(([w, n]) => '<span class="chip">' + w.replace(/[<&]/g, '') + ' · ' + n.toLocaleString('ar') + '</span>').join('');
 };
 $('inp').addEventListener('input', run);
 $('clear').addEventListener('click', () => { $('inp').value = ''; run(); $('inp').focus(); });
