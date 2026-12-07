@@ -104,16 +104,28 @@ export function pdfLines(items) {
   });
 }
 
+// أمان: ملف PDF مصمم بخبث ممكن يشغّل كود عن طريق الخطوط (ثغرة CVE-2024-4367).
+// نقفلها لكل الملفات: ما نسمح لـ pdf.js يشغّل أي كود من داخل الملف
+// (كائن المكتبة للقراءة فقط، فنرجع نسخة فوقه بدالة فتح مقفولة)
+let safeLib = null;
+export function safePdf(lib) {
+  if (safeLib && Object.getPrototypeOf(safeLib) === lib) return safeLib;
+  const open = lib.getDocument.bind(lib);
+  safeLib = Object.create(lib, { getDocument: { value: src => open(Object.assign(src && typeof src === 'object' && !(src instanceof Uint8Array) && !(src instanceof ArrayBuffer) ? { ...src } : { data: src }, { isEvalSupported: false })) } });
+  return safeLib;
+}
+
 // pdf.js لعرض صفحات PDF وقراءة نصها (يتحمل وقت الحاجة بس)
 export function loadPdfJs() {
-  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-  const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if (window.pdfjsLib) return Promise.resolve(safePdf(window.pdfjsLib));
+  // المكتبة من الموقع نفسه (مو من موقع خارجي)
+  const base = new URL('assets/lib/pdfjs/', import.meta.url).href;
   return new Promise((ok, bad) => {
     const sc = document.createElement('script'); sc.src = base + 'pdf.min.js'; sc.onload = ok; sc.onerror = bad; document.head.append(sc);
   }).then(async () => {
     const w = fixLigatures(await (await fetch(base + 'pdf.worker.min.js')).text());
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([w], { type: 'text/javascript' }));
-    return window.pdfjsLib;
+    return safePdf(window.pdfjsLib);
   });
 }
 

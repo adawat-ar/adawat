@@ -8,8 +8,8 @@ const FONT_FILES = {
 };
 const load = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('net')); document.head.append(s); });
 async function libs() {
-  if (!window.PDFLib) await load('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');
-  if (!window.fontkit) await load('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js');
+  if (!window.PDFLib) await load('../assets/lib/pdf-lib.min.js');
+  if (!window.fontkit) await load('../assets/lib/fontkit.umd.min.js');
 }
 const fontCache = {};
 async function fontBytes(fam, w) {
