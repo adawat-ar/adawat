@@ -106,7 +106,7 @@ export function vat(amount, mode = 'add', rate = 15) {
 }
 
 // ---------- التواريخ ----------
-import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=67';
+import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=68';
 const DAY = 864e5;
 export const HMIN = HY0, HMAX = HY1;
 const gLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -120,7 +120,8 @@ export const toH = n => dayToH(n);
 function ymdDays(n1, n2, from, len, to) {
   const a = from(n1), b = from(n2);
   let months = (b.y - a.y) * 12 + (b.m - a.m);
-  if (b.d < a.d) months--;
+  // إذا اليوم ما يوجد في الشهر الأخير (31 مايو ← 30 يونيو، أو مواليد 29 فبراير)، آخر يوم في الشهر يكمّل الشهر
+  if (b.d < a.d && b.d < len(b.y, b.m)) months--;
   const yy = a.y + Math.floor((a.m - 1 + months) / 12), mm = (a.m - 1 + months) % 12 + 1;
   const anchor = to(yy, mm, Math.min(a.d, len(yy, mm)));
   return { y: Math.floor(months / 12), m: months % 12, d: n2 - anchor };

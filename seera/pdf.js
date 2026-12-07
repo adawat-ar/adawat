@@ -168,11 +168,15 @@ export async function makePdf(cv, name) {
         const base = l.y0 + ((l.y1 - l.y0) - (asc + desc)) / 2 + asc;
         const y = (H - (base - p * H)) * PT; let cur = l.dir === 'rtl' ? l.x1 * PT : l.x0 * PT; const k = l.dir === 'rtl' ? -1 : 1;
         page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(+(hz * 100).toFixed(2))]));
+        // المسافات نفسها تنكتب حروف مخفية (مو بس فراغ)، عشان أنظمة ATS ما تلصق الكلمات ببعض ("المحتوىExcel")
+        const gap = c => { if (c <= 0) return; const w = c * sp * hz; page.drawText(' '.repeat(c), { x: k < 0 ? cur - w : cur, y, size, font: f, color: rgb(0, 0, 0), opacity: 0 }); cur += k * w; };
         for (const q of parts) {
-          cur += k * q.lead * sp * hz;
+          gap(q.lead);
           if (q.core) { const w = q.w * hz; if (k < 0) cur -= w; page.drawText(q.core, { x: cur, y, size, font: f, color: rgb(0, 0, 0), opacity: 0 }); if (k > 0) cur += w; }
-          cur += k * q.trail * sp * hz;
+          gap(q.trail);
         }
+        // مسافة بعد آخر السطر: العنوان والتاريخ في نفس السطر يصيرون كلمتين منفصلتين
+        if (!parts.length || parts[parts.length - 1].trail === 0) gap(1);
         page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(100)]));
       }
     }

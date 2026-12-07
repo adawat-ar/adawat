@@ -129,7 +129,7 @@ function loadQpdf() {
 }
 export const isEncrypted = u => { const n = u.length, part = (a, b) => { let s = ''; for (let i = a; i < b; i++) s += String.fromCharCode(u[i]); return s; };
   // القاموس /Encrypt يكون في ذيل الملف أو في xref stream؛ ندور بآخر 64KB وبأوله لملفات linearized
-  return /\/Encrypt\s/.test(part(Math.max(0, n - 65536), n)) || /\/Encrypt\s/.test(part(0, Math.min(n, 65536))); };
+  return /\/Encrypt(?![A-Za-z0-9])/.test(part(Math.max(0, n - 65536), n)) || /\/Encrypt(?![A-Za-z0-9])/.test(part(0, Math.min(n, 65536))); };
 async function qpdfCall(bytes, args, more = []) {
   const create = await loadQpdf(), base = new URL('assets/qpdf/', import.meta.url).href;
   const q = await create({ locateFile: () => base + 'qpdf.wasm', noInitialRun: true, print: () => {}, printErr: () => {} });
