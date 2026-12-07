@@ -1,4 +1,4 @@
-/* docx-preview 0.4.1 (Apache-2.0) — معدّلة لأدوات: المحاذاة النسبية والجداول من اليمين */
+/* docx-preview 0.4.1 (Apache-2.0) — معدّلة لأدوات: المحاذاة النسبية والجداول من اليمين وفواصل الأقسام */
 /*
  * @license
  * docx-preview <https://github.com/VolodymyrBaydalka/docxjs>
@@ -2285,7 +2285,7 @@
                         row.className = values.classNameOfCnfStyle(c);
                         break;
                     case "tblHeader":
-                        row.isHeader = globalXmlParser.boolAttr(c, "val");
+                        row.isHeader = globalXmlParser.boolAttr(c, "val", true);
                         break;
                     case "gridBefore":
                         row.gridBefore = globalXmlParser.intAttr(c, "val");
@@ -3236,6 +3236,7 @@
                     }
                     if (sectProps || pBreakIndex != -1) {
                         current.sectProps = sectProps;
+                        current.sectEnd = !!sectProps;
                         current.pageBreak = pBreakIndex != -1;
                         current = { sectProps: null, elements: [], pageBreak: false };
                         result.push(current);
@@ -3273,11 +3274,13 @@
             let current = [];
             let prev;
             const result = [current];
-            for (let s of sections) {
+            // أدوات: القسم الجديد يبدأ صفحة جديدة إلا إذا نوعه "متصل" (continuous) وبنفس مقاس الصفحة
+            for (let i = 0; i < sections.length; i++) {
+                const s = sections[i], next = sections[i + 1];
                 current.push(s);
-                if (this.options.ignoreLastRenderedPageBreak || s.pageBreak || this.isPageBreakSection(prev, s.sectProps))
+                if (!next) break;
+                if (s.pageBreak || (s.sectEnd && next.sectProps?.type !== "continuous") || this.isPageBreakSection(s.sectProps, next.sectProps))
                     result.push(current = []);
-                prev = s.sectProps;
             }
             return result.filter(x => x.length > 0);
         }
@@ -3717,7 +3720,9 @@ section.${c}>footer { z-index: 1; }
             if (elem.gridAfter)
                 children.push(this.renderTableCellPlaceholder(elem.gridAfter));
             this.currentCellPosition.row++;
-            return this.toHTML(elem, ns.html, "tr", children);
+            const tr = this.toHTML(elem, ns.html, "tr", children);
+            if (elem.isHeader && tr && tr.setAttribute) tr.setAttribute("data-hdr", "1"); // أدوات: صف عنوان يتكرر في كل صفحة
+            return tr;
         }
         renderTableCellPlaceholder(colSpan) {
             return this.h({ tagName: "td", colSpan, style: { border: "none" } });

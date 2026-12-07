@@ -114,10 +114,13 @@
     let lim = r.top + b.h - b.bottom;
     // التذييل لو طالع داخل منطقة الكتابة
     if (f) { const fr = f.getBoundingClientRect(); if (fr.height && fr.top < lim && fr.top > r.top + b.h / 2) lim = fr.top; }
+    // الحواشي تاخذ مكانها أسفل الصفحة
+    const notes = sec.querySelector(':scope > ol'); if (notes) lim -= notes.getBoundingClientRect().height;
     return lim;
   }
   function freshPage(sec) {
     const n = sec.cloneNode(true), art = n.querySelector(':scope > article'); n.dataset.clone = '1';
+    n.querySelectorAll(':scope > ol').forEach(o => o.remove()); // الحواشي تبقى في صفحتها، ما تتكرر
     if (art) art.innerHTML = '';
     sec.after(n); return n;
   }
@@ -127,11 +130,38 @@
     let cut = -1;
     for (let i = 0; i < rows.length; i++) if (rows[i].getBoundingClientRect().bottom > lim + 0.5) { cut = i; break; }
     if (cut <= 0) return null;
-    const head = rows[0].querySelector('th') ? rows[0] : null;
+    // صفوف العنوان (المعلّمة "تكرار كصف عنوان" في Word) تتكرر فوق الجدول في الصفحة الجاية
+    const heads = []; for (const r of rows) { if (r.getAttribute('data-hdr') === '1' || (heads.length === r.rowIndex && r.querySelector('th'))) heads.push(r); else break; }
+    if (cut <= heads.length) return null;
     const rest = tb.cloneNode(false), body = document.createElement('tbody'); rest.append(body);
-    if (head && cut > 1) body.append(head.cloneNode(true));
+    heads.forEach(h => body.append(h.cloneNode(true)));
     for (let i = cut; i < rows.length; i++) body.append(rows[i]);
     return rest;
+  }
+  // مربعات النص والصور العائمة: المكتبة ترسمها SVG فوق الكلام بدون التفاف ولا خلفية.
+  // نحولها لمربع عائم (يمين/يسار) يلتف حوله الكلام، بلونه وحدوده
+  function fixShapes(root) {
+    for (const svg of [...root.querySelectorAll('svg')]) {
+      const st = svg.getAttribute('style') || ''; if (!/position\s*:\s*absolute/.test(st)) continue;
+      const get = k => { const m = st.match(new RegExp('(?:^|;)\\s*' + k + '\\s*:\\s*([^;]+)')); return m ? m[1].trim() : ''; };
+      const fo = svg.querySelector('foreignObject'), im = svg.querySelector('image'), g = svg.querySelector('g');
+      if (!fo && !im) continue;
+      const hp = get('mso-position-horizontal'), box = document.createElement('div');
+      let css = 'width:' + (get('width') || 'auto') + ';height:' + (get('height') || 'auto') + ';box-sizing:border-box;';
+      if (hp === 'left' || hp === 'right') css += 'float:' + hp + ';' + (hp === 'left' ? 'margin:2pt 9pt 4pt 0;' : 'margin:2pt 0 4pt 9pt;');
+      else if (hp === 'center') css += 'display:block;margin:2pt auto 4pt;';
+      else css += 'position:absolute;margin-left:' + (get('margin-left') || '0') + ';margin-top:' + (get('margin-top') || '0') + ';';
+      if (fo) {
+        const fill = g && g.getAttribute('fill'), stroke = g && g.getAttribute('stroke'), sw = (g && g.getAttribute('stroke-width')) || '1px';
+        if (fill && fill !== 'none') css += 'background:' + fill + ';';
+        if (stroke && stroke !== 'none') css += 'border:' + sw + ' solid ' + stroke + ';';
+        css += 'padding:4pt 6pt;overflow:hidden;';
+        while (fo.firstChild) box.append(fo.firstChild);
+      } else {
+        const img = document.createElement('img'); img.src = im.getAttribute('href') || im.getAttribute('xlink:href') || ''; img.style.cssText = 'width:100%;height:100%;display:block;object-fit:fill'; box.append(img);
+      }
+      box.style.cssText = css; svg.replaceWith(box);
+    }
   }
   let KEEP = new Set();
   // عنوان (أو فقرة "مع التالي") ما يبقى لحاله آخر الصفحة: ينزل مع اللي بعده
@@ -189,6 +219,181 @@
       for (const g of groups) out.push({ text: g.words.join(' '), x0: g.left - r0.left, x1: g.right - r0.left, y0: g.top - r0.top, y1: g.bottom - r0.top, dir: cs.direction, size: px(cs.fontSize) || 14, font: cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily });
     }
     return out;
+  }
+
+  // سطور طبقة النص بأرقام جاهزة (تنرسل للجوال وترجع مع ملف الطباعة)
+  function layerOf(sec, h) {
+    const mx = document.createElement('canvas').getContext('2d'), out = [];
+    for (const l of textLines(sec)) {
+      if (l.y0 < -2 || l.y0 >= h) continue;
+      mx.font = l.font; const m = mx.measureText(l.text), asc = m.fontBoundingBoxAscent || l.size * 0.9, desc = m.fontBoundingBoxDescent || l.size * 0.3;
+      out.push({ t: l.text, x0: l.x0, x1: l.x1, b: l.y0 + ((l.y1 - l.y0) - (asc + desc)) / 2 + asc, s: l.size, r: l.dir === 'rtl' ? 1 : 0 });
+    }
+    return out;
+  }
+  // طبقة نص مخفية بالترتيب الصحيح: عشان النسخ والبحث يطلعون صح
+  function drawLayer(page, font, lines, h) {
+    const { rgb, PDFOperator, PDFOperatorNames, PDFNumber } = window.PDFLib;
+    for (const l of lines) {
+      try {
+        const runs = l.t.replace(/[‌-‏]/g, '').match(RUNS) || [];
+        const size = Math.max(1, l.s * PT), sp = font.widthOfTextAtSize(' ', size) || size * 0.25;
+        const parts = runs.map(r => { const core = r.trim(); return { core, lead: r.length - r.trimStart().length, trail: r.length - r.trimEnd().length, w: core ? font.widthOfTextAtSize(core, size) : 0 }; });
+        const total = parts.reduce((a, q) => a + q.w + (q.lead + q.trail) * sp, 0), target = (l.x1 - l.x0) * PT;
+        let hz = total > 0 && target > 0 ? target / total : 1; hz = Math.max(0.2, Math.min(4, isFinite(hz) ? hz : 1));
+        const y = (h - l.b) * PT, k = l.r ? -1 : 1; let cur = k < 0 ? l.x1 * PT : l.x0 * PT;
+        page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(+(hz * 100).toFixed(2))]));
+        const gap = c => { if (c <= 0) return; const ww = c * sp * hz; page.drawText(' '.repeat(c), { x: k < 0 ? cur - ww : cur, y, size, font, color: rgb(0, 0, 0), opacity: 0 }); cur += k * ww; };
+        for (const q of parts) { gap(q.lead); if (q.core) { const ww = q.w * hz; if (k < 0) cur -= ww; page.drawText(q.core, { x: cur, y, size, font, color: rgb(0, 0, 0), opacity: 0 }); if (k > 0) cur += ww; } gap(q.trail); }
+        gap(1);
+        page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(100)]));
+      } catch (e) { /* سطر فيه حروف ما يعرفها الخط: يبقى ظاهر */ }
+    }
+  }
+  const NOFEAT = { init: false, medi: false, fina: false, isol: false, rlig: false, liga: false, calt: false, dlig: false, ccmp: false, mark: false, mkmk: false, curs: false, kern: false };
+
+  // ---- حروف ملف الطباعة تصير رسومات (خطوط محيط الحرف): نفس الشكل بالضبط وبدقة لا نهائية،
+  // بس ما تنسخ كحروف مقطعة. النسخ والبحث من طبقة النص الصحيحة اللي نحطها فوقها
+  const mul = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3], A[4] * B[0] + A[5] * B[2] + B[4], A[4] * B[1] + A[5] * B[3] + B[5]];
+  const nf = v => { const r = Math.round(v * 10000) / 10000; return Object.is(r, -0) ? '0' : String(r); };
+  function lex(src) {
+    const out = []; let i = 0; const n = src.length, WS = ' \t\r\n\f\0', DL = '()<>[]{}/%';
+    while (i < n) {
+      const c = src[i];
+      if (WS.includes(c)) { i++; continue; }
+      if (c === '%') { while (i < n && src[i] !== '\n' && src[i] !== '\r') i++; continue; }
+      const st = i;
+      if (c === '(') { let d = 0; for (; i < n; i++) { const ch = src[i]; if (ch === '\\') { i++; continue; } if (ch === '(') d++; else if (ch === ')' && --d === 0) { i++; break; } } out.push({ k: 'str', raw: src.slice(st, i) }); continue; }
+      if (c === '<' && src[i + 1] === '<') { out.push({ k: '<<', raw: '<<' }); i += 2; continue; }
+      if (c === '>' && src[i + 1] === '>') { out.push({ k: '>>', raw: '>>' }); i += 2; continue; }
+      if (c === '<') { const e = src.indexOf('>', i); out.push({ k: 'hex', raw: src.slice(i, e + 1) }); i = e + 1; continue; }
+      if (c === '[' || c === ']') { out.push({ k: c, raw: c }); i++; continue; }
+      if (c === '/') { i++; while (i < n && !WS.includes(src[i]) && !DL.includes(src[i])) i++; out.push({ k: 'name', raw: src.slice(st, i) }); continue; }
+      while (i < n && !WS.includes(src[i]) && !DL.includes(src[i])) i++;
+      const w = src.slice(st, i); if (!w) { i++; continue; }
+      out.push(/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w) ? { k: 'num', raw: w, v: +w } : (w === 'true' || w === 'false' || w === 'null') ? { k: 'kw', raw: w } : { k: 'op', raw: w });
+    }
+    return out;
+  }
+  function opsOf(src) { const ops = []; let args = []; for (const t of lex(src)) { if (t.k === 'op') { ops.push({ op: t.raw, args }); args = []; } else args.push(t); } return ops; }
+  const bytesOfStr = raw => { // نص بين أقواس أو hex إلى بايتات
+    if (raw[0] === '<') { const h = raw.slice(1, -1).replace(/\s/g, ''); const u = []; for (let i = 0; i < h.length; i += 2) u.push(parseInt((h.slice(i, i + 2) + '0').slice(0, 2), 16)); return u; }
+    const s = raw.slice(1, -1), u = [];
+    for (let i = 0; i < s.length; i++) { let c = s[i]; if (c !== '\\') { u.push(s.charCodeAt(i) & 255); continue; } c = s[++i]; const E = { n: 10, r: 13, t: 9, b: 8, f: 12, '(': 40, ')': 41, '\\': 92 };
+      if (c in E) u.push(E[c]); else if (/[0-7]/.test(c)) { let o = c; while (o.length < 3 && /[0-7]/.test(s[i + 1])) o += s[++i]; u.push(parseInt(o, 8) & 255); } else if (c === '\r' || c === '\n') { if (c === '\r' && s[i + 1] === '\n') i++; } else u.push(c.charCodeAt(0) & 255); }
+    return u;
+  };
+  function outline(doc) {
+    const { PDFName, PDFDict, PDFArray, PDFRef, PDFRawStream, PDFStream, PDFNumber, decodePDFRawStream } = window.PDFLib, ctx = doc.context;
+    const dec = st => st instanceof PDFRawStream ? decodePDFRawStream(st).decode() : st.getContents();
+    const latin = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return s; };
+    const L = (d, k) => d.lookup(PDFName.of(k)); const nums = a => a ? a.asArray().map(x => ctx.lookup(x).asNumber()) : null;
+    const fonts = new Map(); // dict → مُرسِم
+    function fontOf(fd) {
+      if (fonts.has(fd)) return fonts.get(fd);
+      const sub = L(fd, 'Subtype').toString(); let F;
+      if (sub === '/Type0') {
+        const cid = ctx.lookup(L(fd, 'DescendantFonts').get(0)), desc = L(cid, 'FontDescriptor');
+        const ff = L(desc, 'FontFile2') || L(desc, 'FontFile3'); if (!ff) throw fail('outline');
+        const fk = window.fontkit.create(dec(ff)); const upem = fk.unitsPerEm || 1000;
+        const map = L(cid, 'CIDToGIDMap'); let gmap = null; if (map instanceof PDFRawStream || map instanceof PDFStream) gmap = dec(map);
+        const W = new Map(), dw = L(cid, 'DW') ? L(cid, 'DW').asNumber() : 1000, wa = L(cid, 'W');
+        if (wa) { const a = wa.asArray().map(x => ctx.lookup(x)); for (let i = 0; i < a.length;) { const f0 = a[i].asNumber(); if (a[i + 1] instanceof PDFArray) { a[i + 1].asArray().forEach((x, k) => W.set(f0 + k, ctx.lookup(x).asNumber())); i += 2; } else { const l0 = a[i + 1].asNumber(), w = a[i + 2].asNumber(); for (let k = f0; k <= l0; k++) W.set(k, w); i += 3; } } }
+        F = { two: true, upem, width: c => (W.has(c) ? W.get(c) : dw) / 1000, cache: new Map(),
+          form(code) { // XObject لكل حرف
+            if (this.cache.has(code)) return this.cache.get(code);
+            const gid = gmap ? (gmap[code * 2] << 8 | gmap[code * 2 + 1]) : code; let g = null; try { g = fk.getGlyph(gid); } catch (e) { g = null; }
+            let ref = null;
+            if (g) {
+              const cmds = g.path.commands; let d = '', cx = 0, cy = 0;
+              for (const c of cmds) { const a = c.args;
+                if (c.command === 'moveTo') { d += nf(a[0]) + ' ' + nf(a[1]) + ' m\n'; cx = a[0]; cy = a[1]; }
+                else if (c.command === 'lineTo') { d += nf(a[0]) + ' ' + nf(a[1]) + ' l\n'; cx = a[0]; cy = a[1]; }
+                else if (c.command === 'quadraticCurveTo') { const [qx, qy, x, y] = a; d += nf(cx + 2 / 3 * (qx - cx)) + ' ' + nf(cy + 2 / 3 * (qy - cy)) + ' ' + nf(x + 2 / 3 * (qx - x)) + ' ' + nf(y + 2 / 3 * (qy - y)) + ' ' + nf(x) + ' ' + nf(y) + ' c\n'; cx = x; cy = y; }
+                else if (c.command === 'bezierCurveTo') { d += a.map(nf).join(' ') + ' c\n'; cx = a[4]; cy = a[5]; }
+                else if (c.command === 'closePath') d += 'h\n'; }
+              if (d) { const bb = g.path.bbox; const st = ctx.flateStream(d + 'f', { Type: 'XObject', Subtype: 'Form', BBox: [Math.floor(bb.minX) - 2, Math.floor(bb.minY) - 2, Math.ceil(bb.maxX) + 2, Math.ceil(bb.maxY) + 2], Matrix: [1 / upem, 0, 0, 1 / upem, 0, 0] }); ref = ctx.register(st); }
+            }
+            this.cache.set(code, ref); return ref;
+          } };
+      } else if (sub === '/Type3') {
+        const fm = nums(L(fd, 'FontMatrix')), cps = L(fd, 'CharProcs'), enc = L(fd, 'Encoding'), first = L(fd, 'FirstChar').asNumber(), wd = nums(L(fd, 'Widths')) || [];
+        const names = {}; const df = enc && L(enc, 'Differences'); if (df) { let c = 0; for (const x of df.asArray()) { const v = ctx.lookup(x); if (v instanceof PDFNumber) c = v.asNumber(); else names[c++] = v.toString().slice(1); } }
+        const res = L(fd, 'Resources');
+        F = { two: false, width: c => (wd[c - first] || 0) * fm[0], cache: new Map(),
+          form(code) {
+            if (this.cache.has(code)) return this.cache.get(code);
+            let ref = null; const nm = names[code], cp = nm && cps.lookup(PDFName.of(nm));
+            if (cp) { const body = latin(dec(cp)).replace(/^[\s\S]*?\bd[01]\b/, ''); const st = ctx.flateStream(body, { Type: 'XObject', Subtype: 'Form', BBox: nums(L(fd, 'FontBBox')), Matrix: fm }); if (res) st.dict.set(PDFName.of('Resources'), res); ref = ctx.register(st); }
+            this.cache.set(code, ref); return ref;
+          } };
+      } else throw fail('outline');
+      fonts.set(fd, F); return F;
+    }
+    let gi = 0;
+    for (const page of doc.getPages()) {
+      const node = page.node, res = node.Resources(), fdict = res && res.lookup(PDFName.of('Font'));
+      const cont = node.lookup(PDFName.of('Contents')); const parts = cont instanceof PDFArray ? cont.asArray().map(r => ctx.lookup(r)) : [cont];
+      const src = parts.map(st => latin(dec(st))).join('\n');
+      const xo = {}; const out = [];
+      let inText = false, Tm = [1, 0, 0, 1, 0, 0], Tlm = Tm, font = null, size = 0, Tc = 0, Tw = 0, Th = 1, TL = 0, Ts = 0, Tr = 0;
+      const show = codes => {
+        if (!font) return;
+        for (const c of codes) {
+          if (Tr !== 3 && Tr !== 7) {
+            const ref = font.form(c);
+            if (ref) { let nm = xo[ref.toString()]; if (!nm) { nm = 'Ag' + (gi++); xo[ref.toString()] = nm; res.set(PDFName.of('XObject'), res.lookup(PDFName.of('XObject')) || ctx.obj({})); res.lookup(PDFName.of('XObject')).set(PDFName.of(nm), ref); }
+              const M = mul([size * Th, 0, 0, size, 0, Ts], Tm); out.push('q ' + M.map(nf).join(' ') + ' cm /' + nm + ' Do Q'); }
+          }
+          const tx = (font.width(c) * size + Tc + (!font.two && c === 32 ? Tw : 0)) * Th; Tm = mul([1, 0, 0, 1, tx, 0], Tm);
+        }
+      };
+      const codesOf = raw => { const u = bytesOfStr(raw), r = []; if (font && font.two) for (let i = 0; i + 1 < u.length; i += 2) r.push(u[i] << 8 | u[i + 1]); else r.push(...u); return r; };
+      for (const { op, args } of opsOf(src)) {
+        const N = args.map(a => a.v);
+        switch (op) {
+          case 'BT': inText = true; Tm = Tlm = [1, 0, 0, 1, 0, 0]; continue;
+          case 'ET': inText = false; continue;
+          case 'BMC': case 'BDC': case 'EMC': continue;
+          case 'BI': case 'ID': case 'EI': throw fail('outline');
+          case 'Tf': { const fd = fdict && fdict.lookup(PDFName.of(args[0].raw.slice(1))); font = fd ? fontOf(fd) : null; size = N[1]; continue; }
+          case 'Tc': Tc = N[0]; continue; case 'Tw': Tw = N[0]; continue; case 'Tz': Th = N[0] / 100; continue; case 'TL': TL = N[0]; continue; case 'Ts': Ts = N[0]; continue; case 'Tr': Tr = N[0]; continue;
+          case 'Tm': Tm = Tlm = N.slice(0, 6); continue;
+          case 'Td': Tm = Tlm = mul([1, 0, 0, 1, N[0], N[1]], Tlm); continue;
+          case 'TD': TL = -N[1]; Tm = Tlm = mul([1, 0, 0, 1, N[0], N[1]], Tlm); continue;
+          case 'T*': Tm = Tlm = mul([1, 0, 0, 1, 0, -TL], Tlm); continue;
+          case 'Tj': show(codesOf(args[0].raw)); continue;
+          case "'": Tm = Tlm = mul([1, 0, 0, 1, 0, -TL], Tlm); show(codesOf(args[0].raw)); continue;
+          case '"': Tw = N[0]; Tc = N[1]; Tm = Tlm = mul([1, 0, 0, 1, 0, -TL], Tlm); show(codesOf(args[2].raw)); continue;
+          case 'TJ': for (const a of args) { if (a.k === 'str' || a.k === 'hex') show(codesOf(a.raw)); else if (a.k === 'num') Tm = mul([1, 0, 0, 1, -a.v / 1000 * size * Th, 0], Tm); } continue;
+          default: if (inText && /^T/.test(op)) throw fail('outline'); out.push(args.map(a => a.raw).join(' ') + (args.length ? ' ' : '') + op);
+        }
+      }
+      if (Tr === 2 || Tr === 1) { /* سميك/محيط: نادر في كروم */ }
+      node.set(PDFName.of('Contents'), ctx.register(ctx.flateStream(out.join('\n'))));
+      if (fdict) res.delete(PDFName.of('Font'));
+    }
+    // نشيل الخطوط والجداول اللي ما عاد لها استخدام
+    const keep = new Set(), walk = o => { if (o instanceof PDFRef) { const k = o.toString(); if (keep.has(k)) return; keep.add(k); walk(ctx.lookup(o)); } else if (o instanceof PDFDict) { for (const [, v] of o.entries()) walk(v); } else if (o instanceof PDFArray) o.asArray().forEach(walk); else if (o && o.dict) walk(o.dict); };
+    walk(ctx.trailerInfo.Root); if (ctx.trailerInfo.Info) walk(ctx.trailerInfo.Info);
+    for (const [ref] of ctx.enumerateIndirectObjects()) if (!keep.has(ref.toString())) ctx.delete(ref);
+  }
+
+  // ملف الطباعة الأصلية (الجوال): النص الظاهر من الطباعة يصير ما ينسخ (حروفه مقطعة ومقلوبة)،
+  // ونحط فوقه طبقة النص الصحيحة
+  async function layer(pdfList, all, L, name) {
+    await libs(L);
+    const { PDFDocument } = window.PDFLib;
+    if (!Array.isArray(pdfList)) pdfList = [pdfList];
+    let doc = await PDFDocument.load(pdfList[0], { updateMetadata: false });
+    for (const more of pdfList.slice(1)) { const d2 = await PDFDocument.load(more, { updateMetadata: false }); (await doc.copyPages(d2, d2.getPageIndices())).forEach(p => doc.addPage(p)); }
+    const pages = doc.getPages(); if (pages.length !== all.length) throw fail('pages');
+    outline(doc);
+    doc.registerFontkit(window.fontkit);
+    const font = await doc.embedFont(await (await fetch(L.font)).arrayBuffer(), { subset: true, features: NOFEAT });
+    pages.forEach((pg, i) => drawLayer(pg, font, all[i].lines, all[i].h));
+    doc.setTitle(name || 'document'); doc.setCreator('adawat-ar.com'); doc.setProducer('adawat-ar.com');
+    return doc.save();
   }
 
   // ---- صورة الصفحة بحجم صغير: الأبيض والأسود والرمادي (أغلب المستندات) رمادي 16 درجة بدون فقد،
@@ -267,6 +472,7 @@
       // صور المستند والخطوط تخلص تحميل قبل القياس
       await Promise.all([...body.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
       await Promise.race([document.fonts.ready, wait(1500)]);
+      try { fixShapes(body); } catch (e) { /* نكمل بالشكل الأصلي */ }
       const BUL = { f0b7: '•', f0a7: '▪', f0a8: '□', f06c: '●', f06e: '■', f0d8: '➢', f076: '❖', f0fc: '✓', f0e0: '➔', f0a1: '○', f0d0: '–', f02d: '–' };
       const bul = t => t.replace(/\\(f0[0-9a-f]{2})\s?/gi, (m, c) => BUL[c.toLowerCase()] || '•').replace(/[\uf000-\uf0ff]/g, c => BUL[c.charCodeAt(0).toString(16)] || '•');
       for (const s0 of [...css.querySelectorAll('style'), ...body.querySelectorAll('style')]) s0.textContent = bul(s0.textContent);
@@ -280,10 +486,20 @@
       // ترقيم الصفحات في التذييل والرأس
       pages.forEach((p, i) => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); for (let t; (t = w.nextNode());) if (t.nodeValue.includes('⁣')) t.nodeValue = t.nodeValue.replace(/⁣P⁣/g, String(i + 1)).replace(/⁣N⁣/g, String(pages.length)); });
       const styles = [...css.querySelectorAll('style'), ...body.querySelectorAll('style')].map(s => '<style>' + s.textContent.replace(/</g, '\\3c ') + '</style>').join('');
+      // للطباعة الأصلية في الجوال (PDF بنص حقيقي): الصفحات جاهزة كـ HTML، كل قسم صفحة بالضبط
+      if (opt.html) {
+        const sz = pages.map(p => [Math.round(p.getBoundingClientRect().width), Math.round(pageBox(p).h)]);
+        // الصفحات المتتالية بنفس المقاس تنطبع مع بعض (الطباعة تقبل مقاس واحد كل مرة)
+        const groups = [];
+        sz.forEach(([w, h], i) => { const g = groups[groups.length - 1]; if (g && Math.abs(g.w - w) <= 1 && Math.abs(g.h - h) <= 1) g.idx.push(i); else groups.push({ w, h, idx: [i] }); });
+        const page = (w, h, idx) => '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + String(opt.name || '').replace(/[<&]/g, '') + '</title><style>@page{size:' + w + 'px ' + h + 'px;margin:0}html,body{margin:0;padding:0;background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+          + 'section.docx{margin:0!important;box-shadow:none!important;width:' + w + 'px!important;height:' + h + 'px!important;min-height:0!important;overflow:hidden!important;break-after:page;page-break-after:always;break-inside:avoid}section.docx:last-of-type{break-after:auto;page-break-after:auto}</style>'
+          + styles + '</head><body>' + idx.map(i => { const c = pages[i].cloneNode(true); c.removeAttribute('data-o'); c.removeAttribute('data-clone'); return c.outerHTML; }).join('') + '</body></html>';
+        return { pages: pages.length, groups: groups.map(g => ({ w: g.w, h: g.h, n: g.idx.length, html: page(g.w, g.h, g.idx) })), layer: pages.map((p, i) => ({ h: sz[i][1], lines: layerOf(p, sz[i][1]) })) };
+      }
       const doc = await PDFDocument.create(); doc.registerFontkit(window.fontkit);
       doc.setTitle(opt.name || 'document'); doc.setCreator('adawat-ar.com'); doc.setProducer('adawat-ar.com');
-      const font = await doc.embedFont(await (await fetch(L.font)).arrayBuffer(), { subset: true, features: { init: false, medi: false, fina: false, isol: false, rlig: false, liga: false, calt: false, dlig: false, ccmp: false, mark: false, mkmk: false, curs: false, kern: false } });
-      const mx = document.createElement('canvas').getContext('2d');
+      const font = await doc.embedFont(await (await fetch(L.font)).arrayBuffer(), { subset: true, features: NOFEAT });
       for (let p = 0; p < pages.length; p++) {
         if (opt.progress) opt.progress(p + 1, pages.length);
         const sec = pages[p], b = pageBox(sec), w = Math.round(sec.getBoundingClientRect().width), h = Math.round(b.h);
@@ -292,28 +508,12 @@
         const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.scale(SCALE, SCALE); x.drawImage(im, 0, 0, w, h);
         const page = doc.addPage([w * PT, h * PT]);
         await paint(doc, page, c, w * PT, h * PT);
-        for (const l of textLines(sec)) {
-          if (l.y0 < -2 || l.y0 >= h) continue;
-          try {
-            const runs = l.text.replace(/[‌-‏]/g, '').match(RUNS) || [];
-            const size = Math.max(1, l.size * PT), sp = font.widthOfTextAtSize(' ', size) || size * 0.25;
-            const parts = runs.map(r => { const core = r.trim(); return { core, lead: r.length - r.trimStart().length, trail: r.length - r.trimEnd().length, w: core ? font.widthOfTextAtSize(core, size) : 0 }; });
-            const total = parts.reduce((a, q) => a + q.w + (q.lead + q.trail) * sp, 0), target = (l.x1 - l.x0) * PT;
-            let hz = total > 0 && target > 0 ? target / total : 1; hz = Math.max(0.2, Math.min(4, isFinite(hz) ? hz : 1));
-            mx.font = l.font; const m = mx.measureText(l.text), asc = m.fontBoundingBoxAscent || l.size * 0.9, desc = m.fontBoundingBoxDescent || l.size * 0.3;
-            const base = l.y0 + ((l.y1 - l.y0) - (asc + desc)) / 2 + asc, y = (h - base) * PT, k = l.dir === 'rtl' ? -1 : 1;
-            let cur = k < 0 ? l.x1 * PT : l.x0 * PT;
-            page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(+(hz * 100).toFixed(2))]));
-            const gap = c => { if (c <= 0) return; const ww = c * sp * hz; page.drawText(' '.repeat(c), { x: k < 0 ? cur - ww : cur, y, size, font, color: rgb(0, 0, 0), opacity: 0 }); cur += k * ww; };
-            for (const q of parts) { gap(q.lead); if (q.core) { const ww = q.w * hz; if (k < 0) cur -= ww; page.drawText(q.core, { x: cur, y, size, font, color: rgb(0, 0, 0), opacity: 0 }); if (k > 0) cur += ww; } gap(q.trail); }
-            gap(1);
-            page.pushOperators(PDFOperator.of(PDFOperatorNames.SetTextHorizontalScaling, [PDFNumber.of(100)]));
-          } catch (e) { /* سطر فيه حروف ما يعرفها الخط: يبقى ظاهر في الصورة */ }
-        }
+        drawLayer(page, font, layerOf(sec, h), h);
         await wait(0);
       }
       return { bytes: await doc.save(), pages: pages.length };
     } finally { host.remove(); }
   }
   window.adawatDocxToPdf = convert;
+  window.adawatPdfLayer = layer;
 })();

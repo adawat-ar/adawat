@@ -131,7 +131,9 @@ $('ai').addEventListener('click', async () => {
     const d = await r.json(), out = typeof d.text === 'string' ? d.text.replace(/\r/g, '') : '';
     const df = out && diff(src, out);
     // حماية: إذا رجع كلام مختلف كثير (مو تصحيح إملاء) ما نعتمده
-    const words = src.split(/\s+/).filter(Boolean).length, changed = df ? df.pairs.reduce((k, [x]) => k + (x ? x.split(/\s+/).length : 1), 0) : 1e9;
+    // التغيير "الحقيقي": كلمات اختلفت حتى بعد توحيد الهمزات والتاء المربوطة والألف المقصورة
+    const norm = w => w.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]/gu, '');
+    const words = src.split(/\s+/).filter(Boolean).length, changed = df ? df.pairs.reduce((k, [x, y]) => k + (norm(x) === norm(y) ? 0 : (x ? x.split(/\s+/).length : 1)), 0) : 1e9;
     if (!df || out.length < src.length * 0.8 || out.length > src.length * 1.25 || changed > Math.max(6, words * 0.5)) throw new Error('odd');
     fixed = out;
     $('view').innerHTML = esc(df.marked).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>').replace(/\n/g, '<br>');
