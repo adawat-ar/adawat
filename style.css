@@ -7,6 +7,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Thmanyah Sans
 a{color:var(--navy)}
 header{background:var(--navyBg);color:#fff;padding:clamp(20px,3vw,36px) max(5vw,16px)}
 header .in,main,footer .in{max-width:900px;margin:0 auto}
+/* الرأس والتذييل بنفس عرض المحتوى بالضبط (حواف main داخلية) عشان كل شي يبدأ من نفس الخط */
+header .in,footer .in{max-width:calc(900px - 2 * max(5vw, 16px))}
 .brand{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:18px;margin-bottom:14px}
 .brand img{width:34px;height:34px;border-radius:9px}
 h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.2;text-wrap:balance}
@@ -279,6 +281,8 @@ details.prev summary{cursor:pointer;font-weight:500}
 .search{margin-top:18px;max-width:560px}
 .search input{width:100%;min-height:52px;border-radius:14px;border:0;padding:12px 18px;font:inherit;font-size:17px;background:#fff;color:#10202f;box-shadow:0 6px 20px rgba(0,0,0,.15)}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;margin:0 0 6px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
+/* الشريط في النص، وفي الجوال يبقى يسحب جنب بدون ما ينقص أوله */
+.cats a:first-child{margin-inline-start:auto}.cats a:last-child{margin-inline-end:auto}
 .cats a{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:15px;background:var(--bg)}
 .gsec{scroll-margin-top:60px}
 .group{font-size:18px;color:var(--ink);margin:22px 0 12px}
