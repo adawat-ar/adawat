@@ -325,3 +325,10 @@ header p{color:#c9d8e8;opacity:1}
 .qval{font-size:18px;font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap;max-height:40vh;overflow:auto}
 .qwifi{display:grid;gap:8px}.qwifi div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px}.qwifi span{overflow-wrap:anywhere;text-align:end}
 .h2s{font-size:19px;margin:28px 0 0}
+
+/* جداول (الأقساط، مواقيت الشهر) */
+.tblw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--card)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tbl th{background:light-dark(#eef2f7,#1b2741);color:var(--mut);font-size:12px;font-weight:700;padding:8px 6px}
+.tbl td{padding:7px 6px;text-align:center;border-top:1px solid var(--line)}
+.tbl tr.on td{background:light-dark(#fff8e6,#2c2513);font-weight:700}

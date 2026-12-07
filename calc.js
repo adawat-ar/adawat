@@ -81,19 +81,29 @@ export const years = p => p.y + p.m / 12 + p.d / 365;
 
 // مكافأة نهاية الخدمة حسب المادة 84 و 85 من نظام العمل السعودي
 // wage: الأجر الشهري الأخير كامل، svc: مدة الخدمة بالسنوات، resign: استقالة
-export function eosb(wage, svc, resign) {
+// أسباب انتهاء العلاقة (مثل حاسبة وزارة الموارد البشرية)
+export const EOS_REASONS = [
+  ['end', 'انتهاء العقد أو الفصل'], ['resign', 'استقالة'], ['art81', 'ترك العمل (مادة 81)'],
+  ['woman', 'زواج أو ولادة (مادة 87)'], ['force', 'قوة قاهرة'], ['art80', 'فصل (مادة 80)'],
+];
+export function eosb(wage, svc, reason) {
+  if (reason === true) reason = 'resign'; else if (reason === false || !reason) reason = 'end';
   const W = num(wage);
   if (isNaN(W) || W <= 0) return { error: 'اكتب الراتب' };
   if (!(svc >= 0)) return { error: 'المدة غلط' };
   const first = Math.min(svc, 5), rest = Math.max(svc - 5, 0);
   const full = first * W / 2 + rest * W;
   let ratio = 1, note = '';
-  if (resign) {
+  if (reason === 'resign') {
     if (svc < 2) { ratio = 0; note = 'الاستقالة قبل سنتين ما لها مكافأة'; }
     else if (svc <= 5) { ratio = 1 / 3; note = 'ثلث المكافأة (استقالة من سنتين إلى 5 سنوات)'; }
     else if (svc < 10) { ratio = 2 / 3; note = 'ثلثين المكافأة (استقالة بعد 5 سنوات وقبل 10)'; }
     else { ratio = 1; note = 'المكافأة كاملة (استقالة بعد 10 سنوات أو أكثر)'; }
-  }
+  } else if (reason === 'art80') { ratio = 0; note = 'ما فيه مكافأة: الفصل حسب المادة 80 (مخالفة جسيمة)'; }
+  else if (reason === 'art81') note = 'المكافأة كاملة: ترك العمل لأن صاحب العمل أخلّ بالعقد أو اعتدى أو فيه خطر (المادة 81)';
+  else if (reason === 'woman') note = 'المكافأة كاملة: العاملة أنهت العقد خلال 6 أشهر من زواجها أو 3 أشهر من ولادتها (المادة 87)';
+  else if (reason === 'force') note = 'المكافأة كاملة: ترك العمل لقوة قاهرة خارجة عن الإرادة (المادة 87)';
+  else note = 'المكافأة كاملة (المادة 84)';
   return { full: round2(full), value: round2(full * ratio), ratio, note, first: round2(first * W / 2), rest: round2(rest * W) };
 }
 
@@ -106,7 +116,7 @@ export function vat(amount, mode = 'add', rate = 15) {
 }
 
 // ---------- التواريخ ----------
-import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=68';
+import { hToDay, dayToH, monthLen as hLen, Y0 as HY0, Y1 as HY1 } from './hijri/uq.js?v=69';
 const DAY = 864e5;
 export const HMIN = HY0, HMAX = HY1;
 const gLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -221,6 +231,29 @@ export function loan(P, ratePct, months, type = 'flat', fee = 0) {
   const pv = r => r ? monthly * (1 - Math.pow(1 + r, -months)) / r : monthly * months;
   if (pv(0) <= net) lo = hi = 0; else for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (pv(mid) > net) lo = mid; else hi = mid; }
   return { monthly: round2(monthly), total: round2(total), profit: round2(total - P), apr: round2((Math.pow(1 + (lo + hi) / 2, 12) - 1) * 100), aprNominal: round2((lo + hi) / 2 * 1200) };
+}
+
+// كم أقدر آخذ: أعلى مبلغ يتحمله قسط شهري معيّن
+export function maxLoan(inst, ratePct, months, type = 'flat') {
+  if (!(inst > 0) || !(months > 0) || !(ratePct >= 0)) return null;
+  if (type === 'flat') return round2(inst * months / (1 + ratePct / 100 * months / 12));
+  const r = ratePct / 100 / 12; return round2(r ? inst * (1 - Math.pow(1 + r, -months)) / r : inst * months);
+}
+// جدول الأقساط: الربح والأصل كل شهر بالرصيد المتناقص على النسبة الفعلية (طريقة السداد المبكر تقريباً)
+export function schedule(P, monthly, months) {
+  const pv = r => r ? monthly * (1 - Math.pow(1 + r, -months)) / r : monthly * months;
+  let lo = 0, hi = 1; if (pv(0) <= P) hi = 0; else for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (pv(mid) > P) lo = mid; else hi = mid; }
+  // كل شي بالهللة، وآخر شهر يقفل الباقي بالضبط عشان مجموع الأصل = المبلغ
+  const r = (lo + hi) / 2, out = []; let bal = round2(P);
+  for (let k = 1; k <= months; k++) { let prof = round2(bal * r), prin = round2(monthly - prof); if (k === months || prin > bal) { prin = bal; if (k === months) prof = Math.max(0, round2(monthly - prin)); } bal = round2(bal - prin);
+    out.push({ n: k, pay: round2(prin + prof), profit: prof, principal: prin, left: bal }); }
+  return out;
+}
+// أيام العمل من يوم lo لين قبل hi (أرقام أيام من 1970): بدون الجمعة والسبت
+export function workDays(lo, hi) {
+  if (hi <= lo) return 0; const full = Math.floor((hi - lo) / 7); let n = full * 5;
+  for (let d = lo + full * 7; d < hi; d++) { const w = new Date(d * 864e5).getUTCDay(); if (w !== 5 && w !== 6) n++; }
+  return n;
 }
 
 // ===== الآيبان السعودي =====

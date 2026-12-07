@@ -61,8 +61,20 @@ function counted(n, w, fem) {
   return words(n, fem, true) + ' ' + w.one;
 }
 
-const CUR = {
-  sar: { main: { one: 'ريال', two: 'ريالان', few: 'ريالات', many: 'ريالًا' }, sub: { one: 'هللة', two: 'هللتان', few: 'هللات', many: 'هللة' }, fem: false, subFem: true, suffix: ' سعودي', },
+const W = (one, two, few, many) => ({ one, two, few, many });
+const FILS = W('فلس', 'فلسان', 'فلوس', 'فلسًا'), CENT = W('سنت', 'سنتان', 'سنتات', 'سنتًا'), DINAR = W('دينار', 'ديناران', 'دنانير', 'دينارًا'), RIYAL = W('ريال', 'ريالان', 'ريالات', 'ريالًا');
+// العملات: الوحدة، والجزء، وكم جزء في الوحدة
+export const CUR = {
+  sar: { label: 'ريال سعودي', main: RIYAL, sub: W('هللة', 'هللتان', 'هللات', 'هللة'), fem: false, subFem: true, per: 100 },
+  aed: { label: 'درهم إماراتي', main: W('درهم', 'درهمان', 'دراهم', 'درهمًا'), sub: FILS, fem: false, subFem: false, per: 100 },
+  kwd: { label: 'دينار كويتي', main: DINAR, sub: FILS, fem: false, subFem: false, per: 1000 },
+  bhd: { label: 'دينار بحريني', main: DINAR, sub: FILS, fem: false, subFem: false, per: 1000 },
+  qar: { label: 'ريال قطري', main: RIYAL, sub: W('درهم', 'درهمان', 'دراهم', 'درهمًا'), fem: false, subFem: false, per: 100 },
+  omr: { label: 'ريال عماني', main: RIYAL, sub: W('بيسة', 'بيستان', 'بيسات', 'بيسة'), fem: false, subFem: true, per: 1000 },
+  jod: { label: 'دينار أردني', main: DINAR, sub: FILS, fem: false, subFem: false, per: 1000 },
+  egp: { label: 'جنيه مصري', main: W('جنيه', 'جنيهان', 'جنيهات', 'جنيهًا'), sub: W('قرش', 'قرشان', 'قروش', 'قرشًا'), fem: false, subFem: false, per: 100 },
+  usd: { label: 'دولار أمريكي', main: W('دولار', 'دولاران', 'دولارات', 'دولارًا'), sub: CENT, fem: false, subFem: false, per: 100 },
+  eur: { label: 'يورو', main: W('يورو', 'يوروان', 'يورو', 'يورو'), sub: CENT, fem: false, subFem: false, per: 100 },
 };
 
 // التفقيط: النص من رقم مكتوب (يقبل الأرقام العربية والفواصل)
@@ -71,18 +83,18 @@ export function tafqeet(input, currency = 'sar') {
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
   const [ip, dp = ''] = s.split('.');
   if (ip.length > 15) return null;
-  let int = Number(ip), sub = dp ? Math.round(Number('0.' + dp) * 100) : 0;
-  if (sub === 100) { int += 1; sub = 0; }
+  const c = CUR[currency], per = c ? c.per : 100;
+  let int = Number(ip), sub = dp ? Math.round(Number('0.' + dp) * per) : 0;
+  if (sub === per) { int += 1; sub = 0; }
   if (currency === 'none') {
     const w = words(int);
     if (!dp) return w;
     return w + ' فاصلة ' + words(Number(dp.replace(/0+$/, '') || '0'));
   }
-  const c = CUR[currency];
   const parts = [];
   if (int) parts.push(counted(int, c.main, c.fem));
   if (sub) parts.push(counted(sub, c.sub, c.subFem));
-  if (!parts.length) return 'صفر ريال';
+  if (!parts.length) return 'صفر ' + c.main.one;
   return 'فقط ' + parts.join(' و') + ' لا غير';
 }
 
@@ -123,26 +135,33 @@ function plainNumber(text) {
 }
 
 // نص الشيك فيه ريالات وهللات ("ألف ريال وخمسون هللة") — الهللات تصير بعد الفاصلة، مو تنجمع مع الريالات
-const isRiyal = t => ['ريال', 'ريالا', 'ريالات', 'ريالان'].includes(t);
-const isHal = t => ['هلله', 'هللات', 'هللتان'].includes(t);
+// كلمات العملات بعد التطبيع (ة ← ه، أ ← ا، بدون تنوين)
+const MAINW = new Set(['ريال', 'ريالا', 'ريالات', 'ريالان', 'درهم', 'درهما', 'دراهم', 'درهمان', 'دينار', 'دينارا', 'دنانير', 'ديناران', 'دولار', 'دولارا', 'دولارات', 'دولاران', 'جنيه', 'جنيها', 'جنيهات', 'جنيهان', 'يورو', 'يوروان']);
+const SUBW = new Set(['هلله', 'هللات', 'هللتان', 'فلس', 'فلسا', 'فلوس', 'فلسان', 'سنت', 'سنتا', 'سنتات', 'سنتان', 'قرش', 'قرشا', 'قروش', 'قرشان', 'بيسه', 'بيسات', 'بيستان']);
+// الدرهم جزء من الريال القطري، فإذا النص فيه ريال الدرهم يصير جزء مو وحدة
+const DIRHAM = new Set(['درهم', 'درهما', 'دراهم', 'درهمان']), RIYALW = new Set(['ريال', 'ريالا', 'ريالات', 'ريالان']);
+let withRiyal = false;
+const isRiyal = t => MAINW.has(t) && !(withRiyal && DIRHAM.has(t)), isHal = t => SUBW.has(t) || (withRiyal && DIRHAM.has(t)), isDual = t => t.length > 3 && t.endsWith('ان');
 const numTok = t => t !== 'فاصله' && (known(t) || (t.startsWith('و') && known(t.slice(1))));
-export function toNumber(text) {
+// per: كم جزء في الوحدة (100 للريال، 1000 للدينار الكويتي مثلاً)
+export function toNumber(text, per = 100, qar = false) {
   const raw = nz(String(text)).replace(/[،,.\-]/g, ' ').split(/\s+/).filter(Boolean)
     .map(t => t.startsWith('و') && (isRiyal(t.slice(1)) || isHal(t.slice(1))) ? t.slice(1) : t);
+  withRiyal = qar || raw.some(t => RIYALW.has(t));
   const h = raw.findIndex(isHal);
-  if (h < 0) return plainNumber(raw.join(' ')) ?? (raw.includes('ريالان') ? '2' : null);
+  if (h < 0) return plainNumber(raw.join(' ')) ?? (raw.some(t => isRiyal(t) && isDual(t)) ? '2' : null);
   let lastR = -1; for (let k = 0; k < h; k++) if (isRiyal(raw[k])) lastR = k;
   // "ريال واحد": الواحد (مذكر) للريال، والهللة تجي بعده
-  if (lastR >= 0 && lastR + 1 < h && raw[lastR + 1] === 'واحد') lastR++;
+  if (lastR >= 0 && lastR + 1 < h && raw[lastR + 1] === 'واحد' && !(lastR + 2 < h && (raw[lastR + 2] === 'عشر' || raw[lastR + 2] === 'عشره'))) lastR++;
   let j = h; while (j - 1 > lastR && numTok(raw[j - 1])) j--;
   const used = new Set(); for (let k = j; k <= h; k++) used.add(k);
   let hal;
   if (j === h) {
     if (h + 1 < raw.length && (raw[h + 1] === 'واحده' || raw[h + 1] === 'واحد')) used.add(h + 1);
-    hal = raw[h] === 'هللتان' ? 2 : 1;
+    hal = isDual(raw[h]) ? 2 : 1;
   } else { const p = plainNumber(raw.slice(j, h).join(' ')); hal = p === null ? null : parseInt(p, 10); }
   const rest = raw.filter((_, k) => !used.has(k));
-  const riyal = plainNumber(rest.join(' ')) ?? (rest.includes('ريالان') ? '2' : rest.some(isRiyal) ? '1' : '0');
-  if (hal === null || !(hal > 0) || hal >= 100) return riyal;
-  return riyal + '.' + String(hal).padStart(2, '0');
+  const riyal = plainNumber(rest.join(' ')) ?? (rest.some(t => isRiyal(t) && isDual(t)) ? '2' : rest.some(isRiyal) ? '1' : '0');
+  if (hal === null || !(hal > 0) || hal >= per) return riyal;
+  return riyal + '.' + String(hal).padStart(per === 1000 ? 3 : 2, '0');
 }
