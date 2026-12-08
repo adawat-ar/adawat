@@ -1,0 +1,13 @@
+# سيرفر أدوات (adawat-ocr): ينتشر تلقائياً من GitHub لما يندمج تعديل في main
+# مفتاح Claude مو هنا: موجود في Cloudflare كـ Secret باسم ANTHROPIC_API_KEY، والنشر ما يحذفه أبداً
+name = "adawat-ocr"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+keep_vars = true
+
+[secrets]
+required = ["ANTHROPIC_API_KEY"]
+
+[observability]
+enabled = true

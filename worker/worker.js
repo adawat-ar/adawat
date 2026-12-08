@@ -1,0 +1,159 @@
+// سيرفر أدوات: يستقبل صورة من موقع adawat-ar.com ويرسلها لـ Claude يطلّع النص
+// ويدقق الإملاء: يستقبل نص ويرجعه مصحح (task: 'imla')
+// ويصحح القرامر الإنجليزي (task: 'grammar')
+// يتحط في Cloudflare Workers. مفتاح Claude يتحط كـ Secret باسم ANTHROPIC_API_KEY (مو هنا في الكود)
+
+// الموقع، وتطبيق أدوات (المحرك داخل التطبيق يشتغل على localhost:8765)
+const ALLOWED = ['https://adawat-ar.com', 'https://www.adawat-ar.com', 'http://localhost:8765'];
+const MODEL = 'claude-haiku-5-5';
+const MAX_B64 = 2_500_000;          // أقصى حجم للصورة (تقريباً 1.8 ميقا)
+const PER_HOUR = 30;                // أقصى عدد صور لكل جهاز في الساعة
+const SYSTEM = `أنت قارئ نصوص (OCR) دقيق جداً.
+- انسخ كل النص الظاهر في الصورة حرفياً، بنفس الترتيب ونفس تقسيم الأسطر.
+- العربي يبقى عربي، والإنجليزي يبقى إنجليزي، والأرقام مثل ما هي.
+- لا تترجم، ولا تصحح، ولا تلخص، ولا تضيف أي شرح أو مقدمة أو علامات تنسيق.
+- الجداول: كل صف في سطر، والخانات بينها مسافة.
+- إذا ما فيه أي نص في الصورة، اكتب بالضبط: [لا يوجد نص]`;
+
+const MAX_TEXT = 5000;               // أقصى طول للنص في التدقيق
+const IMLA = `أنت مدقق إملائي عربي دقيق.
+صحح الأخطاء الإملائية فقط:
+- الهمزات (أ إ آ ء ؤ ئ) وهمزة الوصل والقطع.
+- التاء المربوطة والهاء، والألف المقصورة والياء، والألف الفارقة.
+- ألف واو الجماعة: قولو ← قولوا، كانو ← كانوا.
+- الكلمات الملتصقة أو المفصولة غلط، والأخطاء الشائعة مثل: انشاء الله ← إن شاء الله، لاكن ← لكن، هاذا ← هذا، اللذين ← الذين.
+- أمثلة ثانية: رايكم ← رأيكم، مقدمه ← مقدمة، ابي ← أبي، اذا ← إذا، الاداره ← الإدارة.
+راجع كل كلمة في النص وحدة وحدة، حتى الكلمات اللي في سطر فيه رابط أو أرقام أو إنجليزي.
+- علامات الترقيم العربية (، ؛ ؟) والمسافات حولها.
+ممنوع:
+- تغيير الكلمات أو الأسلوب أو ترتيب الكلام، أو تحويل العامية للفصحى (اللهجة تبقى مثل ما هي).
+- تصحيح النحو أو الإعراب، أو إضافة تشكيل.
+- إضافة أو حذف أي كلام.
+- تغيير الكلمات الإنجليزية والأرقام والروابط والإيميلات والأسماء.
+لا تكتب أي تفكير أو شرح أو ملاحظات.
+النص يجيك داخل وسم text. اكتب النص بعد التصحيح كاملاً داخل وسم out فقط، بنفس الأسطر والفقرات. إذا ما فيه أخطاء اكتبه مثل ما هو داخل وسم out.`;
+
+const GRAMMAR = `You are a careful English proofreader.
+The input may be one short sentence or a long passage with several paragraphs. Correct every real error in it:
+- grammar: subject-verb agreement, verb tenses and forms, articles (a / an / the), prepositions, plurals, pronouns, comparatives, missing or extra small words (to, is, the, of).
+- spelling, punctuation, and words wrongly joined or split.
+- capitalization: always capitalize the first word of every sentence (also when the text is a single short sentence), the pronoun I, names, days, and months.
+- missing apostrophes: dont → don't, im → I'm, its → it's when it means "it is".
+- clearly wrong word choice only when it is an obvious mistake (their / there, then / than, its / it's, your / you're).
+Do NOT:
+- rephrase, rewrite, shorten, expand, or reorder sentences; do not change the tone, style, or level of formality.
+- replace informal or slang words (u, gonna, wanna, lol, bro); keep them as they are, but still fix the real errors around them. A lowercase "i" as a pronoun is always an error, even in casual text.
+- replace correct words with "better" ones, or change the meaning.
+- add or remove sentences, greetings, or comments; do not translate.
+- change names, numbers, URLs, emails, code, hashtags, emojis, or any non-English words.
+Before answering, check every verb against its subject (I have, he has, they are, she doesn't) and every a / an.
+Examples:
+<text>i has a apple</text> → <out>I have an apple.</out>
+<text>he go school</text> → <out>He goes to school.</out>
+<text>lol i dont know what u mean</text> → <out>Lol, I don't know what u mean.</out>
+<text>Their going to there house</text> → <out>They're going to their house.</out>
+Keep the same line breaks, paragraphs, bullet points, and numbering. Keep the writer's spelling variety (British or American) consistent with the text.
+Do not write any reasoning, explanation, or notes.
+The text arrives inside a text tag. Write the full corrected text inside a single out tag and nothing else. If there are no errors, write the text unchanged inside the out tag.`;
+
+const hits = new Map(); // عداد بسيط لكل جهاز
+
+function cors(origin) {
+  return {
+    'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0],
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Vary': 'Origin',
+  };
+}
+const json = (obj, status, h) => new Response(JSON.stringify(obj), { status, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } });
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin') || '';
+    const h = cors(origin);
+    if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+    // فحص المراقبة: يرد "ok" بدون ما يكلم Claude (عشان التنبيه إذا طاح السيرفر)
+    if (req.method === 'GET' && new URL(req.url).pathname === '/health') return new Response('ok', { status: 200, headers: { 'content-type': 'text/plain' } });
+    if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
+    if (!ALLOWED.includes(origin)) return json({ error: 'origin' }, 403, h);
+    if (!env.ANTHROPIC_API_KEY) { console.log('missing ANTHROPIC_API_KEY'); return json({ error: 'ai' }, 500, h); }
+
+    // حد الاستخدام
+    const ip = req.headers.get('CF-Connecting-IP') || 'x', now = Date.now();
+    const list = (hits.get(ip) || []).filter(t => now - t < 3600_000);
+    if (list.length >= PER_HOUR) return json({ error: 'limit' }, 429, h);
+    list.push(now); hits.set(ip, list);
+    if (hits.size > 5000) hits.clear();
+
+    let body;
+    try { body = await req.json(); } catch (e) { return json({ error: 'bad' }, 400, h); }
+
+    // التدقيق الإملائي العربي، وتصحيح القرامر الإنجليزي
+    if (body && (body.task === 'imla' || body.task === 'grammar')) {
+      const en = body.task === 'grammar', text = body.text;
+      if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT) return json({ error: 'text' }, 400, h);
+      if (en && !/[A-Za-z]{2,}/.test(text)) return json({ error: 'lang' }, 400, h);
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: MODEL, max_tokens: 8000, system: en ? GRAMMAR : IMLA, messages: [{ role: 'user', content: '<text>\n' + text + '\n</text>' }] }),
+      });
+      if (!r.ok) { let detail = ''; try { const e = await r.json(); detail = (e.error && (e.error.type + ': ' + e.error.message)) || ''; } catch (e) {} console.log('claude error', r.status, detail.slice(0, 300)); return json({ error: r.status === 429 || r.status === 529 ? 'busy' : 'ai' }, 502, h); }
+      const data = await r.json();
+      const all = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
+      // ناخذ النص اللي بين <out> و </out> (أي كلام ثاني يتجاهل)
+      // المرشحين: كل نص داخل out، والرد كامل بدون الوسوم. نختار الأقرب للنص الأصلي (التصحيح = تغيير بسيط)
+      const cands = [...all.matchAll(/<out>([\s\S]*?)<\/out>/g)].map(x => x[1]);
+      if (cands.length > 1) cands.push(cands.map(c => c.trim()).join('\n')); // أحياناً يحط كل سطر في وسم لحاله
+      cands.push(all.replace(/<\/?(out|text)>/g, ''));
+      // نقارن الكلمات بعد التوحيد: العربي (الهمزات والتاء المربوطة والألف المقصورة)، والإنجليزي (الحروف الكبيرة والصغيرة)
+      const norm = en ? w => w.toLowerCase().replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}']/gu, '').replace(/^'+|'+$/g, '')
+        : w => w.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]/gu, '');
+      const words = t => t.split(/\s+/).map(norm).filter(Boolean), A = words(text);
+      const score = c => { // نسبة الكلمات المشتركة بالترتيب
+        const B = words(c); if (!B.length) return 0;
+        let prev = new Array(B.length + 1).fill(0);
+        for (let i = 0; i < A.length; i++) { const cur = [0]; for (let j = 0; j < B.length; j++) cur.push(A[i] === B[j] ? prev[j] + 1 : Math.max(prev[j + 1], cur[j])); prev = cur; }
+        return 2 * prev[B.length] / (A.length + B.length);
+      };
+      // الجملة القصيرة ممكن يزيد طولها كثير بالتصحيح (he go school ← He goes to school.)
+      const short = A.length <= 12, lo = en ? (short ? 0.5 : 0.75) : 0.8, hi = en ? (short ? 2.2 : 1.35) : 1.25, min = en && short ? 0.25 : 0.4;
+      const arab = /[\u0621-\u064A]/;
+      let out = null, best = -1;
+      for (const c of cands) {
+        const t = c.replace(/^\s*\n|\n\s*$/g, '').trim(), ratio = t.length / text.trim().length;
+        if (ratio < lo || ratio > hi) continue;
+        if (!en && /[A-Za-z]{3,}/.test(t.replace(/\S*[@.\/]\S*/g, '')) && !/[A-Za-z]{3,}/.test(text)) continue; // ترجمه للإنجليزي
+        if (en && arab.test(t) && !arab.test(text)) continue; // ترجمه للعربي
+        const sc = score(t); if (sc > best) { best = sc; out = t; }
+      }
+      if (out === null || best < min) { console.log(body.task + ' format', all.length); return json({ error: 'ai' }, 502, h); }
+      out = en ? out.replace(/ +([,;:!?.](?:\s|$))/g, '$1') : out.replace(/ +([،؛؟!.:])/g, '$1');
+      return json({ text: out }, 200, h);
+    }
+
+    const image = body && body.image, type = body && body.type;
+    if (typeof image !== 'string' || !image || image.length > MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return json({ error: 'image' }, 400, h);
+    const media = ['image/jpeg', 'image/png', 'image/webp'].includes(type) ? type : 'image/jpeg';
+
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 4000,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: media, data: image } },
+          { type: 'text', text: 'استخرج النص من الصورة.' },
+        ] }],
+      }),
+    });
+    if (!r.ok) { let detail = ''; try { const e = await r.json(); detail = (e.error && (e.error.type + ': ' + e.error.message)) || ''; } catch (e) {} console.log('claude error', r.status, detail.slice(0, 300)); return json({ error: r.status === 429 || r.status === 529 ? 'busy' : 'ai' }, 502, h); }
+    const data = await r.json();
+    let text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
+    if (text === '[لا يوجد نص]') text = '';
+    return json({ text }, 200, h);
+  },
+};
