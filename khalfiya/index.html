@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tcayWf3Kel4Zd3yRl5Ef3R5cMm9j+JJ0n5009frBxBU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hSSgq7XnoT4Qc/h1H33wq6sOyK6NcKmZO7UN1Xr5ESE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إزالة خلفية الصورة وتغييرها | أدوات</title>
@@ -228,7 +228,12 @@ function isGraphic() {
     const g = Math.abs(pix[i] - pix[r]) + Math.abs(pix[i + 1] - pix[r + 1]) + Math.abs(pix[i + 2] - pix[r + 2]) + Math.abs(pix[i] - pix[d]) + Math.abs(pix[i + 1] - pix[d + 1]) + Math.abs(pix[i + 2] - pix[d + 2]);
     if (g < 6) flat++; else if (g >= 40) strong++;
   }
-  return flat / all > 0.45 && strong / all < 0.2;
+  if (!(flat / all > 0.45 && strong / all < 0.2)) return false;
+  // الشعارات ألوانها قليلة. الرسوم ثلاثية الأبعاد (الأفاتار) ناعمة بس فيها ظلال وتدرجات كثيرة، فتروح للذكاء الاصطناعي
+  const bins = new Map();
+  for (let i = 0; i < pix.length; i += 8) { const k = (pix[i] >> 4) << 8 | (pix[i + 1] >> 4) << 4 | pix[i + 2] >> 4; bins.set(k, (bins.get(k) || 0) + 1); }
+  const top = [...bins.values()].sort((a, b) => b - a).slice(0, 8).reduce((a, b) => a + b, 0);
+  return top / (pix.length / 8) > 0.6;
 }
 // ---- تحسين قص الصور (الشعر): نفس فكرة الكروما كي في برامج المونتاج ----
 // نعرف لون الخلفية في كل مكان من الأجزاء اللي الذكاء الاصطناعي متأكد إنها خلفية،
