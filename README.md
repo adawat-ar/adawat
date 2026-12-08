@@ -8,3 +8,13 @@
 مبنية على مكتبة [arabic-match](https://github.com/adawat-ar/arabic-match).
 
 الموقع: https://adawat-ar.com/
+
+## سياسة أمان المحتوى (CSP)
+
+كل صفحة فيها CSP صارمة تمنع أي سكربت غريب. السكربت المكتوب داخل الصفحة مسموح ببصمته (sha256) بس، فإذا عدّلت أي سكربت داخلي شغّل:
+
+```
+python3 tools/csp.py
+```
+
+وللتأكد إن كل البصمات محدّثة: `python3 tools/csp.py --check`
