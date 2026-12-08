@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oua6UsveCyUzutmcCbou3I1C8lNTqYRA7BxSgFoV/GI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oua6UsveCyUzutmcCbou3I1C8lNTqYRA7BxSgFoV/GI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مصحح القرامر الإنجليزي بالذكاء الاصطناعي | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=71">
+<link rel="stylesheet" href="../style.css?v=72">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="مصحح القرامر الإنجليزي بالذكاء الاصطناعي | أدوات"><meta property="og:description" content="صحّح أخطاء القرامر والإملاء وعلامات الترقيم في النص الإنجليزي، من جملة وحدة إلى قطعة كاملة، وشوف كل كلمة انعدلت. مجاني وبدون تسجيل."><meta property="og:url" content="https://adawat-ar.com/grammar/"><meta property="og:image" content="https://adawat-ar.com/og/grammar.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "مصحح القرامر الإنجليزي", "url": "https://adawat-ar.com/grammar/", "description": "صحّح أخطاء القرامر والإملاء وعلامات الترقيم في النص الإنجليزي، من جملة وحدة إلى قطعة كاملة، وشوف كل كلمة انعدلت. مجاني وبدون تسجيل.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "وش الأخطاء اللي يصححها؟", "acceptedAnswer": {"@type": "Answer", "text": "تصريف الأفعال والأزمنة، وa و an و the، وحروف الجر، والجمع، والإملاء، والحروف الكبيرة، وعلامات الترقيم، والكلمات اللي تنخلط مثل their و there."}}, {"@type": "Question", "name": "هل يغيّر أسلوبي؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يصحح الأخطاء بس ويخلي كلامك وأسلوبك ومعناك زي ما هو، وتشوف كل تغيير قبل ما تنسخ."}}, {"@type": "Question", "name": "يصحح جملة وحدة ولا قطعة كاملة؟", "acceptedAnswer": {"@type": "Answer", "text": "الاثنين: جملة قصيرة، أو قطعة فيها أكثر من فقرة ونقاط، لين ٥٠٠٠ حرف، ويحافظ على ترتيب الأسطر والفقرات."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -29,7 +29,7 @@
 <textarea id="inp" dir="ltr" lang="en" spellcheck="false" placeholder="Example: yesterday i go to the market and buyed a apple, then i has went home."></textarea>
 <div class="row"><button class="pri" id="go">✨ صحّح القرامر</button><button id="clear">امسح</button></div>
 <div id="changes" class="note"></div>
-<ul id="list" class="note" dir="ltr" style="padding:0 0 0 22px;margin:4px 0 12px;text-align:left" hidden></ul>
+<ul id="list" class="note glist" dir="ltr" hidden></ul>
 <label><b>بعد التصحيح</b></label>
 <div id="view" class="view" dir="ltr" lang="en" aria-live="polite"><span class="ph">النتيجة تطلع هنا</span></div>
 <div class="row"><button class="pri" id="copy">انسخ النص المصحح</button></div>

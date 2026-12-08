@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u5OoA4b8twMHYdQ+kriiRF3P/+Au6NfmQXzt/SbIVdo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u5OoA4b8twMHYdQ+kriiRF3P/+Au6NfmQXzt/SbIVdo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إنشاء رمز QR | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=71">
+<link rel="stylesheet" href="../style.css?v=72">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="إنشاء رمز QR | أدوات"><meta property="og:description" content="اصنع رمز QR لأي رابط أو نص أو رقم جوال أو شبكة واي فاي، ونزّله صورة. مجاني وبالعربي."><meta property="og:url" content="https://adawat-ar.com/qr/"><meta property="og:image" content="https://adawat-ar.com/og/qr.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "رمز QR", "url": "https://adawat-ar.com/qr/", "description": "اصنع رمز QR لأي رابط أو نص أو رقم جوال أو شبكة واي فاي، ونزّله صورة. مجاني وبالعربي.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل الرمز ينتهي؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، الرمز ثابت ويشتغل على طول."}}, {"@type": "Question", "name": "كيف أسوي رمز للواي فاي؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر واي فاي، واكتب اسم الشبكة والرقم السري، واللي يصوّر الرمز يتصل على طول."}}, {"@type": "Question", "name": "هل أقدر أطبعه؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، نزّله صورة واطبعه بأي مقاس."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -24,9 +24,9 @@
 
 </div></header>
 <main>
-<div class="tabs" role="tablist" style="flex-wrap:wrap"><button class="tab on" data-t="text">رابط أو نص</button><button class="tab" data-t="wifi">واي فاي</button><button class="tab" data-t="card">جهة اتصال</button><button class="tab" data-t="tel">اتصال</button><button class="tab" data-t="sms">رسالة SMS</button><button class="tab" data-t="mail">إيميل</button></div>
+<div class="tabs u-wrap" role="tablist"><button class="tab on" data-t="text">رابط أو نص</button><button class="tab" data-t="wifi">واي فاي</button><button class="tab" data-t="card">جهة اتصال</button><button class="tab" data-t="tel">اتصال</button><button class="tab" data-t="sms">رسالة SMS</button><button class="tab" data-t="mail">إيميل</button></div>
 <section class="panel">
-<div id="pText"><label class="opt" for="txt"><b>الرابط أو النص</b></label><textarea id="txt" class="field" style="min-height:90px" placeholder="مثال: https://adawat-ar.com"></textarea></div>
+<div id="pText"><label class="opt" for="txt"><b>الرابط أو النص</b></label><textarea id="txt" class="field u-h90" placeholder="مثال: https://adawat-ar.com"></textarea></div>
 <div id="pWifi" class="hide">
 <label class="opt" for="ssid"><b>اسم الشبكة</b></label><input id="ssid" class="field" autocomplete="off">
 <label class="opt" for="pass"><b>كلمة المرور</b></label><input id="pass" class="field" autocomplete="off">
@@ -38,14 +38,14 @@
 <label class="opt" for="co"><b>الجهة أو الشركة (اختياري)</b></label><input id="co" class="field" autocomplete="off">
 </div>
 <div id="pTel" class="hide"><label class="opt" for="tn"><b>رقم الجوال</b></label><input id="tn" class="field" inputmode="tel" dir="ltr" autocomplete="off" placeholder="+9665xxxxxxxx">
-<div id="pSms" class="hide"><label class="opt" for="tm"><b>نص الرسالة</b></label><textarea id="tm" class="field" style="min-height:70px"></textarea></div></div>
+<div id="pSms" class="hide"><label class="opt" for="tm"><b>نص الرسالة</b></label><textarea id="tm" class="field u-h70"></textarea></div></div>
 <div id="pMail" class="hide">
 <label class="opt" for="me"><b>الإيميل</b></label><input id="me" class="field" inputmode="email" dir="ltr" autocomplete="off">
 <label class="opt" for="ms"><b>العنوان (اختياري)</b></label><input id="ms" class="field" autocomplete="off">
-<label class="opt" for="mb"><b>الرسالة (اختياري)</b></label><textarea id="mb" class="field" style="min-height:70px"></textarea>
+<label class="opt" for="mb"><b>الرسالة (اختياري)</b></label><textarea id="mb" class="field u-h70"></textarea>
 </div>
 <label class="opt"><b>لون الرمز</b></label>
-<div class="tabs" id="col" style="flex-wrap:wrap"><button class="tab on" data-c="#000000">أسود</button><button class="tab" data-c="#0a2540">كحلي</button><button class="tab" data-c="#0f6e6e">أخضر مزرق</button><button class="tab" data-c="#7a1f2b">عنابي</button><button class="tab" data-c="#1d4ed8">أزرق</button></div>
+<div class="tabs u-wrap" id="col"><button class="tab on" data-c="#000000">أسود</button><button class="tab" data-c="#0a2540">كحلي</button><button class="tab" data-c="#0f6e6e">أخضر مزرق</button><button class="tab" data-c="#7a1f2b">عنابي</button><button class="tab" data-c="#1d4ed8">أزرق</button></div>
 <div class="qrbox"><canvas id="qr"></canvas><span id="ph">الرمز يطلع هنا</span></div>
 <div class="row"><button class="pri" id="dl" disabled>نزّل الرمز</button></div>
 <div class="msg" id="msg"></div>

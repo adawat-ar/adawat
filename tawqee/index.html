@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VDIDWubL9Ad9eDethyFfEkt2xwbuhaz3waSHlqCuX04=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VDIDWubL9Ad9eDethyFfEkt2xwbuhaz3waSHlqCuX04=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>التوقيع على ملف PDF | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=71">
+<link rel="stylesheet" href="../style.css?v=72">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="التوقيع على ملف PDF | أدوات"><meta property="og:description" content="ارسم توقيعك بإصبعك وحطه على ملف PDF في أي مكان، ونزّل الملف موقّع. مجاني."><meta property="og:url" content="https://adawat-ar.com/tawqee/"><meta property="og:image" content="https://adawat-ar.com/og/tawqee.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "توقيع PDF", "url": "https://adawat-ar.com/tawqee/", "description": "ارسم توقيعك بإصبعك وحطه على ملف PDF في أي مكان، ونزّل الملف موقّع. مجاني.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل أقدر أوقع أكثر من مرة؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، تقدر تحط أكثر من توقيع في نفس الصفحة أو في صفحات مختلفة."}}, {"@type": "Question", "name": "هل أقدر أكبّر التوقيع وأدوّره؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، من المربع اللي حول التوقيع: تكبير وتدوير وحذف."}}, {"@type": "Question", "name": "هل أقدر أرفع صورة توقيعي؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، ارفع صورة التوقيع من جهازك."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -32,10 +32,10 @@
 <canvas id="pad" class="pad"></canvas>
 <div class="row"><label class="btn" for="sigf">ارفع صورة التوقيع</label><input type="file" id="sigf" accept="image/*" hidden><button id="clr">امسح التوقيع</button></div>
 </section>
-<section class="panel" style="margin-top:14px"><div class="shead"><b>تعبئة نص أو تاريخ (اختياري)</b></div>
-<div class="row"><input id="tx" class="field" style="flex:1 1 200px" placeholder="مثال: اسمك، رقم الهوية، العنوان" autocomplete="off"><button id="txAdd">أضف النص</button><button id="dtAdd">تاريخ اليوم</button></div>
+<section class="panel u-mt14"><div class="shead"><b>تعبئة نص أو تاريخ (اختياري)</b></div>
+<div class="row"><input id="tx" class="field u-fb200" placeholder="مثال: اسمك، رقم الهوية، العنوان" autocomplete="off"><button id="txAdd">أضف النص</button><button id="dtAdd">تاريخ اليوم</button></div>
 <p class="hint">النص ينحط في الصفحة اللي قدامك، واسحبه لمكانه وكبّره مثل التوقيع.</p></section>
-<div class="shead" style="margin-top:18px"><b>٢. اضغط مكان التوقيع في الصفحة</b><span id="hint">ارسم توقيعك أول</span></div>
+<div class="shead u-mt18"><b>٢. اضغط مكان التوقيع في الصفحة</b><span id="hint">ارسم توقيعك أول</span></div>
 <div id="pages" class="pages"></div>
 <div class="sigbar" id="sigbar"><div class="sigbtns"><button id="add">+ توقيع ثاني</button><button id="all" class="hide">كل الصفحات</button></div></div>
 <div class="row stick"><button class="pri" id="dl" disabled>٣. نزّل الملف الموقّع</button></div>

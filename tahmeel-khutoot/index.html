@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hhmgP77+AR6EkIvY1k2c9FTR1TZLdGLe06fD8JimrHI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-q4+qehAJnVKiUd3s7HYXaET8hgokBCDQmxF/MhDPXF8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحميل الخطوط العربية مجاناً، منها خطوط المصحف | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=71">
+<link rel="stylesheet" href="../style.css?v=72">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="تحميل الخطوط العربية مجاناً، منها خطوط المصحف | أدوات"><meta property="og:description" content="حمّل أكثر من 70 خط عربي مجاني (TTF) بضغطة، منها خط المصحف العثماني لمجمع الملك فهد وأميري قرآن. كل الخطوط مجانية للاستخدام الشخصي والتجاري."><meta property="og:url" content="https://adawat-ar.com/tahmeel-khutoot/"><meta property="og:image" content="https://adawat-ar.com/og/tahmeel-khutoot.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "تحميل الخطوط العربية", "url": "https://adawat-ar.com/tahmeel-khutoot/", "description": "حمّل أكثر من 70 خط عربي مجاني (TTF) بضغطة، منها خط المصحف العثماني لمجمع الملك فهد وأميري قرآن. كل الخطوط مجانية للاستخدام الشخصي والتجاري.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أثبّت الخط في الكمبيوتر؟", "acceptedAnswer": {"@type": "Answer", "text": "افتح ملف الخط واضغط تثبيت (Install). وإذا كان ملف مضغوط، فكّه أول وثبّت كل ملف."}}, {"@type": "Question", "name": "هل أقدر أستخدم الخطوط في شغل تجاري؟", "acceptedAnswer": {"@type": "Answer", "text": "الخطوط في الموقع ترخيصها مجاني، وأغلبها يسمح بالاستخدام التجاري. شيك على ترخيص الخط إذا كان المشروع كبير."}}, {"@type": "Question", "name": "ليش بعض الخطوط تنزل ملف مضغوط؟", "acceptedAnswer": {"@type": "Answer", "text": "لأن فيها أكثر من وزن (عريض وخفيف وغيرها)، فتنزل كلها في ملف واحد."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -25,9 +25,9 @@
 </div></header>
 <main>
 <input id="q" class="field" placeholder="ابحث عن خط" autocomplete="off" aria-label="ابحث عن خط">
-<div class="shead" style="margin-top:16px"><b>خطوط المصحف الشريف</b></div>
+<div class="shead u-mt16"><b>خطوط المصحف الشريف</b></div>
 <div id="lq" class="flist"></div>
-<div class="shead" style="margin-top:20px"><b>كل الخطوط</b></div>
+<div class="shead u-mt20"><b>كل الخطوط</b></div>
 <div id="la" class="flist"></div>
 <div class="msg" id="msg"></div>
 <!--seo--><section class="about"><h2>عن الأداة</h2><p>حمّل أكثر من 70 خط عربي مجاني بصيغة TTF، منها خط المصحف العثماني، وشوف شكل كل خط قبل ما تحمّله.</p><h2>أسئلة شائعة</h2><div class="faq"><details><summary>كيف أثبّت الخط في الكمبيوتر؟</summary><p>افتح ملف الخط واضغط تثبيت (Install). وإذا كان ملف مضغوط، فكّه أول وثبّت كل ملف.</p></details><details><summary>هل أقدر أستخدم الخطوط في شغل تجاري؟</summary><p>الخطوط في الموقع ترخيصها مجاني، وأغلبها يسمح بالاستخدام التجاري. شيك على ترخيص الخط إذا كان المشروع كبير.</p></details><details><summary>ليش بعض الخطوط تنزل ملف مضغوط؟</summary><p>لأن فيها أكثر من وزن (عريض وخفيف وغيرها)، فتنزل كلها في ملف واحد.</p></details></div><h2>أدوات قريبة</h2><div class="grid rel"><a class="tile" href="../naskh/"><b>مصلح النص العربي</b></a><a class="tile" href="../istikhraj/"><b>استخراج النص من الصورة</b></a><a class="tile" href="../imla/"><b>المدقق الإملائي</b></a></div></section><!--/seo-->
@@ -50,10 +50,13 @@ const TAGS = [[/quran|uthman|hafs|mushaf|scheherazade/i, 'قران قرآن مص
   [/typewriter|code|pixel/i, 'آلة كاتبة برمجة']];
 const fnorm = t => String(t).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const tags = n => TAGS.filter(([re]) => re.test(n)).map(([, t]) => t).join(' ');
-const card = (f, i, quran) => '<div class="fitem" data-n="' + esc(fnorm(f[0] + ' ' + f[1] + ' ' + tags(f[0]) + (quran ? ' قران مصحف' : ''))) + '"><div class="fsample" style="font-family:\'' + esc(f[0]) + '\',serif">' + (quran ? QS : SAMPLE) + '</div>' +
+const card = (f, i, quran) => '<div class="fitem" data-n="' + esc(fnorm(f[0] + ' ' + f[1] + ' ' + tags(f[0]) + (quran ? ' قران مصحف' : ''))) + '"><div class="fsample" data-ff="' + esc(f[0]) + '">' + (quran ? QS : SAMPLE) + '</div>' +
   '<div class="fbar"><span><b>' + esc(f[1]) + '</b><em>' + (f[2].length > 1 ? f[2].length.toLocaleString('ar') + ' أوزان' : 'وزن واحد') + '</em></span><button class="pri" data-k="' + (quran ? 'q' : 'a') + i + '">تحميل</button></div></div>';
+// الخط لكل عينة يتحط من الجافاسكربت (سياسة الأمان تمنع style داخل الـ HTML)
+const ff = () => document.querySelectorAll('.fsample[data-ff]').forEach(e => { e.style.fontFamily = JSON.stringify(e.dataset.ff) + ',serif'; e.removeAttribute('data-ff'); });
 $('lq').innerHTML = QURAN.map((f, i) => card(f, i, true)).join('');
 $('la').innerHTML = REST.map((f, i) => card(f, i, false)).join('');
+ff();
 // نعرض كل خط بشكله: نحمّل بس الحروف اللي في العينة، وأول ما يقرب الكرت من الشاشة
 const loaded = new Set();
 function preview(f, quran) {
@@ -71,7 +74,7 @@ fetch('../fonts/list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : [
   for (const x of list) {
     if (!x || !x.name || !x.file) continue;
     const i = REST.push([x.name, x.name, [[400, '../fonts/' + encodeURIComponent(x.file)]]]) - 1;
-    $('la').insertAdjacentHTML('afterbegin', card(REST[i], i, false));
+    $('la').insertAdjacentHTML('afterbegin', card(REST[i], i, false)); ff();
     io.observe($('la').firstElementChild);
   }
 }).catch(() => {});

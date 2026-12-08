@@ -336,3 +336,13 @@ header p{color:#c9d8e8;opacity:1}
 .tbl th{background:light-dark(#eef2f7,#1b2741);color:var(--mut);font-size:12px;font-weight:700;padding:8px 6px}
 .tbl td{padding:7px 6px;text-align:center;border-top:1px solid var(--line)}
 .tbl tr.on td{background:light-dark(#fff8e6,#2c2513);font-weight:700}
+
+/* أنماط كانت مكتوبة داخل الصفحات (style="…")، انتقلت هنا عشان سياسة الأمان تمنع الأنماط الداخلية.
+   !important عشان تاخذ نفس أولوية النمط الداخلي القديم */
+.u-m0{margin:0!important}.u-mt8{margin-top:8px!important}.u-mt10{margin:10px 0 0!important}.u-mt14{margin-top:14px!important}.u-mt16{margin-top:16px!important}.u-mt18{margin-top:18px!important}.u-mt20{margin-top:20px!important}
+.u-h70{min-height:70px!important}.u-h90{min-height:90px!important}.u-h260{min-height:260px!important}.u-mh38{min-height:38px!important}
+.u-f1{flex:1!important}.u-fb200{flex:1 1 200px!important}.u-wrap{flex-wrap:wrap!important}.u-w100{width:100%!important}.u-fs18{font-size:18px!important}.u-span{grid-column:1/-1!important;margin:0!important}
+.glist{padding:0 0 0 22px!important;margin:4px 0 12px!important;text-align:left!important}
+.iban-in{font-size:clamp(15px,4.6vw,22px)!important;letter-spacing:0!important}.iban-fmt{text-align:center!important;font-size:18px!important;letter-spacing:1px!important}
+.sw i.bg-w{background:#fff!important}.sw i.bg-b{background:#1e6fd9!important}.sw i.bg-g{background:#d9dde1!important}
+.logo-prev{max-height:90px!important;background:#fff!important;padding:6px!important;border-radius:8px!important;margin-top:8px!important}

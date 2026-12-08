@@ -142,7 +142,7 @@
   // نحولها لمربع عائم (يمين/يسار) يلتف حوله الكلام، بلونه وحدوده
   function fixShapes(root) {
     for (const svg of [...root.querySelectorAll('svg')]) {
-      const st = svg.getAttribute('style') || ''; if (!/position\s*:\s*absolute/.test(st)) continue;
+      const st = svg.getAttribute('data-style') || svg.getAttribute('style') || ''; if (!/position\s*:\s*absolute/.test(st)) continue;
       const get = k => { const m = st.match(new RegExp('(?:^|;)\\s*' + k + '\\s*:\\s*([^;]+)')); return m ? m[1].trim() : ''; };
       const fo = svg.querySelector('foreignObject'), im = svg.querySelector('image'), g = svg.querySelector('g');
       if (!fo && !im) continue;
@@ -457,16 +457,20 @@
     // المستند داخل Shadow DOM: تنسيقات الصفحة (الموقع) ما تأثر على شكله، ونفس الشكل في القياس والرسم
     host.style.cssText = 'all:initial;position:fixed;left:-20000px;top:0;width:1400px;pointer-events:none;background:#fff;direction:ltr';
     const root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-    const css = document.createElement('div'); root.append(css); const body = document.createElement('div'); body.style.cssText = 'all:initial;display:block'; root.append(body);
+    // تنسيقات المستند (<style>) تنحط في عنصر برا الصفحة، وتنطبق عن طريق adoptedStyleSheets:
+    // سياسة الأمان في الموقع تمنع <style> الداخلي، وهذي الطريقة مسموحة وتشتغل بنفس الشكل في التطبيق
+    const boxes = [];
+    const adopt = () => { const all = boxes.flatMap(b => [...b.querySelectorAll('style')]); if (root.adoptedStyleSheets && window.CSSStyleSheet) root.adoptedStyleSheets = all.map(s => { const sh = new CSSStyleSheet(); sh.replaceSync(s.textContent); return sh; }); else for (const s of all) root.append(s.cloneNode(true)); };
+    const css = document.createElement('div'); boxes.push(css); const body = document.createElement('div'); body.style.cssText = 'all:initial;display:block'; root.append(body); boxes.push(body);
     document.body.append(host); let altHF = null; KEEP = new Set();
     const RO = { className: 'docx', inWrapper: false, ignoreWidth: false, ignoreHeight: false, breakPages: true, ignoreLastRenderedPageBreak: false, renderHeaders: true, renderFooters: true, renderFootnotes: true, renderEndnotes: true, useBase64URL: true, experimental: true };
     try {
       try {
         let alt = null; try { const f = await fixCs(buf); buf = f.buf; alt = f.alt; KEEP = f.keep; } catch (e) { /* ملف غريب: نكمل بدون التعديل */ }
-        await window.docx.renderAsync(buf, body, css, RO);
+        await window.docx.renderAsync(buf, body, css, RO); adopt();
         body.querySelectorAll(':scope > section').forEach((s, i) => { s.dataset.o = i; });
         if (alt) { // نرسمه مرة ثانية بدون "صفحة أولى مختلفة" عشان ناخذ الرأس والتذييل العادي لكل صفحة
-          try { const b2 = document.createElement('div'), c2 = document.createElement('div'); root.append(c2, b2); await window.docx.renderAsync(alt, b2, c2, RO); altHF = [...b2.querySelectorAll(':scope > section')].map(s => [s.querySelector(':scope > header'), s.querySelector(':scope > footer')]); b2.remove(); c2.remove(); } catch (e) { altHF = null; }
+          try { const b2 = document.createElement('div'), c2 = document.createElement('div'); boxes.push(c2, b2); root.append(b2); await window.docx.renderAsync(alt, b2, c2, RO); adopt(); altHF = [...b2.querySelectorAll(':scope > section')].map(s => [s.querySelector(':scope > header'), s.querySelector(':scope > footer')]); b2.remove(); c2.remove(); } catch (e) { altHF = null; }
         }
       } catch (e) { throw fail('docx'); }
       // صور المستند والخطوط تخلص تحميل قبل القياس
@@ -476,6 +480,7 @@
       const BUL = { f0b7: '•', f0a7: '▪', f0a8: '□', f06c: '●', f06e: '■', f0d8: '➢', f076: '❖', f0fc: '✓', f0e0: '➔', f0a1: '○', f0d0: '–', f02d: '–' };
       const bul = t => t.replace(/\\(f0[0-9a-f]{2})\s?/gi, (m, c) => BUL[c.toLowerCase()] || '•').replace(/[\uf000-\uf0ff]/g, c => BUL[c.charCodeAt(0).toString(16)] || '•');
       for (const s0 of [...css.querySelectorAll('style'), ...body.querySelectorAll('style')]) s0.textContent = bul(s0.textContent);
+      adopt();
       const pages = paginate(body);
       if (!pages.length) throw fail('empty');
       if (altHF) for (const p of pages) if (p.dataset.clone && altHF[p.dataset.o]) {
