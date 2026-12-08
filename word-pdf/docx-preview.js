@@ -2893,7 +2893,8 @@
             result.setAttribute("class", className);
         if (style) {
             if (isString(style)) {
-                result.setAttribute("style", style);
+                result.style.cssText = style; // أدوات: بدل setAttribute عشان سياسة الأمان (CSP) تسمح فيه
+                if (ns) result.setAttribute("data-style", style); // النص الأصلي (فيه mso-position…) لأن cssText يشيل اللي المتصفح ما يعرفه
             }
             else {
                 Object.assign(result.style, style);

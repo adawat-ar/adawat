@@ -1,7 +1,8 @@
 # يحدّث سياسة أمان المحتوى (CSP) في كل صفحات الموقع
-# كل سكربت مكتوب داخل الصفحة يحتاج بصمة sha256، فإذا عدّلت أي سكربت داخلي شغّل:
+# كل سكربت وكل <style> مكتوب داخل الصفحة يحتاج بصمة sha256، فإذا عدّلت أي سكربت أو <style> داخلي شغّل:
 #   python3 tools/csp.py
-# وإلا المتصفح بيمنع السكربت والأداة بتتعطل.
+# وإلا المتصفح بيمنع السكربت (والأداة بتتعطل) أو التنسيق (والصفحة بتخرب).
+# ممنوع style="…" داخل الـ HTML (حتى داخل نص يتحط بـ innerHTML): استخدم كلاس في style.css، أو el.style من الجافاسكربت.
 import base64, glob, hashlib, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +11,7 @@ POLICY = [
     "default-src 'self'",
     "script-src 'self' {hashes} 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com",
     "worker-src 'self' blob:",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' {styles} https://fonts.googleapis.com",
     "font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
@@ -25,6 +26,7 @@ POLICY = [
 # صفحات تحتاج استثناء: مكتبة heic2any مبنية بـ Emscripten وتحتاج new Function لتشتغل
 EXTRA = {'heic': "'unsafe-eval'"}
 
+STYLE = re.compile(r'<style(?:\s[^>]*)?>(.*?)</style>', re.S)
 INLINE = re.compile(r'<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', re.S)
 META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
 
@@ -38,7 +40,12 @@ def build(html, page=''):
         hashes.append(f"'sha256-{d}'")
     if page in EXTRA:
         hashes.append(EXTRA[page])
-    return '; '.join(POLICY).replace('{hashes}', ' '.join(hashes)).replace('  ', ' ')
+    sh = []
+    for body in STYLE.findall(html):
+        d = base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode()
+        if f"'sha256-{d}'" not in sh:
+            sh.append(f"'sha256-{d}'")
+    return '; '.join(POLICY).replace('{hashes}', ' '.join(hashes)).replace('{styles}', ' '.join(sh)).replace('  ', ' ')
 
 
 def main():

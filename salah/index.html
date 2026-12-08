@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NfKMD+G3gIpptm27yYKTSly8sToSjITdKHrQDyz/UUA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zGMidRAMp0nJ3BILI0ktgpWG9TsB/+V18lLyr/fdAAI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-XWh+aanycp1AejW0aw+bAOWLU3V4NN0oL/AUdPFdvpo=' 'sha256-3ulYhkmdM2oWf2xRkCS4FyDt8bg9ETAsEph+r3yWECc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مواقيت الصلاة اليوم في السعودية | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=71">
+<link rel="stylesheet" href="../style.css?v=72">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="مواقيت الصلاة اليوم في السعودية | أدوات"><meta property="og:description" content="مواقيت الصلاة اليوم لكل مدن السعودية حسب تقويم أم القرى، أو حسب موقعك، مع الوقت الباقي على الصلاة الجاية."><meta property="og:url" content="https://adawat-ar.com/salah/"><meta property="og:image" content="https://adawat-ar.com/og/salah.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "مواقيت الصلاة", "url": "https://adawat-ar.com/salah/", "description": "مواقيت الصلاة اليوم لكل مدن السعودية حسب تقويم أم القرى، أو حسب موقعك، مع الوقت الباقي على الصلاة الجاية.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "على أي تقويم المواقيت؟", "acceptedAnswer": {"@type": "Answer", "text": "أم القرى: الفجر 18.5 درجة، والعشاء بعد المغرب بساعة ونص، وبساعتين في رمضان."}}, {"@type": "Question", "name": "ليش يختلف الوقت دقيقة عن المسجد؟", "acceptedAnswer": {"@type": "Answer", "text": "المساجد تعتمد تقويم المدينة، والحساب هنا للنقطة نفسها، فممكن يفرق دقيقة أو دقيقتين."}}, {"@type": "Question", "name": "هل تشتغل المواقيت لو أنا برا السعودية؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، اضغط \"موقعي\" وتنحسب لمكانك بتوقيت جهازك، بس على طريقة أم القرى."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -25,12 +25,12 @@
 </div></header>
 <main>
 <style>.pt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.pt .stat{text-align:center}.pt .stat.now{outline:2px solid var(--gold,#d4a94e);background:#fff8e6}</style>
-<div class="row"><select id="city" class="field" style="flex:1" aria-label="المدينة"></select><button id="loc">📍 موقعي</button></div>
-<div class="stats s2"><div class="stat"><b id="nx">—</b><span id="nxL">الصلاة الجاية</span></div><div class="stat"><b id="dt" style="font-size:18px">—</b><span id="dtH"></span></div></div>
+<div class="row"><select id="city" class="field u-f1" aria-label="المدينة"></select><button id="loc">📍 موقعي</button></div>
+<div class="stats s2"><div class="stat"><b id="nx">—</b><span id="nxL">الصلاة الجاية</span></div><div class="stat"><b id="dt" class="u-fs18">—</b><span id="dtH"></span></div></div>
 <div class="pt" id="pt"></div>
 <p class="hint" id="note"></p>
 <style>.qb{display:flex;gap:16px;align-items:center;margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.qb.ok{border:2px solid #16a34a}.dial{position:relative;width:110px;height:110px;flex:none}.rose{position:absolute;inset:0;border-radius:50%;border:1px solid var(--line);background:light-dark(#eef2f7,#1b2741);transition:transform .2s}.rose i{position:absolute;font-style:normal;font-size:12px;color:var(--mut)}.rose .n{top:4px;left:50%;transform:translateX(-50%);color:#c62828;font-weight:700}.rose .s{bottom:4px;left:50%;transform:translateX(-50%)}.rose .e{right:6px;top:50%;transform:translateY(-50%)}.rose .w{left:6px;top:50%;transform:translateY(-50%)}.arw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:transform .2s}.arw svg{width:56px;height:56px}.qb b{display:block;font-size:22px;color:var(--navy)}.qb small{color:var(--mut);display:block;line-height:1.6}</style>
-<div class="qb" id="qb"><div class="dial"><div class="rose" id="rose"><i class="n">ش</i><i class="s">ج</i><i class="e">ق</i><i class="w">غ</i></div><div class="arw" id="arw"><svg viewBox="0 0 24 24"><path fill="#d4a94e" d="M12 2 19 21 12 17 5 21z"/></svg></div></div><div><small>اتجاه القبلة</small><b id="qd">—</b><small id="qt"></small><button id="cmp" style="margin-top:8px;min-height:38px">شغّل البوصلة</button></div></div>
+<div class="qb" id="qb"><div class="dial"><div class="rose" id="rose"><i class="n">ش</i><i class="s">ج</i><i class="e">ق</i><i class="w">غ</i></div><div class="arw" id="arw"><svg viewBox="0 0 24 24"><path fill="#d4a94e" d="M12 2 19 21 12 17 5 21z"/></svg></div></div><div><small>اتجاه القبلة</small><b id="qd">—</b><small id="qt"></small><button id="cmp" class="u-mt8 u-mh38">شغّل البوصلة</button></div></div>
 <div class="row"><button id="mb">جدول الشهر كامل</button></div>
 <div id="M" hidden></div>
 <div class="msg" id="msg"></div>
@@ -103,7 +103,7 @@ function drawMonth() {
   let h = '<div class="tblw"><table class="tbl"><tr><th>اليوم</th>' + keys.map(k => '<th>' + NAMES[k] + '</th>').join('') + '</tr>';
   for (let d = 1; d <= n; d++) { const day = new Date(y, m, d, 12), t = times(day), hd = C.toH(C.toGDay(ymdOf(day)));
     h += '<tr' + (d === today.getDate() ? ' class="on"' : '') + '><td>' + d + (hd ? ' · ' + hd.d : '') + '</td>' + keys.map(k => '<td>' + fmtT(t[k]).replace(/\s?[صم]$/, '') + '</td>').join('') + '</tr>'; }
-  $('M').innerHTML = '<p class="hint" style="margin:10px 0 0">' + GM[m] + ' ' + y + ' — الرقم الأول اليوم الميلادي، والثاني اليوم الهجري.</p>' + h + '</table></div>';
+  $('M').innerHTML = '<p class="hint u-mt10">' + GM[m] + ' ' + y + ' — الرقم الأول اليوم الميلادي، والثاني اليوم الهجري.</p>' + h + '</table></div>';
 }
 $('mb').addEventListener('click', () => { monthOn = !monthOn; drawMonth(); });
 function setPlace(c, name, z) {
