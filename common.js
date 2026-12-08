@@ -180,7 +180,7 @@ export async function pdfBytes(file, msgEl) {
   // أول محاولة بدون كلمة مرور (أغلب كشوف البنوك كذا)، وإذا ما نفع نطلبها
   let out = await qpdfRun(u, '');
   for (let i = 0; !out && i < 3; i++) {
-    const pw = window.prompt(i ? 'كلمة المرور غلط. اكتبها مرة ثانية:' : 'الملف "' + file.name + '" محمي بكلمة مرور. اكتبها عشان نفتحه (ما تطلع من جهازك):');
+    const pw = window.prompt(i ? 'كلمة المرور غلط. اكتبها مرة ثانية:' : 'الملف "' + file.name + '" محمي بكلمة مرور. اكتبها عشان نفتحه:');
     if (pw === null) break;
     out = await qpdfRun(u, pw);
   }
