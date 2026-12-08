@@ -8,14 +8,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 POLICY = [
     "default-src 'self'",
-    "script-src 'self' {hashes} 'wasm-unsafe-eval' https://cdn.jsdelivr.net",
+    "script-src 'self' {hashes} 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com",
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net"
-    " https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co",
+    " https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co"
+    " https://cloudflareinsights.com",  # إحصائيات Cloudflare Web Analytics
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
