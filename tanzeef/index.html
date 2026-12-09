@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2/jLIfxHvQHF3THJZ5VCTLdimVJOwamd3nfaDfznbcQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2e2aSMUOanlW1dmcdrFcmK99SOweoow7Xf5+wwrZdTo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تنظيف قوائم الأسماء واكتشاف المكرر | أدوات</title>
@@ -263,7 +263,7 @@ function save(aoa, suffix, msgText) {
 $('dl').addEventListener('click', () => save(outRows(), 'منظف', 'تم تنزيل الملف الكامل ✓'));
 $('dlUniq').addEventListener('click', () => { const a = uniqRows(); save(a, 'بدون تكرار', 'تم التنزيل ✓ ' + (a.length - 1).toLocaleString('ar') + ' صف بدل ' + rows.length.toLocaleString('ar') + '.'); });
 $('cp').addEventListener('click', async () => {
-  const csv = outRows().map(r => r.map(c => { c = String(c ?? ''); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\n');
+  const csv = outRows().map(r => r.map(c => { c = String(c ?? ''); if (/^\s*[=+\-@\t\r]/.test(c)) c = "'" + c; return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\n');
   try { await navigator.clipboard.writeText(csv); $('dlMsg').className = 'msg'; $('dlMsg').textContent = 'انسخ ✓ الصقه في Excel.'; }
   catch (e) { $('dlMsg').className = 'msg w'; $('dlMsg').textContent = 'المتصفح منع النسخ.'; }
 });

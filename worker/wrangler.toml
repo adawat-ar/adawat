@@ -6,6 +6,25 @@ compatibility_date = "2025-06-01"
 workers_dev = true
 keep_vars = true
 
+# حد الاستخدام من Cloudflare (ما يحتاج إعداد): المدة لازم 10 أو 60 ثانية
+# PER_IP: لكل جهاز 15 طلب في الدقيقة (تحويل PDF مصوّر يرسل صفحة صفحة)
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 15
+  period = 60
+
+# ALL: سقف لكل الطلبات مع بعض، عشان ما يصرف أحد رصيد Claude لو جاب عناوين كثيرة
+[[ratelimits]]
+name = "ALL"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
 [secrets]
 required = ["ANTHROPIC_API_KEY"]
 

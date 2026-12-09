@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 POLICY = [
     "default-src 'self'",
-    "script-src 'self' {hashes} 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com",
+    "script-src 'self' {hashes} 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com",
     "worker-src 'self' blob:",
     "style-src 'self' {styles} https://fonts.googleapis.com",
     "font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net",
