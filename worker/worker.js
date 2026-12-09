@@ -15,6 +15,7 @@ const SYSTEM = `أنت قارئ نصوص (OCR) دقيق جداً.
 - الجداول: كل صف في سطر، والخانات بينها مسافة.
 - إذا ما فيه أي نص في الصورة، اكتب بالضبط: [لا يوجد نص]`;
 
+const MAX_BODY = 2_600_000;          // أقصى حجم للطلب كامل
 const MAX_TEXT = 5000;               // أقصى طول للنص في التدقيق
 const IMLA = `أنت مدقق إملائي عربي دقيق.
 صحح الأخطاء الإملائية فقط:
@@ -79,15 +80,30 @@ export default {
     if (!ALLOWED.includes(origin)) return json({ error: 'origin' }, 403, h);
     if (!env.ANTHROPIC_API_KEY) { console.log('missing ANTHROPIC_API_KEY'); return json({ error: 'ai' }, 500, h); }
 
+    // حد الحجم: نرفض الطلب الكبير قبل ما نقرأه (أكبر طلب مسموح = صورة 2.5 مليون حرف + هامش)
+    const len = +(req.headers.get('Content-Length') || 0);
+    if (len > MAX_BODY) return json({ error: 'big' }, 413, h);
+
     // حد الاستخدام
-    const ip = req.headers.get('CF-Connecting-IP') || 'x', now = Date.now();
+    // عنوان IPv6 نعتبر أول 4 أجزاء منه جهاز واحد (عشان ما يتجاوز الحد بتغيير العنوان)
+    const raw = req.headers.get('CF-Connecting-IP') || 'x';
+    const ip = raw.includes(':') ? raw.split(':').slice(0, 4).join(':') : raw, now = Date.now();
+    // 1) حد Cloudflare الثابت: ما ينمسح، ومشترك بين كل نسخ السيرفر في نفس الموقع
+    if (env.PER_IP && !(await env.PER_IP.limit({ key: ip })).success) return json({ error: 'limit' }, 429, h);
+    if (env.ALL && !(await env.ALL.limit({ key: 'all' })).success) return json({ error: 'busy' }, 429, h);
+    // 2) حد الساعة لكل جهاز (داخل نسخة السيرفر)
     const list = (hits.get(ip) || []).filter(t => now - t < 3600_000);
     if (list.length >= PER_HOUR) return json({ error: 'limit' }, 429, h);
-    list.push(now); hits.set(ip, list);
-    if (hits.size > 5000) hits.clear();
+    hits.delete(ip); list.push(now); hits.set(ip, list);
+    // إذا كبرت القائمة نحذف الأقدم بس (ما نمسح الكل، وإلا أي أحد يقدر يصفّر الحد)
+    if (hits.size > 5000) { for (const k of hits.keys()) { hits.delete(k); if (hits.size <= 4000) break; } }
 
     let body;
-    try { body = await req.json(); } catch (e) { return json({ error: 'bad' }, 400, h); }
+    try {
+      const buf = await req.arrayBuffer();
+      if (buf.byteLength > MAX_BODY) return json({ error: 'big' }, 413, h);
+      body = JSON.parse(new TextDecoder().decode(buf));
+    } catch (e) { return json({ error: 'bad' }, 400, h); }
 
     // التدقيق الإملائي العربي، وتصحيح القرامر الإنجليزي
     if (body && (body.task === 'imla' || body.task === 'grammar')) {

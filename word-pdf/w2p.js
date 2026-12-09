@@ -463,7 +463,7 @@
     const adopt = () => { const all = boxes.flatMap(b => [...b.querySelectorAll('style')]); if (root.adoptedStyleSheets && window.CSSStyleSheet) root.adoptedStyleSheets = all.map(s => { const sh = new CSSStyleSheet(); sh.replaceSync(s.textContent); return sh; }); else for (const s of all) root.append(s.cloneNode(true)); };
     const css = document.createElement('div'); boxes.push(css); const body = document.createElement('div'); body.style.cssText = 'all:initial;display:block'; root.append(body); boxes.push(body);
     document.body.append(host); let altHF = null; KEEP = new Set();
-    const RO = { className: 'docx', inWrapper: false, ignoreWidth: false, ignoreHeight: false, breakPages: true, ignoreLastRenderedPageBreak: false, renderHeaders: true, renderFooters: true, renderFootnotes: true, renderEndnotes: true, useBase64URL: true, experimental: true };
+    const RO = { className: 'docx', inWrapper: false, ignoreWidth: false, ignoreHeight: false, breakPages: true, ignoreLastRenderedPageBreak: false, renderHeaders: true, renderFooters: true, renderFootnotes: true, renderEndnotes: true, useBase64URL: true, experimental: true, renderAltChunks: false };
     try {
       try {
         let alt = null; try { const f = await fixCs(buf); buf = f.buf; alt = f.alt; KEEP = f.keep; } catch (e) { /* ملف غريب: نكمل بدون التعديل */ }
@@ -496,10 +496,22 @@
         const sz = pages.map(p => [Math.round(p.getBoundingClientRect().width), Math.round(pageBox(p).h)]);
         // الصفحات المتتالية بنفس المقاس تنطبع مع بعض (الطباعة تقبل مقاس واحد كل مرة)
         const groups = [];
+        // تنظيف محتوى الملف قبل ما يروح لطباعة الجوال: بدون إطارات أو سكربتات أو روابط خطيرة
+        const clean = n => {
+          n.querySelectorAll('iframe,frame,script,object,embed,form,base,meta,link').forEach(e => e.remove());
+          [n, ...n.querySelectorAll('*')].forEach(e => {
+            for (const a of [...e.attributes]) {
+              const k = a.name.toLowerCase();
+              if (k.startsWith('on') || k === 'srcdoc' || k === 'formaction') e.removeAttribute(a.name);
+              else if ((k === 'href' || k === 'xlink:href') && !/^\s*(https?:|mailto:|#)/i.test(a.value)) e.removeAttribute(a.name);
+            }
+          });
+          return n;
+        };
         sz.forEach(([w, h], i) => { const g = groups[groups.length - 1]; if (g && Math.abs(g.w - w) <= 1 && Math.abs(g.h - h) <= 1) g.idx.push(i); else groups.push({ w, h, idx: [i] }); });
-        const page = (w, h, idx) => '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + String(opt.name || '').replace(/[<&]/g, '') + '</title><style>@page{size:' + w + 'px ' + h + 'px;margin:0}html,body{margin:0;padding:0;background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+        const page = (w, h, idx) => '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src \'none\'; object-src \'none\'; frame-src \'none\'; base-uri \'none\'; form-action \'none\'"><title>' + String(opt.name || '').replace(/[<&]/g, '') + '</title><style>@page{size:' + w + 'px ' + h + 'px;margin:0}html,body{margin:0;padding:0;background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
           + 'section.docx{margin:0!important;box-shadow:none!important;width:' + w + 'px!important;height:' + h + 'px!important;min-height:0!important;overflow:hidden!important;break-after:page;page-break-after:always;break-inside:avoid}section.docx:last-of-type{break-after:auto;page-break-after:auto}</style>'
-          + styles + '</head><body>' + idx.map(i => { const c = pages[i].cloneNode(true); c.removeAttribute('data-o'); c.removeAttribute('data-clone'); return c.outerHTML; }).join('') + '</body></html>';
+          + styles + '</head><body>' + idx.map(i => { const c = clean(pages[i].cloneNode(true)); c.removeAttribute('data-o'); c.removeAttribute('data-clone'); return c.outerHTML; }).join('') + '</body></html>';
         return { pages: pages.length, groups: groups.map(g => ({ w: g.w, h: g.h, n: g.idx.length, html: page(g.w, g.h, g.idx) })), layer: pages.map((p, i) => ({ h: sz[i][1], lines: layerOf(p, sz[i][1]) })) };
       }
       const doc = await PDFDocument.create(); doc.registerFontkit(window.fontkit);

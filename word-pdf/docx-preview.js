@@ -3606,6 +3606,7 @@ section.${c}>footer { z-index: 1; }
             if (!this.options.renderAltChunks)
                 return null;
             var result = this.h({ tagName: "iframe" });
+            result.setAttribute("sandbox", ""); // محتوى من الملف: بدون سكربتات وبأصل منفصل
             this.tasks.push(this.document.loadAltChunk(elem.id, this.currentPart).then(x => {
                 result.srcdoc = x;
             }));
@@ -3992,7 +3993,7 @@ section.${c}>footer { z-index: 1; }
         useBase64URL: false,
         renderChanges: false,
         renderComments: false,
-        renderAltChunks: true,
+        renderAltChunks: false,
         h: h
     };
     function parseAsync(data, userOptions) {
