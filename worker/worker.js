@@ -144,17 +144,27 @@ export default {
       const last = messages[messages.length - 1];
       const fresh = last.role === 'user' && !(Array.isArray(last.content) && last.content.some(b => b.type === 'tool_result'));
       const day = new Date().toISOString().slice(0, 10), dk = ip + '|' + day;
-      if (fresh && (sheetDay.get(dk) || 0) >= SHEETS_PER_DAY) return json({ error: 'daily' }, 429, h);
+      // الحد اليومي محفوظ في KV (ما ينمسح لو السيرفر أعاد تشغيل نفسه)، والعداد اللي في الذاكرة احتياط
+      let used = sheetDay.get(dk) || 0;
+      if (fresh && env.LIMITS) { try { used = Math.max(used, +(await env.LIMITS.get('d:' + dk)) || 0); } catch (e) {} }
+      if (fresh && used >= SHEETS_PER_DAY) return json({ error: 'daily' }, 429, h);
       sheetHits.delete(ip); hl.push(now); sheetHits.set(ip, hl);
-      if (fresh) sheetDay.set(dk, (sheetDay.get(dk) || 0) + 1);
+      if (fresh) { sheetDay.set(dk, used + 1); if (env.LIMITS) { try { await env.LIMITS.put('d:' + dk, String(used + 1), { expirationTtl: 60 * 60 * 30 }); } catch (e) { console.log('kv put', e && e.message); } } }
       if (sheetHits.size > 5000) { for (const k of sheetHits.keys()) { sheetHits.delete(k); if (sheetHits.size <= 4000) break; } }
       if (sheetDay.size > 20000) { for (const k of sheetDay.keys()) { if (!k.endsWith(day)) sheetDay.delete(k); } }
+      // كاش التعليمات والمحادثة: التعليمات الطويلة تنحسب بعُشر السعر من ثاني جولة، والجولات مع الأدوات تعيد استخدام اللي قبلها
+      const lastMsg = messages[messages.length - 1];
+      if (typeof lastMsg.content === 'string') lastMsg.content = [{ type: 'text', text: lastMsg.content }];
+      lastMsg.content[lastMsg.content.length - 1] = { ...lastMsg.content[lastMsg.content.length - 1], cache_control: { type: 'ephemeral' } };
+      const stream = body.stream === true;
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: SHEETS_MODEL, max_tokens: 16000, system: SHEETS_RULES, messages, ...(tools.length ? { tools } : {}) }),
+        body: JSON.stringify({ model: SHEETS_MODEL, max_tokens: 16000, system: [{ type: 'text', text: SHEETS_RULES, cache_control: { type: 'ephemeral' } }], messages, ...(tools.length ? { tools } : {}), ...(stream ? { stream: true } : {}) }),
       });
       if (!r.ok) { let detail = ''; try { const e = await r.json(); detail = (e.error && (e.error.type + ': ' + e.error.message)) || ''; } catch (e) {} console.log('sheets claude error', r.status, detail.slice(0, 300)); return json({ error: r.status === 429 || r.status === 529 ? 'busy' : 'ai' }, 502, h); }
+      // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)
+      if (stream && r.body) return new Response(r.body, { status: 200, headers: { ...h, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } });
       const data = await r.json();
       return json({ content: data.content || [], stop_reason: data.stop_reason }, 200, h);
     }

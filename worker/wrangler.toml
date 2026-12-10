@@ -25,6 +25,11 @@ namespace_id = "1002"
   limit = 60
   period = 60
 
+# مخزن صغير للحد اليومي لصانع الجداول (يبقى محفوظ حتى لو السيرفر أعاد تشغيل نفسه)
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "e77895a748b84eacbd874705055feb7b"
+
 [secrets]
 required = ["ANTHROPIC_API_KEY"]
 
