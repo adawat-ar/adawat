@@ -1,9 +1,12 @@
 // سيرفر أدوات: يستقبل صورة من موقع adawat-ar.com ويرسلها لـ Claude يطلّع النص
 // ويدقق الإملاء: يستقبل نص ويرجعه مصحح (task: 'imla')
 // ويصحح القرامر الإنجليزي (task: 'grammar')
+// وصانع الجداول (task: 'sheets'): يمرر محادثة الأداة لـ Claude مع تعليماتها (sheets-rules.js) وأدواتها
 // يتحط في Cloudflare Workers. مفتاح Claude يتحط كـ Secret باسم ANTHROPIC_API_KEY (مو هنا في الكود)
 
 // الموقع، وتطبيق أدوات (المحرك داخل التطبيق يشتغل على localhost:8765)
+import { RULES as SHEETS_RULES } from './sheets-rules.js';
+
 const ALLOWED = ['https://adawat-ar.com', 'https://www.adawat-ar.com', 'http://localhost:8765'];
 const MODEL = 'claude-haiku-5-5';
 const MAX_B64 = 2_500_000;          // أقصى حجم للصورة (تقريباً 1.8 ميقا)
@@ -59,6 +62,29 @@ The text arrives inside a text tag. Write the full corrected text inside a singl
 
 const hits = new Map(); // عداد بسيط لكل جهاز
 
+// صانع الجداول: نموذج أقوى لأن بناء الجداول والصيغ يحتاج فهم أدق من التدقيق
+const SHEETS_MODEL = 'claude-sonnet-5-5';
+const SHEETS_TOOLS = new Set(['apply', 'manage', 'read_range']);
+const SHEETS_MAX_MSGS = 60;
+const SHEETS_PER_HOUR = 80;   // جولات مع Claude لكل جهاز في الساعة (الطلب الواحد = 2 إلى 5 جولات)
+const SHEETS_PER_DAY = 40;    // طلبات جديدة لكل جهاز في اليوم
+const sheetHits = new Map(), sheetDay = new Map();
+const OK_BLOCKS = new Set(['text', 'image', 'tool_use', 'tool_result']);
+function cleanMsgs(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const out = [];
+  for (const m of list.slice(-SHEETS_MAX_MSGS)) {
+    if (!m || (m.role !== 'user' && m.role !== 'assistant')) return null;
+    if (typeof m.content === 'string') { out.push({ role: m.role, content: m.content.slice(0, 400_000) }); continue; }
+    if (!Array.isArray(m.content)) return null;
+    const blocks = m.content.filter(b => b && OK_BLOCKS.has(b.type)).slice(0, 40);
+    if (!blocks.length) return null;
+    out.push({ role: m.role, content: blocks });
+  }
+  while (out.length && out[0].role !== 'user') out.shift(); // المحادثة لازم تبدأ من المستخدم
+  return out.length ? out : null;
+}
+
 function cors(origin) {
   return {
     'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0],
@@ -91,12 +117,6 @@ export default {
     // 1) حد Cloudflare الثابت: ما ينمسح، ومشترك بين كل نسخ السيرفر في نفس الموقع
     if (env.PER_IP && !(await env.PER_IP.limit({ key: ip })).success) return json({ error: 'limit' }, 429, h);
     if (env.ALL && !(await env.ALL.limit({ key: 'all' })).success) return json({ error: 'busy' }, 429, h);
-    // 2) حد الساعة لكل جهاز (داخل نسخة السيرفر)
-    const list = (hits.get(ip) || []).filter(t => now - t < 3600_000);
-    if (list.length >= PER_HOUR) return json({ error: 'limit' }, 429, h);
-    hits.delete(ip); list.push(now); hits.set(ip, list);
-    // إذا كبرت القائمة نحذف الأقدم بس (ما نمسح الكل، وإلا أي أحد يقدر يصفّر الحد)
-    if (hits.size > 5000) { for (const k of hits.keys()) { hits.delete(k); if (hits.size <= 4000) break; } }
 
     let body;
     try {
@@ -104,6 +124,40 @@ export default {
       if (buf.byteLength > MAX_BODY) return json({ error: 'big' }, 413, h);
       body = JSON.parse(new TextDecoder().decode(buf));
     } catch (e) { return json({ error: 'bad' }, 400, h); }
+    // 2) حد الساعة لكل جهاز (داخل نسخة السيرفر). صانع الجداول له حد خاص تحت لأن الطلب الواحد فيه أكثر من جولة
+    if (!(body && body.task === 'sheets')) {
+      const list = (hits.get(ip) || []).filter(t => now - t < 3600_000);
+      if (list.length >= PER_HOUR) return json({ error: 'limit' }, 429, h);
+      hits.delete(ip); list.push(now); hits.set(ip, list);
+      // إذا كبرت القائمة نحذف الأقدم بس (ما نمسح الكل، وإلا أي أحد يقدر يصفّر الحد)
+      if (hits.size > 5000) { for (const k of hits.keys()) { hits.delete(k); if (hits.size <= 4000) break; } }
+    }
+
+    // صانع الجداول
+    if (body && body.task === 'sheets') {
+      const messages = cleanMsgs(body.messages);
+      if (!messages) return json({ error: 'bad' }, 400, h);
+      const tools = (Array.isArray(body.tools) ? body.tools : []).filter(t => t && SHEETS_TOOLS.has(t.name) && t.input_schema && typeof t.input_schema === 'object')
+        .map(t => ({ name: t.name, description: String(t.description || '').slice(0, 4000), input_schema: t.input_schema }));
+      const hl = (sheetHits.get(ip) || []).filter(t => now - t < 3600_000);
+      if (hl.length >= SHEETS_PER_HOUR) return json({ error: 'limit' }, 429, h);
+      const last = messages[messages.length - 1];
+      const fresh = last.role === 'user' && !(Array.isArray(last.content) && last.content.some(b => b.type === 'tool_result'));
+      const day = new Date().toISOString().slice(0, 10), dk = ip + '|' + day;
+      if (fresh && (sheetDay.get(dk) || 0) >= SHEETS_PER_DAY) return json({ error: 'daily' }, 429, h);
+      sheetHits.delete(ip); hl.push(now); sheetHits.set(ip, hl);
+      if (fresh) sheetDay.set(dk, (sheetDay.get(dk) || 0) + 1);
+      if (sheetHits.size > 5000) { for (const k of sheetHits.keys()) { sheetHits.delete(k); if (sheetHits.size <= 4000) break; } }
+      if (sheetDay.size > 20000) { for (const k of sheetDay.keys()) { if (!k.endsWith(day)) sheetDay.delete(k); } }
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: SHEETS_MODEL, max_tokens: 16000, system: SHEETS_RULES, messages, ...(tools.length ? { tools } : {}) }),
+      });
+      if (!r.ok) { let detail = ''; try { const e = await r.json(); detail = (e.error && (e.error.type + ': ' + e.error.message)) || ''; } catch (e) {} console.log('sheets claude error', r.status, detail.slice(0, 300)); return json({ error: r.status === 429 || r.status === 529 ? 'busy' : 'ai' }, 502, h); }
+      const data = await r.json();
+      return json({ content: data.content || [], stop_reason: data.stop_reason }, 200, h);
+    }
 
     // التدقيق الإملائي العربي، وتصحيح القرامر الإنجليزي
     if (body && (body.task === 'imla' || body.task === 'grammar')) {
