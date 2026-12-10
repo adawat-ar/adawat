@@ -26,6 +26,10 @@ POLICY = [
 # صفحات تحتاج استثناء: مكتبة heic2any مبنية بـ Emscripten وتحتاج new Function لتشتغل
 EXTRA = {'heic': "'unsafe-eval'"}
 
+# صانع الجداول يبني الجدول بـ style داخل العناصر (ارتفاع الصفوف، الأعمدة المثبتة)، فنسمح بالـ style داخل العناصر بس
+# (الـ <style> والسكربتات تبقى بالبصمة)
+DIRECTIVES = {'jadawel': ["style-src-attr 'unsafe-inline'"]}
+
 STYLE = re.compile(r'<style(?:\s[^>]*)?>(.*?)</style>', re.S)
 INLINE = re.compile(r'<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', re.S)
 META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
@@ -45,7 +49,7 @@ def build(html, page=''):
         d = base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode()
         if f"'sha256-{d}'" not in sh:
             sh.append(f"'sha256-{d}'")
-    return '; '.join(POLICY).replace('{hashes}', ' '.join(hashes)).replace('{styles}', ' '.join(sh)).replace('  ', ' ')
+    return '; '.join(POLICY + DIRECTIVES.get(page, [])).replace('{hashes}', ' '.join(hashes)).replace('{styles}', ' '.join(sh)).replace('  ', ' ')
 
 
 def main():
