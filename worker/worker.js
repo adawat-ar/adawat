@@ -61,6 +61,7 @@ Do not write any reasoning, explanation, or notes.
 The text arrives inside a text tag. Write the full corrected text inside a single out tag and nothing else. If there are no errors, write the text unchanged inside the out tag.`;
 
 const hits = new Map(); // عداد بسيط لكل جهاز
+const logHits = new Map(); // سجل أخطاء صانع الجداول
 
 // صانع الجداول: نموذج أقوى لأن بناء الجداول والصيغ يحتاج فهم أدق من التدقيق
 const SHEETS_MODEL = 'claude-sonnet-5-5';
@@ -114,6 +115,22 @@ export default {
     // عنوان IPv6 نعتبر أول 4 أجزاء منه جهاز واحد (عشان ما يتجاوز الحد بتغيير العنوان)
     const raw = req.headers.get('CF-Connecting-IP') || 'x';
     const ip = raw.includes(':') ? raw.split(':').slice(0, 4).join(':') : raw, now = Date.now();
+
+    // سجل أخطاء صانع الجداول (بدون محتوى المستخدم): يُكتب في سجلات Cloudflare بس، وله حد خاص وما يكلم Claude
+    if (new URL(req.url).pathname === '/log') {
+      if (len > 6000) return json({ error: 'big' }, 413, h);
+      const ll = (logHits.get(ip) || []).filter(t => now - t < 3600_000);
+      if (ll.length >= 60) return json({ ok: false }, 429, h);
+      logHits.delete(ip); ll.push(now); logHits.set(ip, ll);
+      if (logHits.size > 5000) { for (const k of logHits.keys()) { logHits.delete(k); if (logHits.size <= 4000) break; } }
+      let e; try { e = JSON.parse((await req.text()).slice(0, 6000)); } catch (x) { return json({ error: 'bad' }, 400, h); }
+      const S = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+      const A = (v, n, m) => (Array.isArray(v) ? v : []).slice(0, n).map(x => S(x, m));
+      const ev = { t: 'sheets-log', kind: S(e.kind, 20), ok: !!e.ok, err: S(e.err, 120), ms: +e.ms || 0, rounds: +e.rounds || 0, cells: +e.cells || 0, polish: +e.polish || 0,
+        fx: typeof e.fx === 'object' && e.fx ? Object.fromEntries(Object.entries(e.fx).slice(0, 8).map(([k, v]) => [S(k, 12), +v || 0])) : {}, formulas: A(e.formulas, 5, 200), issues: A(e.issues, 12, 200), plan: !!e.plan, img: !!e.img };
+      console.log(JSON.stringify(ev));
+      return json({ ok: true }, 200, h);
+    }
     // 1) حد Cloudflare الثابت: ما ينمسح، ومشترك بين كل نسخ السيرفر في نفس الموقع
     if (env.PER_IP && !(await env.PER_IP.limit({ key: ip })).success) return json({ error: 'limit' }, 429, h);
     if (env.ALL && !(await env.ALL.limit({ key: 'all' })).success) return json({ error: 'busy' }, 429, h);
