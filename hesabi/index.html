@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aBpa0/wR2Ish9Wc4wlXCNaPL7vbU5joKj6u0+oWXxpA=' https://apis.google.com 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://adawat-ed363.firebaseapp.com https://accounts.google.com">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حسابي | أدوات</title>
+<meta name="description" content="سجّل دخول في أدوات بحساب قوقل أو بالإيميل، وتنحفظ إعداداتك وتلقاها في أي جهاز.">
+<link rel="canonical" href="https://adawat-ar.com/hesabi/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0a2540">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css?v=73">
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" class="m0"/><rect x="9" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="9" y="21.5" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="21.5" width="9.5" height="9.5" rx="4.75" class="m2"/></svg><span>أدوات</span></a>
+<h1>حسابي</h1>
+<p>سجّل دخول، وتنحفظ إعداداتك وتلقاها في أي جهاز.</p>
+
+</div></header>
+<main>
+<div class="two acc">
+<section id="sOut" hidden>
+<button class="pri gbtn" id="gIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>المتابعة بحساب قوقل</button>
+<div class="or"><span>أو بالإيميل</span></div>
+<div class="tabs" role="tablist"><button class="tab on" id="tLogin" role="tab" aria-selected="true">دخول</button><button class="tab" id="tNew" role="tab" aria-selected="false">حساب جديد</button></div>
+<form id="fEmail" novalidate>
+<label for="em">الإيميل</label>
+<input id="em" class="field" type="email" dir="ltr" autocomplete="email" inputmode="email" required>
+<label for="pw">كلمة المرور</label>
+<div class="row"><input id="pw" class="field u-f1" type="password" dir="ltr" autocomplete="current-password" required><button type="button" id="pwEye" aria-label="أظهر كلمة المرور">إظهار</button></div>
+<p class="hint" id="pwHint" hidden>8 أحرف على الأقل.</p>
+<div class="row"><button class="pri" id="go" type="submit">دخول</button><button type="button" id="forgot" class="link">نسيت كلمة المرور؟</button></div>
+</form>
+</section>
+<section id="sVerify" hidden>
+<p>أرسلنا رابط توثيق إلى <b id="vEm" dir="ltr"></b>. افتح الإيميل واضغط الرابط، وبعدها ارجع هنا واضغط «وثّقته».</p>
+<p class="hint">ما وصلك؟ شيّك على مجلد الرسائل غير المرغوبة (Spam).</p>
+<div class="row"><button class="pri" id="vDone">وثّقته</button><button id="vSend">أرسل الرابط مرة ثانية</button><button id="vOut">تسجيل خروج</button></div>
+</section>
+<section id="sIn" hidden>
+<div class="card who"><b id="uEm" dir="ltr"></b><span class="hint" id="uVia"></span></div>
+<h2>الإعدادات المحفوظة في حسابك</h2>
+<p class="hint">تنحفظ تلقائياً من الأدوات، وتنطبق على أي جهاز تسجّل فيه دخول.</p>
+<ul id="uSet" class="setlist"></ul>
+<div class="row"><button id="dl">نزّل بياناتي</button><button id="out">تسجيل خروج</button></div>
+<details class="danger"><summary>حذف الحساب</summary>
+<p>ينحذف حسابك وكل بياناته نهائياً، وما نقدر نرجعها. إعداداتك في هالجهاز تبقى.</p>
+<div id="delPwBox" hidden><label for="delPw">كلمة المرور للتأكيد</label><input id="delPw" class="field" type="password" dir="ltr" autocomplete="current-password"></div>
+<label for="delTxt">اكتب «احذف» للتأكيد</label>
+<input id="delTxt" class="field" autocomplete="off">
+<button id="del" class="warnbtn">احذف حسابي نهائياً</button>
+</details>
+</section>
+<div class="msg" id="msg" role="status" aria-live="polite"></div>
+<p class="note" id="note">نحفظ إيميلك وإعدادات الأدوات بس، في سيرفرات في الدمام. ملفاتك ونصوصك ما تنحفظ في الحساب. <a href="../privacy/">سياسة الخصوصية</a></p>
+</div>
+</main>
+<footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
+<script type="module">
+import { $ } from '../common.js?v=72';
+import { fb, sync, SYNC } from '../acct.js?v=1';
+{
+const msg = (t, w = false) => { const m = $('msg'); m.className = 'msg' + (w ? ' w' : ''); m.textContent = t; };
+const show = id => { for (const s of ['sOut', 'sVerify', 'sIn']) $(s).hidden = s !== id; };
+const ERR = {
+  'auth/invalid-email': 'الإيميل مكتوب غلط.', 'auth/missing-email': 'اكتب إيميلك أول.',
+  'auth/missing-password': 'اكتب كلمة المرور.', 'auth/weak-password': 'كلمة المرور ضعيفة: 8 أحرف على الأقل.',
+  'auth/email-already-in-use': 'هذا الإيميل مسجّل عندنا. اضغط «دخول»، أو «نسيت كلمة المرور».',
+  'auth/invalid-credential': 'الإيميل أو كلمة المرور غلط.', 'auth/wrong-password': 'كلمة المرور غلط.', 'auth/user-not-found': 'ما فيه حساب بهالإيميل. اضغط «حساب جديد».',
+  'auth/too-many-requests': 'محاولات كثيرة. انتظر شوي وجرّب مرة ثانية.', 'auth/network-request-failed': 'ما قدرت أتصل. تأكد من الإنترنت وجرّب.',
+  'auth/popup-blocked': 'المتصفح منع نافذة قوقل. اسمح بالنوافذ المنبثقة لهالموقع وجرّب.',
+  'auth/account-exists-with-different-credential': 'هذا الإيميل مسجّل بطريقة ثانية. ادخل بالطريقة اللي سجلت فيها أول مرة.',
+  'auth/user-disabled': 'هذا الحساب موقوف.', 'auth/operation-not-allowed': 'طريقة الدخول هذي مو مفعّلة.',
+  'auth/requires-recent-login': 'لأمان حسابك، سجّل دخول مرة ثانية وبعدها جرّب.', 'auth/user-mismatch': 'دخلت بحساب ثاني غير حسابك. جرّب بنفس الحساب.',
+  'auth/unauthorized-domain': 'هذا الموقع مو مسموح له بالدخول.', 'permission-denied': 'ما عندك صلاحية لهالعملية.'
+};
+const SILENT = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request']);
+const fail = e => { const c = e && e.code || ''; if (SILENT.has(c)) return; msg(ERR[c] || 'ما ضبط. جرّب مرة ثانية.', true); };
+let F, mode = 'login', busy = false;
+const lock = async (btn, fn) => { if (busy) return; busy = true; btn.disabled = true; try { await fn(); } catch (e) { fail(e); } finally { busy = false; btn.disabled = false; } };
+const provOf = u => (u.providerData || []).map(p => p.providerId);
+
+function render(u) {
+  msg('');
+  if (!u) { show('sOut'); return; }
+  if (!u.emailVerified) { $('vEm').textContent = u.email || ''; show('sVerify'); return; }
+  $('uEm').textContent = u.email || '';
+  const pv = provOf(u);
+  $('uVia').textContent = pv.includes('google.com') ? 'داخل بحساب قوقل' : 'داخل بالإيميل وكلمة المرور';
+  $('delPwBox').hidden = !pv.includes('password') || pv.includes('google.com');
+  paintSettings();
+  show('sIn');
+}
+function paintSettings() {
+  const L = $('uSet'); L.textContent = '';
+  for (const [k, label] of Object.entries(SYNC)) {
+    let has = false; try { has = localStorage.getItem(k) != null; } catch (e) {}
+    const li = document.createElement('li'); li.className = has ? 'on' : '';
+    li.textContent = label + (has ? '' : ' (ما ضبطته للحين)');
+    L.append(li);
+  }
+}
+document.addEventListener('adawat:synced', () => { if (!$('sIn').hidden) paintSettings(); });
+
+// دخول/حساب جديد
+const setMode = m => {
+  mode = m;
+  $('tLogin').classList.toggle('on', m === 'login'); $('tNew').classList.toggle('on', m === 'new');
+  $('tLogin').setAttribute('aria-selected', m === 'login'); $('tNew').setAttribute('aria-selected', m === 'new');
+  $('go').textContent = m === 'login' ? 'دخول' : 'سوّ حساب';
+  $('pw').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  $('pwHint').hidden = m === 'login'; $('forgot').hidden = m !== 'login'; msg('');
+};
+$('tLogin').addEventListener('click', () => setMode('login'));
+$('tNew').addEventListener('click', () => setMode('new'));
+$('pwEye').addEventListener('click', () => { const p = $('pw'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; $('pwEye').textContent = on ? 'إخفاء' : 'إظهار'; });
+
+$('fEmail').addEventListener('submit', ev => { ev.preventDefault(); lock($('go'), async () => {
+  const em = $('em').value.trim(), pw = $('pw').value;
+  if (!em) return msg('اكتب إيميلك أول.', true);
+  if (!pw) return msg('اكتب كلمة المرور.', true);
+  const { m, auth } = F;
+  if (mode === 'new') {
+    if (pw.length < 8) return msg('كلمة المرور ضعيفة: 8 أحرف على الأقل.', true);
+    const c = await m.createUserWithEmailAndPassword(auth, em, pw);
+    await m.sendEmailVerification(c.user);
+  } else {
+    await m.signInWithEmailAndPassword(auth, em, pw);
+  }
+}); });
+$('forgot').addEventListener('click', () => lock($('forgot'), async () => {
+  const em = $('em').value.trim();
+  if (!em) return msg('اكتب إيميلك فوق، وبعدها اضغط «نسيت كلمة المرور».', true);
+  // نفس الرسالة سواء الإيميل مسجّل أو لا، عشان ما نكشف مين مسجّل عندنا
+  try { await F.m.sendPasswordResetEmail(F.auth, em); } catch (e) { if (e.code !== 'auth/user-not-found') throw e; }
+  msg('إذا الإيميل مسجّل عندنا، بيوصلك رابط تغيير كلمة المرور خلال دقايق.');
+}));
+$('gIn').addEventListener('click', () => lock($('gIn'), async () => {
+  const { m, auth } = F, p = new m.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  await m.signInWithPopup(auth, p, m.browserPopupRedirectResolver);
+}));
+
+// التوثيق
+$('vDone').addEventListener('click', () => lock($('vDone'), async () => {
+  const u = F.auth.currentUser; await u.reload(); await u.getIdToken(true);
+  if (!u.emailVerified) return msg('للحين ما انوثّق. افتح الرابط اللي في الإيميل وجرّب.', true);
+  render(u);
+  sync(u).catch(() => {});
+}));
+$('vSend').addEventListener('click', () => lock($('vSend'), async () => { await F.m.sendEmailVerification(F.auth.currentUser); msg('أرسلنا الرابط مرة ثانية.'); }));
+for (const id of ['vOut', 'out']) $(id).addEventListener('click', () => lock($(id), async () => { await F.m.signOut(F.auth); msg('سجّلت خروج. إعداداتك في هالجهاز تبقى.'); }));
+
+// تنزيل البيانات
+$('dl').addEventListener('click', () => lock($('dl'), async () => {
+  const { m, db, auth } = F, u = auth.currentUser;
+  const s = await m.getDoc(m.doc(db, 'users', u.uid)), d = s.exists() ? s.data() : {};
+  const out = { الإيميل: u.email, المعرّف: u.uid, طريقة_الدخول: provOf(u), تاريخ_إنشاء_الحساب: u.metadata.creationTime, آخر_دخول: u.metadata.lastSignInTime,
+    الإعدادات: d.settings || {}, آخر_تحديث_للإعدادات: d.updatedAt ? d.updatedAt.toDate().toISOString() : null };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+  a.download = 'بياناتي-أدوات.json'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}));
+
+// حذف الحساب: تأكيد بالكتابة، وبعدها تأكيد الهوية من جديد، وبعدها الحذف (البيانات أول، وبعدها الحساب)
+$('del').addEventListener('click', () => lock($('del'), async () => {
+  if ($('delTxt').value.trim() !== 'احذف') return msg('اكتب «احذف» في الخانة للتأكيد.', true);
+  const { m, db, auth } = F, u = auth.currentUser, pv = provOf(u);
+  if (pv.includes('google.com')) { const p = new m.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); await m.reauthenticateWithPopup(u, p, m.browserPopupRedirectResolver); }
+  else { const pw = $('delPw').value; if (!pw) return msg('اكتب كلمة المرور للتأكيد.', true); await m.reauthenticateWithCredential(u, m.EmailAuthProvider.credential(u.email, pw)); }
+  await m.deleteDoc(m.doc(db, 'users', u.uid));
+  await m.deleteUser(u);
+  $('delTxt').value = ''; $('delPw').value = '';
+  msg('انحذف حسابك وكل بياناته نهائياً.');
+}));
+
+msg('لحظة…');
+fb().then(f => { F = f; f.m.onAuthStateChanged(f.auth, render); }).catch(() => msg('ما قدرت أحمّل صفحة الحساب. تأكد من الإنترنت وحدّث الصفحة.', true));
+}
+</script>
+</body>
+</html>

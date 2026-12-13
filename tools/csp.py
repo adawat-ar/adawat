@@ -17,18 +17,22 @@ POLICY = [
     "media-src 'self' blob:",
     "connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net"
     " https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co"
-    " https://cloudflareinsights.com",  # إحصائيات Cloudflare Web Analytics
+    " https://cloudflareinsights.com"  # إحصائيات Cloudflare Web Analytics
+    " https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com",  # حساب أدوات (Firebase)
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
 ]
 
 # صفحات تحتاج استثناء: مكتبة heic2any مبنية بـ Emscripten وتحتاج new Function لتشتغل
-EXTRA = {'heic': "'unsafe-eval'"}
+EXTRA = {'heic': "'unsafe-eval'",
+         # صفحة حسابي: نافذة الدخول بقوقل (Firebase) تحتاج سكربت قوقل وإطار صفحة الدخول
+         'hesabi': "https://apis.google.com"}
 
 # صانع الجداول يبني الجدول بـ style داخل العناصر (ارتفاع الصفوف، الأعمدة المثبتة)، فنسمح بالـ style داخل العناصر بس
 # (الـ <style> والسكربتات تبقى بالبصمة)
-DIRECTIVES = {'jadawel': ["style-src-attr 'unsafe-inline'"]}
+DIRECTIVES = {'jadawel': ["style-src-attr 'unsafe-inline'"],
+              'hesabi': ["frame-src https://adawat-ed363.firebaseapp.com https://accounts.google.com"]}
 
 STYLE = re.compile(r'<style(?:\s[^>]*)?>(.*?)</style>', re.S)
 INLINE = re.compile(r'<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', re.S)
