@@ -346,3 +346,34 @@ header p{color:#c9d8e8;opacity:1}
 .iban-in{font-size:clamp(15px,4.6vw,22px)!important;letter-spacing:0!important}.iban-fmt{text-align:center!important;font-size:18px!important;letter-spacing:1px!important}
 .sw i.bg-w{background:#fff!important}.sw i.bg-b{background:#1e6fd9!important}.sw i.bg-g{background:#d9dde1!important}
 .logo-prev{max-height:90px!important;background:#fff!important;padding:6px!important;border-radius:8px!important;margin-top:8px!important}
+/* زر الحساب في أعلى الصفحة */
+header .in{position:relative}
+.acct{position:absolute;inset-inline-end:0;top:2px;display:inline-flex;align-items:center;gap:7px;color:#fff;text-decoration:none;font-size:14px;font-weight:500;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px 14px;line-height:1.5}
+.acct:hover,.acct:focus-visible{background:rgba(255,255,255,.22)}
+.acct i{width:8px;height:8px;border-radius:50%;background:#4ade80}
+/* صفحة حسابي */
+.acc section{display:grid;gap:12px}
+.acc section[hidden]{display:none}
+.acc label{font-weight:500;font-size:15px}
+.acc h2{font-size:18px;margin:10px 0 0}
+.gbtn{justify-content:center;gap:10px;background:#fff!important;color:#1f1f1f!important;border:1px solid #dadce0!important;font-weight:500;min-height:48px}
+.gbtn svg{width:20px;height:20px;flex:none}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:14px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.link{background:none!important;border:0!important;color:var(--navy)!important;padding:6px 4px;text-decoration:underline;font-weight:400}
+.who{display:grid;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.who b{font-size:17px;word-break:break-all}
+.setlist{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.setlist li{padding:10px 14px;border:1px solid var(--line);border-radius:12px;color:var(--mut)}
+.setlist li.on{color:var(--ink)}
+.setlist li.on::before{content:"✓ ";color:#16a34a;font-weight:700}
+details.danger{border:1px solid light-dark(#f3c4c4,#5a2a2a);border-radius:14px;padding:12px 14px;display:grid;gap:10px}
+details.danger summary{cursor:pointer;font-weight:500;color:light-dark(#b42318,#ff8a80)}
+details.danger[open]{display:grid;gap:10px}
+.warnbtn{background:light-dark(#b42318,#c0392b)!important;color:#fff!important;border:0!important;justify-self:start}
+/* صفحات المقالات (سياسة الخصوصية) */
+.doc{max-width:70ch}
+.doc h2{font-size:20px;margin:28px 0 8px}
+.doc ul{padding-inline-start:22px;display:grid;gap:6px}
+.doc p{margin:8px 0}
+.acc #pwEye{flex:none}

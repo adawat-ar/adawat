@@ -25,6 +25,9 @@ export const kb = n => (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)).toLo
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('sw.js', import.meta.url)).catch(() => {});
 
+// زر «حسابي» ومزامنة الإعدادات (Firebase ينحمّل بس للي سجّل دخول)
+import('./acct.js?v=1').catch(() => {});
+
 // الحروف المركبة في الخط العربي (مثل "ين" و"بي" و"لا" في ملفات LibreOffice وغيرها) ينكتب كل واحد منها
 // كحرف واحد بأكثر من حرف. pdf.js يقلب الكلام العربي لأنه مرسوم من اليسار، فتنقلب حروف المركب معه
 // ("بين" تطلع "بني"). نقلب حروف المركب العربي مقدماً، فترجع صح بعد القلب.

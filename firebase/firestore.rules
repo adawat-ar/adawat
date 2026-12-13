@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// قواعد قاعدة بيانات أدوات (مشروع adawat-ed363، الدمام)
+// - كل مستخدم له سجل واحد: users/{uid}، وما يوصل له إلا صاحبه
+// - الكتابة تحتاج إيميل موثّق (قوقل موثّق تلقائياً، والإيميل وكلمة المرور بعد ما يضغط رابط التوثيق)
+// - الحقول محددة: أي حقل جديد مستقبلاً لازم ينضاف هنا أول
+// - أي شي ثاني في قاعدة البيانات مقفول
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function verified() {
+      return request.auth.token.email_verified == true;
+    }
+    // الإعدادات المسموحة (نفس مفاتيحها في الموقع)، وكل قيمة نص قصير
+    function validSettings(s) {
+      return s is map
+        && s.keys().hasOnly(['xl_prefs', 'xl_ardig', 'salah-city'])
+        && (!('xl_prefs' in s) || (s.xl_prefs is string && s.xl_prefs.size() <= 2000))
+        && (!('xl_ardig' in s) || (s.xl_ardig is string && s.xl_ardig.size() <= 20))
+        && (!('salah-city' in s) || (s['salah-city'] is string && s['salah-city'].size() <= 100));
+    }
+    function validUser(d) {
+      return d.keys().hasOnly(['v', 'email', 'createdAt', 'updatedAt', 'settings'])
+        && d.keys().hasAll(['v', 'email', 'createdAt', 'updatedAt', 'settings'])
+        && d.v is int && d.v >= 1 && d.v <= 100
+        && d.email == request.auth.token.email
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time
+        && validSettings(d.settings);
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create: if isOwner(uid) && verified()
+        && validUser(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && verified()
+        && validUser(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
