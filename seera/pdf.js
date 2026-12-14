@@ -149,7 +149,7 @@ export async function makePdf(cv, name) {
     const getFont = async (fam, w) => { const k = fam + (w >= 600 ? 700 : 400); return fonts[k] ||= doc.embedFont(await fontBytes(fam, w >= 600 ? 700 : 400), { subset: true, features: { init: false, medi: false, fina: false, isol: false, rlig: false, liga: false, calt: false, dlig: false, ccmp: false, mark: false, mkmk: false, curs: false, kern: false } }); };
     for (let p = 0; p < pages; p++) {
       const canvas = paintPage(clone, lines, p);
-      const jpg = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.85));
+      const jpg = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.72));
       const img = await doc.embedJpg(await jpg.arrayBuffer());
       const page = doc.addPage([W * PT, H * PT]);
       page.drawImage(img, { x: 0, y: 0, width: W * PT, height: H * PT });

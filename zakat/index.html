@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3VM+UfpmTqfJb6UYayIVUquvLyWsHkkJVLCOdOWy97s=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zRJ82zgVOdKJLwa7WDXiyIZogZnqfWFqyIaQZX+z8f0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حساب زكاة المال والذهب والفضة | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=74">
+<link rel="stylesheet" href="../style.css?v=75">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="حساب زكاة المال والذهب والفضة | أدوات"><meta property="og:description" content="احسب زكاة أموالك: النقود والأسهم والبضاعة والذهب بكل عياراته والفضة، وشوف إذا بلغت النصاب، وكم الزكاة 2.5%."><meta property="og:url" content="https://adawat-ar.com/zakat/"><meta property="og:image" content="https://adawat-ar.com/og/zakat.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "حساب الزكاة", "url": "https://adawat-ar.com/zakat/", "description": "احسب زكاة أموالك: النقود والأسهم والبضاعة والذهب بكل عياراته والفضة، وشوف إذا بلغت النصاب، وكم الزكاة 2.5%.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كم مقدار الزكاة؟", "acceptedAnswer": {"@type": "Answer", "text": "ربع العشر، يعني 2.5% من المال إذا بلغ النصاب ومر عليه سنة هجرية."}}, {"@type": "Question", "name": "وش هو النصاب؟", "acceptedAnswer": {"@type": "Answer", "text": "قيمة 595 جرام فضة أو 85 جرام ذهب خالص. هيئة الزكاة تعتمد نصاب الفضة للنقود لأنه أنفع للفقراء."}}, {"@type": "Question", "name": "كيف أحسب الذهب عيار 21؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة تحوّل كل عيار للذهب الخالص: الوزن × العيار ÷ 24."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -27,6 +27,7 @@
 <div class="shead"><b>الأموال بالريال</b></div><div class="fgrid f2"><label><span>النقود والحسابات</span><input id="cash" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>الأسهم والبضاعة للتجارة</span><input id="trade" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>ديون لك عند ناس</span><input id="owed" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>ديون عليك حالّة</span><input id="debts" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label></div><div class="shead"><b>الذهب بالجرام</b></div><div class="fgrid f2"><label><span>عيار 24</span><input id="g24" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>عيار 22</span><input id="g22" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>عيار 21</span><input id="g21" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>عيار 18</span><input id="g18" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label></div><div class="shead"><b>الفضة والأسعار</b></div><div class="fgrid f2"><label><span>الفضة بالجرام</span><input id="silver" class="field" inputmode="decimal" placeholder="0" autocomplete="off"></label><label><span>سعر جرام الذهب عيار 24</span><input id="goldPrice" class="field" inputmode="decimal" placeholder="بالريال" autocomplete="off"></label><label><span>سعر جرام الفضة</span><input id="silverPrice" class="field" inputmode="decimal" placeholder="بالريال" autocomplete="off"></label></div><div class="shead"><b>النصاب</b></div>
 <div class="chips" id="bs"><button class="chip on" data-b="silver">بالفضة 595 جرام</button><button class="chip" data-b="gold">بالذهب 85 جرام</button></div>
 <div class="result"><span>زكاتك</span><b id="o">—</b><small id="o2"></small><small id="o3"></small></div>
+<p class="hint" id="live" hidden></p>
 <p class="hint" id="ph" hidden>ما تعرف سعر الجرام اليوم؟ <a id="phl" href="https://www.google.com/search?q=%D8%B3%D8%B9%D8%B1+%D8%AC%D8%B1%D8%A7%D9%85+%D8%A7%D9%84%D9%81%D8%B6%D8%A9+%D8%A7%D9%84%D9%8A%D9%88%D9%85+%D8%A8%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D9%84" target="_blank" rel="noopener">شوف السعر في قوقل ←</a></p>
 <div class="msg" id="msg"></div>
 <!--seo--><section class="about"><h2>عن الأداة</h2><p>اكتب أموالك اللي مر عليها سنة هجرية: النقود والأسهم والبضاعة والذهب والفضة، والأداة تحسب إذا بلغت النصاب وكم الزكاة.</p><h2>أسئلة شائعة</h2><div class="faq"><details><summary>كم مقدار الزكاة؟</summary><p>ربع العشر، يعني 2.5% من المال إذا بلغ النصاب ومر عليه سنة هجرية.</p></details><details><summary>وش هو النصاب؟</summary><p>قيمة 595 جرام فضة أو 85 جرام ذهب خالص. هيئة الزكاة تعتمد نصاب الفضة للنقود لأنه أنفع للفقراء.</p></details><details><summary>كيف أحسب الذهب عيار 21؟</summary><p>الأداة تحوّل كل عيار للذهب الخالص: الوزن × العيار ÷ 24.</p></details></div><h2>أدوات قريبة</h2><div class="grid rel"><a class="tile" href="../nisba/"><b>النسبة المئوية والخصم</b></a><a class="tile" href="../umr/"><b>حساب العمر</b></a><a class="tile" href="../mudda/"><b>المدة بين تاريخين</b></a></div></section><!--/seo-->
@@ -57,6 +58,19 @@ const run = () => {
   $('o').textContent = r.due ? C.money(r.zakat) + ' ريال' : 'ما بلغت النصاب';
 };
 K.forEach(k => $(k).addEventListener('input', run));
+// سعر الجرام اليوم (السعر العالمي بالريال) من سيرفرنا: نعبّيه في الخانات إذا فاضية، والمستخدم يقدر يغيّره
+(async () => {
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch('https://adawat-ocr.saad-alshmrani.workers.dev/metals', { signal: ctl.signal }); clearTimeout(to);
+    const d = await r.json(); if (!r.ok || !(d.gold > 0) || !(d.silver > 0)) return;
+    let used = false;
+    if (!$('goldPrice').value.trim()) { $('goldPrice').value = d.gold.toFixed(2); used = true; }
+    if (!$('silverPrice').value.trim()) { $('silverPrice').value = d.silver.toFixed(2); used = true; }
+    $('live').textContent = 'سعر اليوم تقريباً (السعر العالمي بالريال): جرام الذهب عيار 24 = ' + C.money(d.gold) + '، وجرام الفضة = ' + C.money(d.silver) + '. ' + (used ? 'حطيناه لك في خانات الأسعار، وتقدر تغيّره.' : '');
+    $('live').hidden = false; run();
+  } catch (e) {}
+})();
 $('bs').addEventListener('click', e => { const t = e.target.closest('.chip'); if (!t) return; basis = t.dataset.b; document.querySelectorAll('#bs .chip').forEach(x => x.classList.toggle('on', x === t)); run(); });
 run();
 }

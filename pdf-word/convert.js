@@ -82,7 +82,7 @@ function rowsOf(items) {
     const v = r.items.slice().sort((a, b) => a.x - b.x), segs = [];
     for (const it of v) {
       const s = segs[segs.length - 1];
-      if (s && it.x - s.x1 < Math.max(it.h, r.h) * 0.9) { s.items.push(it); s.x1 = Math.max(s.x1, it.x + it.w); }
+      if (s && it.x - s.x1 < Math.max(it.h, r.h) * 0.6) { s.items.push(it); s.x1 = Math.max(s.x1, it.x + it.w); }
       else segs.push({ x0: it.x, x1: it.x + it.w, items: [it] });
     }
     r.segs = segs;
@@ -121,6 +121,94 @@ function chunks(items) {
     const ys = c.text.map(t => t.transform[5]), top = Math.max(...ys), bot = Math.min(...ys);
     c.text.push(...items.filter(t => t.str && !/\S/.test(t.str) && !inTable.has(t) && t.transform[5] <= top + 1 && t.transform[5] >= bot - 1));
   }
+  return out;
+}
+// ===== الجداول اللي لها خطوط مرسومة (الأدق) =====
+// نقرأ الخطوط والمستطيلات المرسومة في الصفحة، ومنها نطلع شبكة الصفوف والأعمدة. كذا الخانة اللي نصها نازل
+// على أكثر من سطر تبقى خانة وحدة، وما تختلط الخانات ببعض.
+function ruledTables(opl, OPS, ox, oy) {
+  if (!opl || !OPS) return [];
+  const H = [], V = [], st = []; let m = [1, 0, 0, 1, 0, 0];
+  const mul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+  const pt = (x, y) => [m[0] * x + m[2] * y + m[4] - ox, m[1] * x + m[3] * y + m[5] - oy];
+  const seg = (a, b) => { const dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]);
+    if (dy < 1.5 && dx > 4) H.push({ y: (a[1] + b[1]) / 2, x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]) });
+    else if (dx < 1.5 && dy > 4) V.push({ x: (a[0] + b[0]) / 2, y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }); };
+  const rect = (x, y, w, h) => { const p = [pt(x, y), pt(x + w, y), pt(x + w, y + h), pt(x, y + h)];
+    const W = Math.abs(p[1][0] - p[0][0]) + Math.abs(p[1][1] - p[0][1]), Hh = Math.abs(p[3][1] - p[0][1]) + Math.abs(p[3][0] - p[0][0]);
+    if (Hh <= 3 && W > 4) seg([p[0][0], p[0][1] + (p[3][1] - p[0][1]) / 2], [p[1][0], p[1][1] + (p[3][1] - p[0][1]) / 2]);
+    else if (W <= 3 && Hh > 4) seg([p[0][0] + (p[1][0] - p[0][0]) / 2, p[0][1]], [p[0][0] + (p[1][0] - p[0][0]) / 2, p[3][1]]);
+    else if (W > 4 && Hh > 4 && W < 2000) { seg(p[0], p[1]); seg(p[1], p[2]); seg(p[3], p[2]); seg(p[0], p[3]); } };
+  const fa = opl.fnArray, aa = opl.argsArray;
+  for (let i = 0; i < fa.length; i++) {
+    const f = fa[i], a = aa[i];
+    if (f === OPS.save) st.push(m); else if (f === OPS.restore) m = st.pop() || [1, 0, 0, 1, 0, 0];
+    else if (f === OPS.transform) m = mul(a, m);
+    else if (f === OPS.constructPath) {
+      const ops = a[0], c = a[1]; let k = 0, cur = null, start = null;
+      for (const o of ops) {
+        if (o === OPS.rectangle) { rect(c[k], c[k + 1], c[k + 2], c[k + 3]); k += 4; }
+        else if (o === OPS.moveTo) { cur = start = pt(c[k], c[k + 1]); k += 2; }
+        else if (o === OPS.lineTo) { const p = pt(c[k], c[k + 1]); if (cur) seg(cur, p); cur = p; k += 2; }
+        else if (o === OPS.curveTo) { k += 6; cur = null; } else if (o === OPS.curveTo2 || o === OPS.curveTo3) { k += 4; cur = null; }
+        else if (o === OPS.closePath) { if (cur && start) seg(cur, start); cur = start; }
+      }
+    }
+  }
+  if (H.length < 3 || V.length < 2) return [];
+  // نجمع الخطوط الأفقية اللي على نفس الارتفاع
+  const merge = (arr, key, lo, hi) => { arr.sort((a, b) => a[key] - b[key]); const out = [];
+    for (const l of arr) { const q = out.find(o => Math.abs(o[key] - l[key]) < 1.5 && l[lo] <= o[hi] + 2 && l[hi] >= o[lo] - 2); if (q) { q[lo] = Math.min(q[lo], l[lo]); q[hi] = Math.max(q[hi], l[hi]); } else out.push({ ...l }); }
+    return out; };
+  const hs = merge(H, 'y', 'x0', 'x1').filter(l => l.x1 - l.x0 > 30).sort((a, b) => b.y - a.y), vs = merge(V, 'x', 'y0', 'y1');
+  // جداول: خطوط أفقية ورا بعض بنفس العرض تقريباً، وبينها خطوط عمودية
+  const tables = [], used = new Set();
+  for (let i = 0; i < hs.length; i++) {
+    if (used.has(i)) continue;
+    const g = [hs[i]];
+    for (let j = i + 1; j < hs.length; j++) { if (used.has(j)) continue; const a = g[g.length - 1], b = hs[j];
+      const ov = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0); if (ov < 0.8 * Math.max(a.x1 - a.x0, b.x1 - b.x0)) continue;
+      // لازم يوصل بينهم خط عمودي (حد الجدول أو حد خانة)
+      if (!vs.some(v => v.y1 >= a.y - 2 && v.y0 <= b.y + 2 && v.x >= Math.min(a.x0, b.x0) - 2 && v.x <= Math.max(a.x1, b.x1) + 2)) break;
+      g.push(b); used.add(j); }
+    if (g.length < 3) continue;
+    const x0 = Math.min(...g.map(l => l.x0)), x1 = Math.max(...g.map(l => l.x1)), top = g[0].y, bot = g[g.length - 1].y;
+    let xs = vs.filter(v => v.x >= x0 - 2 && v.x <= x1 + 2 && Math.min(v.y1, top) - Math.max(v.y0, bot) > (top - bot) * 0.3).map(v => v.x);
+    xs = [x0, ...xs, x1].sort((a, b) => a - b).filter((x, k, A) => !k || x - A[k - 1] > 4);
+    if (xs.length < 3) continue;
+    tables.push({ ys: g.map(l => l.y), xs, top, bot, x0, x1 });
+  }
+  return tables;
+}
+// نوزع عناصر النص على خانات الجداول المرسومة، والباقي يروح للطريقة العادية (فقرات أو جداول بدون خطوط)
+function pageChunks(items, tables) {
+  if (!tables.length) return chunks(items);
+  tables.sort((a, b) => b.top - a.top);
+  const inT = new Set(), out = [];
+  for (const t of tables) {
+    const R = t.ys.length - 1, C = t.xs.length - 1, cells = [...Array(R)].map(() => [...Array(C)].map(() => []));
+    for (const it of items) {
+      if (!it.str) continue;
+      const x = it.transform[4] + (it.width || 0) / 2, y = it.transform[5] + Math.abs(it.transform[3] || 10) * 0.3;
+      if (x < t.x0 || x > t.x1 || y > t.top || y < t.bot) continue;
+      const r = t.ys.findIndex((yy, k) => k < R && y <= yy && y >= t.ys[k + 1]), c = t.xs.findIndex((xx, k) => k < C && x >= xx && x <= t.xs[k + 1]);
+      if (r < 0 || c < 0) continue;
+      cells[r][c].push({ it }); inT.add(it);
+    }
+    const rows = cells.map(row => ({ segs: row.map((items, c) => ({ x0: t.xs[c] + 3, x1: t.xs[c + 1] - 3, items })) })).filter(r => r.segs.some(s => s.items.some(x => /\S/.test(x.it.str))));
+    t.rows = rows;
+  }
+  // النص اللي برا الجداول نقسمه حسب مكانه (فوق الجدول الأول، بين الجداول، تحت الأخير)
+  const rest = items.filter(i => !inT.has(i));
+  let prevTop = Infinity;
+  for (const t of tables) {
+    const zone = rest.filter(i => i.transform[5] < prevTop && i.transform[5] > t.bot);
+    if (zone.length) out.push(...chunks(zone));
+    if (t.rows.length && t.rows[0].segs.length >= 2) out.push({ table: t.rows });
+    prevTop = t.bot;
+  }
+  const tail = rest.filter(i => i.transform[5] <= prevTop);
+  if (tail.length) out.push(...chunks(tail));
   return out;
 }
 function tableXml(rows, fontOf, contentW) {
@@ -183,7 +271,7 @@ export async function pdfToDocx(lib, JSZip, data, { onProgress = () => {}, readI
     const chars = tc.items.reduce((k, it) => k + (it.str || '').replace(/\s/g, '').length, 0);
     let paras = [];
     if (chars >= 15) {
-      await pg.getOperatorList();   // عشان نعرف أسماء الخطوط (العريض)
+      const opl = await pg.getOperatorList();   // عشان نعرف أسماء الخطوط (العريض)، وخطوط الجداول المرسومة
       const names = {};
       const fontOf = f => { if (!(f in names)) { let nm = ''; try { nm = pg.commonObjs.has(f) ? (pg.commonObjs.get(f).name || '') : ''; } catch (e) {} names[f] = { bold: /bold|black|heavy|semibold|demi/i.test(nm), family: family(nm) }; } return names[f]; };
       // إحداثيات النص نسبةً لأسفل يسار الصفحة
@@ -197,7 +285,7 @@ export async function pdfToDocx(lib, JSZip, data, { onProgress = () => {}, readI
         mins.b = Math.min(mins.b, lines[lines.length - 1].y - lines[lines.length - 1].size * 0.3);
       }
       // جداول الصفحة (إن وجدت) تطلع جداول Word، والباقي فقرات مثل قبل
-      const parts = chunks(its);
+      const parts = pageChunks(its, ruledTables(opl, lib.OPS, ox, oy));
       if (parts.some(c => c.table)) {
         const contentW = vp.width - Math.max(36, (lines.length ? Math.min(...lines.map(l => l.x0)) : 72) - 4) * 2;
         let xml = '', first = true;
