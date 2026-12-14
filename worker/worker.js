@@ -67,8 +67,14 @@ const logHits = new Map(); // سجل أخطاء صانع الجداول
 const SHEETS_MODEL = 'claude-sonnet-5-5';
 const SHEETS_TOOLS = new Set(['apply', 'manage', 'read_range']);
 const SHEETS_MAX_MSGS = 60;
-const SHEETS_PER_HOUR = 80;   // جولات مع Claude لكل جهاز في الساعة (الطلب الواحد = 2 إلى 5 جولات)
+const SHEETS_PER_HOUR = 300;  // جولات مع Claude لكل عنوان IP في الساعة (شبكات الجوال والدوامات فيها ناس كثير على عنوان واحد)
 const SHEETS_PER_DAY = 40;    // طلبات جديدة لكل جهاز في اليوم
+const SHEETS_IP_DAY = 150;    // سقف الطلبات الجديدة لكل عنوان IP في اليوم (حتى لو غيّر رقم الجهاز)
+const SHEETS_MAX_CHARS = 300_000; // أقصى نص في المحادثة كاملة (الصور برا هالحد)
+const RID_TTL = 15 * 60_000;  // تذكرة الطلب: الجولات اللي بعد أول جولة لازم تجي معها خلال 15 دقيقة
+const RID_ROUNDS = 12;        // أقصى جولات لكل تذكرة
+const ridUse = new Map();
+const RID_ENFORCE = Date.parse('2026-12-16T00:00:00Z'); // بعده التذكرة إلزامية لكل الجولات
 const sheetHits = new Map(), sheetDay = new Map();
 const OK_BLOCKS = new Set(['text', 'image', 'tool_use', 'tool_result']);
 function cleanMsgs(list) {
@@ -86,11 +92,41 @@ function cleanMsgs(list) {
   return out.length ? out : null;
 }
 
+// تذكرة الطلب: السيرفر يعطيها مع أول جولة (اللي تنحسب من الحد اليومي)، وباقي الجولات لازم تجي معها
+// عشان ما أحد يتجاوز الحد اليومي بإرسال جولات «متابعة» مزيفة. المفتاح مشتق من مفتاح Claude (ما يطلع برا السيرفر)
+let ridKey = null;
+async function hmacKey(env) {
+  if (!ridKey) {
+    const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('adawat-rid|' + env.ANTHROPIC_API_KEY));
+    ridKey = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  }
+  return ridKey;
+}
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function makeRid(env, ip) {
+  const t = Date.now().toString(36) + '.' + crypto.randomUUID().slice(0, 8);
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(env), new TextEncoder().encode(ip + '|' + t));
+  return t + '.' + b64u(sig).slice(0, 32);
+}
+async function checkRid(env, ip, rid) {
+  if (typeof rid !== 'string' || rid.length > 80) return false;
+  const i = rid.lastIndexOf('.'); if (i < 0) return false;
+  const t = rid.slice(0, i), age = Date.now() - parseInt(t.split('.')[0], 36);
+  if (!(age >= 0 && age < RID_TTL)) return false;
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(env), new TextEncoder().encode(ip + '|' + t));
+  if (b64u(sig).slice(0, 32) !== rid.slice(i + 1)) return false;
+  const n = (ridUse.get(rid) || 0) + 1; ridUse.set(rid, n);
+  if (ridUse.size > 5000) { for (const k of ridUse.keys()) { ridUse.delete(k); if (ridUse.size <= 4000) break; } }
+  return n <= RID_ROUNDS;
+}
+const textSize = msgs => { let n = 0; for (const m of msgs) { if (typeof m.content === 'string') { n += m.content.length; continue; } for (const b of m.content) { if (b.type === 'image') continue; n += JSON.stringify(b).length; } } return n; };
+
 function cors(origin) {
   return {
     'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0],
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Expose-Headers': 'X-Rid',
     'Vary': 'Origin',
   };
 }
@@ -125,9 +161,10 @@ export default {
       if (logHits.size > 5000) { for (const k of logHits.keys()) { logHits.delete(k); if (logHits.size <= 4000) break; } }
       let e; try { e = JSON.parse((await req.text()).slice(0, 6000)); } catch (x) { return json({ error: 'bad' }, 400, h); }
       const S = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
-      const A = (v, n, m) => (Array.isArray(v) ? v : []).slice(0, n).map(x => S(x, m));
-      const ev = { t: 'sheets-log', kind: S(e.kind, 20), ok: !!e.ok, err: S(e.err, 120), ms: +e.ms || 0, rounds: +e.rounds || 0, cells: +e.cells || 0, polish: +e.polish || 0,
-        fx: typeof e.fx === 'object' && e.fx ? Object.fromEntries(Object.entries(e.fx).slice(0, 8).map(([k, v]) => [S(k, 12), +v || 0])) : {}, formulas: A(e.formulas, 5, 200), issues: A(e.issues, 12, 200), plan: !!e.plan, img: !!e.img };
+      // نوع الخطأ والأرقام بس: ولا نص من طلب المستخدم ولا من جدوله (ولا صيغ ولا أسماء أوراق)
+      const code = v => S(v, 40).replace(/[^\w#!/?.-]/g, '');
+      const ev = { t: 'sheets-log', kind: code(e.kind).slice(0, 20), ok: !!e.ok, err: code(e.err), ms: +e.ms || 0, rounds: +e.rounds || 0,
+        fx: typeof e.fx === 'object' && e.fx ? Object.fromEntries(Object.entries(e.fx).slice(0, 8).map(([k, v]) => [code(k).slice(0, 12), +v || 0])) : {}, issues: +e.issues || 0, plan: !!e.plan, img: !!e.img };
       console.log(JSON.stringify(ev));
       return json({ ok: true }, 200, h);
     }
@@ -156,19 +193,32 @@ export default {
       if (!messages) return json({ error: 'bad' }, 400, h);
       const tools = (Array.isArray(body.tools) ? body.tools : []).filter(t => t && SHEETS_TOOLS.has(t.name) && t.input_schema && typeof t.input_schema === 'object')
         .map(t => ({ name: t.name, description: String(t.description || '').slice(0, 4000), input_schema: t.input_schema }));
+      if (textSize(messages) > SHEETS_MAX_CHARS) return json({ error: 'big' }, 413, h);
       const hl = (sheetHits.get(ip) || []).filter(t => now - t < 3600_000);
       if (hl.length >= SHEETS_PER_HOUR) return json({ error: 'limit' }, 429, h);
       const last = messages[messages.length - 1];
       const fresh = last.role === 'user' && !(Array.isArray(last.content) && last.content.some(b => b.type === 'tool_result'));
+      // الجولات اللي بعد أول جولة لازم تجي بتذكرة من نفس العنوان (وإلا ما تنحسب وتنرفض)
+      // فترة انتقال قصيرة: الصفحات المفتوحة من قبل التحديث ما ترسل تذكرة، فنسمح لها لين RID_ENFORCE
+      const strict = env.RID_STRICT || now >= RID_ENFORCE || body.rid !== undefined;
+      if (!fresh && strict && !(await checkRid(env, ip, body.rid))) return json({ error: 'bad' }, 400, h);
+      const dev = typeof body.dev === 'string' && /^[A-Za-z0-9-]{8,40}$/.test(body.dev) ? body.dev : 'x';
       const day = new Date().toISOString().slice(0, 10), dk = ip + '|' + day;
-      // الحد اليومي محفوظ في KV (ما ينمسح لو السيرفر أعاد تشغيل نفسه)، والعداد اللي في الذاكرة احتياط
-      let used = sheetDay.get(dk) || 0;
-      if (fresh && env.LIMITS) { try { used = Math.max(used, +(await env.LIMITS.get('d:' + dk)) || 0); } catch (e) {} }
-      if (fresh && used >= SHEETS_PER_DAY) return json({ error: 'daily' }, 429, h);
+      // الحد اليومي محفوظ في KV (مفتاح واحد لكل عنوان: المجموع + كل جهاز)، والعداد اللي في الذاكرة احتياط
+      let rec = sheetDay.get(dk) || { t: 0, d: {} };
+      if (fresh && env.LIMITS) { try { const v = await env.LIMITS.get('d:' + dk); if (v) { const o = /^\d+$/.test(v) ? { t: +v, d: {} } : JSON.parse(v); if (o && o.t >= rec.t) rec = { t: +o.t || 0, d: o.d && typeof o.d === 'object' ? o.d : {} }; } } catch (e) {} }
+      if (fresh && ((rec.d[dev] || 0) >= SHEETS_PER_DAY || rec.t >= SHEETS_IP_DAY)) return json({ error: 'daily' }, 429, h);
       sheetHits.delete(ip); hl.push(now); sheetHits.set(ip, hl);
-      if (fresh) { sheetDay.set(dk, used + 1); if (env.LIMITS) { try { await env.LIMITS.put('d:' + dk, String(used + 1), { expirationTtl: 60 * 60 * 30 }); } catch (e) { console.log('kv put', e && e.message); } } }
+      let rid = null;
+      if (fresh) {
+        rec = { t: rec.t + 1, d: { ...rec.d, [dev]: (rec.d[dev] || 0) + 1 } };
+        if (Object.keys(rec.d).length > 300) rec.d = Object.fromEntries(Object.entries(rec.d).slice(-300));
+        sheetDay.set(dk, rec); rid = await makeRid(env, ip);
+        if (env.LIMITS) { try { await env.LIMITS.put('d:' + dk, JSON.stringify(rec), { expirationTtl: 60 * 60 * 30 }); } catch (e) { console.log('kv put', e && e.message); } }
+      }
+      const hx = rid ? { ...h, 'X-Rid': rid } : h;
       if (sheetHits.size > 5000) { for (const k of sheetHits.keys()) { sheetHits.delete(k); if (sheetHits.size <= 4000) break; } }
-      if (sheetDay.size > 20000) { for (const k of sheetDay.keys()) { if (!k.endsWith(day)) sheetDay.delete(k); } }
+      if (sheetDay.size > 20000) { for (const k of sheetDay.keys()) { if (!k.endsWith(day)) sheetDay.delete(k); } if (sheetDay.size > 20000) sheetDay.clear(); }
       // كاش التعليمات والمحادثة: التعليمات الطويلة تنحسب بعُشر السعر من ثاني جولة، والجولات مع الأدوات تعيد استخدام اللي قبلها
       const lastMsg = messages[messages.length - 1];
       if (typeof lastMsg.content === 'string') lastMsg.content = [{ type: 'text', text: lastMsg.content }];
@@ -181,9 +231,9 @@ export default {
       });
       if (!r.ok) { let detail = ''; try { const e = await r.json(); detail = (e.error && (e.error.type + ': ' + e.error.message)) || ''; } catch (e) {} console.log('sheets claude error', r.status, detail.slice(0, 300)); return json({ error: r.status === 429 || r.status === 529 ? 'busy' : 'ai' }, 502, h); }
       // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)
-      if (stream && r.body) return new Response(r.body, { status: 200, headers: { ...h, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } });
+      if (stream && r.body) return new Response(r.body, { status: 200, headers: { ...hx, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } });
       const data = await r.json();
-      return json({ content: data.content || [], stop_reason: data.stop_reason }, 200, h);
+      return json({ content: data.content || [], stop_reason: data.stop_reason }, 200, hx);
     }
 
     // التدقيق الإملائي العربي، وتصحيح القرامر الإنجليزي
