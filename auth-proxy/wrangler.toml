@@ -1,0 +1,9 @@
+# عامل تسجيل الدخول: يمرّر adawat-ar.com/__/auth/* إلى Firebase (ما فيه أي أسرار)
+name = "adawat-auth"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = false
+
+routes = [
+  { pattern = "adawat-ar.com/__/*", zone_name = "adawat-ar.com" },
+]

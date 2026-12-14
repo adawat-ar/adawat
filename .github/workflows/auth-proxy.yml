@@ -1,0 +1,39 @@
+# ينشر عامل تسجيل الدخول على Cloudflare لما يندمج تعديل في مجلد auth-proxy
+name: نشر عامل الدخول
+
+on:
+  push:
+    branches: [main]
+    paths: ['auth-proxy/**', '.github/workflows/auth-proxy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-proxy-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: فحص الكود
+        run: node --check auth-proxy/worker.js
+      - name: النشر على Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: auth-proxy
+          command: deploy
+      - name: التأكد إن صفحة الدخول تشتغل من الدومين
+        run: |
+          sleep 15
+          curl -fsS -o /dev/null -w "%{http_code}\n" https://adawat-ar.com/__/auth/handler
+          curl -fsS https://adawat-ar.com/__/auth/handler | grep -qi firebase
