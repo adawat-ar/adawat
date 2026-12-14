@@ -5,7 +5,7 @@
 
 export const CFG = {
   apiKey: 'AIzaSyAtnWa3USjoFdxcACIjJwErVx7jo_43tFc',
-  authDomain: 'adawat-ed363.firebaseapp.com',
+  authDomain: 'adawat-ar.com',
   projectId: 'adawat-ed363',
   storageBucket: 'adawat-ed363.firebasestorage.app',
   messagingSenderId: '910702698552',
