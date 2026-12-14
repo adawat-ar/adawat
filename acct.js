@@ -13,8 +13,6 @@ export const CFG = {
 };
 // المفتاح في جهاز المستخدم ← وصفه للعرض في صفحة حسابي
 export const SYNC = {
-  'xl_prefs': 'إعدادات صانع الجداول (العملة ولون العناوين)',
-  'xl_ardig': 'طريقة كتابة الأرقام في صانع الجداول',
   'salah-city': 'مدينة مواقيت الصلاة',
 };
 const FLAG = 'adawat_acct', VER = 1;
@@ -74,7 +72,9 @@ async function doSync(u) {
     try { for (const [k, v] of Object.entries(remote.settings)) if (k in SYNC && ls && ls.getItem(k) !== v) ls.setItem(k, v); }
     finally { applying = false; }
     const missing = Object.keys(local).filter(k => !(k in remote.settings));
-    if (missing.length) { for (const k of missing) remote.settings[k] = local[k]; await write(u); }
+    // إعدادات قديمة ما عادت تنحفظ في الحساب: تنشال منه
+    const stale = Object.keys(remote.settings).some(k => !(k in SYNC));
+    if (missing.length || stale) { for (const k of missing) remote.settings[k] = local[k]; await write(u); }
   }
   hook();
   document.dispatchEvent(new CustomEvent('adawat:synced'));

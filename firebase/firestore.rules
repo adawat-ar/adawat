@@ -20,9 +20,7 @@ service cloud.firestore {
     // الإعدادات المسموحة (نفس مفاتيحها في الموقع)، وكل قيمة نص قصير
     function validSettings(s) {
       return s is map
-        && s.keys().hasOnly(['xl_prefs', 'xl_ardig', 'salah-city'])
-        && (!('xl_prefs' in s) || (s.xl_prefs is string && s.xl_prefs.size() <= 2000))
-        && (!('xl_ardig' in s) || (s.xl_ardig is string && s.xl_ardig.size() <= 20))
+        && s.keys().hasOnly(['salah-city'])
         && (!('salah-city' in s) || (s['salah-city'] is string && s['salah-city'].size() <= 100));
     }
     function validUser(d) {
