@@ -134,6 +134,23 @@ function cors(origin) {
 }
 const json = (obj, status, h) => new Response(JSON.stringify(obj), { status, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } });
 
+const OZ = 31.1034768, SAR = 3.75;
+async function metals(h) {
+  const cache = caches.default, key = new Request('https://adawat-cache.local/metals-v1');
+  const hit = await cache.match(key);
+  if (hit) return json(await hit.json(), 200, h);
+  try {
+    const get = async s => { const r = await fetch('https://api.gold-api.com/price/' + s, { cf: { cacheTtl: 900 } }); if (!r.ok) throw new Error('src'); const d = await r.json(); const v = +d.price; if (!(v > 0)) throw new Error('bad'); return v; };
+    const [xau, xag] = await Promise.all([get('XAU'), get('XAG')]);
+    const gold = Math.round(xau / OZ * SAR * 100) / 100, silver = Math.round(xag / OZ * SAR * 100) / 100;
+    // حماية من رقم غريب من المصدر
+    if (!(gold > 50 && gold < 5000 && silver > 0.5 && silver < 100)) throw new Error('range');
+    const out = { gold, silver, at: new Date().toISOString() };
+    await cache.put(key, new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=3600' } }));
+    return json(out, 200, h);
+  } catch (e) { console.log('metals error', String(e && e.message || e)); return json({ error: 'metals' }, 502, h); }
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
@@ -141,6 +158,11 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
     // فحص المراقبة: يرد "ok" بدون ما يكلم Claude (عشان التنبيه إذا طاح السيرفر)
     if (req.method === 'GET' && new URL(req.url).pathname === '/health') return new Response('ok', { status: 200, headers: { 'content-type': 'text/plain' } });
+    // سعر جرام الذهب (عيار 24) والفضة بالريال لحاسبة الزكاة: من السعر العالمي، ونخزنه ساعة عشان ما نضغط على المصدر
+    if (req.method === 'GET' && new URL(req.url).pathname === '/metals') {
+      if (!ALLOWED.includes(origin)) return json({ error: 'origin' }, 403, h);
+      return metals(h);
+    }
     if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
     if (!ALLOWED.includes(origin)) return json({ error: 'origin' }, 403, h);
     if (!env.ANTHROPIC_API_KEY) { console.log('missing ANTHROPIC_API_KEY'); return json({ error: 'ai' }, 500, h); }

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gYUkWAXwNae0MI74+/roceo1HcWaWomIwW4BYpA4Lno=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wRWxupGLzp5SZf3joKWvwhgxWlex7L8XBPOnfZJTFPo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحويل Word إلى PDF | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=74">
+<link rel="stylesheet" href="../style.css?v=75">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="تحويل Word إلى PDF | أدوات"><meta property="og:description" content="حوّل ملف Word (docx) إلى PDF بنفس شكله: الصفحات والجداول والصور ورأس وتذييل الصفحة، والعربي مضبوط. مجاني."><meta property="og:url" content="https://adawat-ar.com/word-pdf/"><meta property="og:image" content="https://adawat-ar.com/og/word-pdf.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Word إلى PDF", "url": "https://adawat-ar.com/word-pdf/", "description": "حوّل ملف Word (docx) إلى PDF بنفس شكله: الصفحات والجداول والصور ورأس وتذييل الصفحة، والعربي مضبوط. مجاني.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل أقدر أنسخ النص من ملف PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، النص داخل الملف تقدر تحدده وتنسخه وتبحث فيه."}}, {"@type": "Question", "name": "عندي ملف doc قديم، يشتغل؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة تقبل docx. افتح الملف القديم في Word واحفظه بصيغة docx وارجع حوّله."}}, {"@type": "Question", "name": "ليش الخط اختلف شوي؟", "acceptedAnswer": {"@type": "Answer", "text": "إذا المستند مكتوب بخط مو موجود في جهازك، ينكتب بأقرب خط له. الشكل والترتيب والصفحات يبقون نفسها."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -41,7 +41,7 @@
 import { $, say, download, kb } from '../common.js?v=74';
 {
 let out = null, name = 'ملف';
-const LIBS = { jszip: '../assets/lib/jszip.min.js', docx: 'docx-preview.js?v=74', pdflib: '../assets/lib/pdf-lib.min.js',
+const LIBS = { jszip: '../assets/lib/jszip.min.js', docx: 'docx-preview.js?v=75', pdflib: '../assets/lib/pdf-lib.min.js',
   fontkit: '../assets/lib/fontkit.umd.min.js', font: 'https://fonts.gstatic.com/s/almarai/v19/tsstApxBaigK_hnnc1o.ttf' };
 const ERR = { notdocx: 'هذا مو ملف Word (docx).', olddoc: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', encdocx: 'ملف Word محمي بكلمة مرور. افتحه واحفظه بدون كلمة مرور وارجع جربه.', docx: 'ما قدرت أقرأ ملف Word، يمكن يكون تالف.', empty: 'الملف ما فيه صفحات.', net: 'ما قدرت أحمّل أدوات التحويل، تأكد من الإنترنت.' };
 $('f').addEventListener('change', async e => {

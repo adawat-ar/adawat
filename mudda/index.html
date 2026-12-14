@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hmhrn0vdvDeTkbMfjOGxmn3oYipcJgWkxj2Q+BgnKbw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pWhG1HLQkPKOUc3tftFHaRWOXMMZ8xTkLKQEH8rAhmQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حساب الفرق بين تاريخين بالهجري والميلادي | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=74">
+<link rel="stylesheet" href="../style.css?v=75">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="حساب الفرق بين تاريخين بالهجري والميلادي | أدوات"><meta property="og:description" content="احسب الفرق بين تاريخين بالهجري أو الميلادي: المدة بالسنوات والشهور والأيام، وعدد الأيام والأسابيع وأيام العمل، حسب تقويم أم القرى."><meta property="og:url" content="https://adawat-ar.com/mudda/"><meta property="og:image" content="https://adawat-ar.com/og/mudda.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "حساب الفرق بين تاريخين", "url": "https://adawat-ar.com/mudda/", "description": "احسب الفرق بين تاريخين بالهجري أو الميلادي: المدة بالسنوات والشهور والأيام، وعدد الأيام والأسابيع وأيام العمل، حسب تقويم أم القرى.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أحسب الفرق بين تاريخين بالهجري؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط «هجري» فوق، واختر اليوم والشهر والسنة للتاريخين. تطلع لك المدة بالسنوات والشهور والأيام حسب تقويم أم القرى، ومعها عدد الأيام والأسابيع."}}, {"@type": "Question", "name": "الشهر الهجري كم يوم؟", "acceptedAnswer": {"@type": "Answer", "text": "29 أو 30 يوم، ويختلف من شهر لشهر. الأداة تحسب كل شهر بطوله الحقيقي في تقويم أم القرى."}}, {"@type": "Question", "name": "هل يحسب يوم النهاية؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، إلا إذا اخترت \"احسب يوم النهاية\"، فيضيف يوم."}}, {"@type": "Question", "name": "هل أقدر أحسب بالهجري؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، اختر هجري من فوق، والحساب حسب تقويم أم القرى."}}, {"@type": "Question", "name": "متى أحتاجها؟", "acceptedAnswer": {"@type": "Answer", "text": "لحساب مدة عقد أو إجازة أو خدمة، أو كم باقي على موعد."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -80,13 +80,14 @@ function run() {
   const main = hij ? r.h : r.g, other = hij ? r.g : r.h;
   $('o').textContent = dur(main);
   $('o2').textContent = other ? (hij ? 'وبالميلادي: ' : 'وبالهجري: ') + dur(other) : '';
-  $('dd').textContent = r.days.toLocaleString('en-US') + ' يوم';
+  const daysT = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n.toLocaleString('en-US') + (n >= 3 && n <= 10 ? ' أيام' : ' يوم');
+  $('dd').textContent = daysT(r.days);
   const w = Math.floor(r.days / 7), d = r.days % 7;
   const wT = w === 1 ? 'أسبوع' : w === 2 ? 'أسبوعين' : w.toLocaleString('en-US') + (w >= 3 && w <= 10 ? ' أسابيع' : ' أسبوع'), dT = d === 1 ? 'يوم' : d === 2 ? 'يومين' : d + ' أيام';
   $('ww').textContent = !w ? dT : wT + (d ? ' و' + dT : '');
-  const wk = C.workDays(lo, hi); $('wk').textContent = wk.toLocaleString('en-US') + ' يوم';
+  const wk = C.workDays(lo, hi); $('wk').textContent = daysT(wk);
   if (a > z0) say($('msg'), 'تاريخ البداية بعد النهاية، فحسبت المدة بينهم.');
-  last = 'المدة: ' + dur(main) + '\nبالأيام: ' + r.days + ' يوم\nأيام العمل (بدون الجمعة والسبت): ' + wk + ' يوم';
+  last = 'المدة: ' + dur(main) + '\nبالأيام: ' + daysT(r.days) + '\nأيام العمل (بدون الجمعة والسبت): ' + daysT(wk);
 }
 $('inc').addEventListener('change', run);
 $('cal').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; const a = A.get(), z = Z.get(); document.querySelectorAll('#cal .tab').forEach(x => x.classList.toggle('on', x === t)); A.setCal(t.dataset.c, a); Z.setCal(t.dataset.c, z); run(); });

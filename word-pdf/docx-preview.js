@@ -2704,8 +2704,9 @@
             var type = values.parseBorderType(globalXmlParser.attr(c, "val"));
             if (type == "none")
                 return "none";
-            var color = xmlUtil.colorAttr(c, "color");
-            var size = globalXmlParser.lengthAttr(c, "sz", LengthUsage.Border);
+            // بدون لون أو سماكة: Word يرسمه أسود ورفيع (قبل كان يطلع CSS غلط فيختفي الحد)
+            var color = xmlUtil.colorAttr(c, "color") || autos.borderColor;
+            var size = globalXmlParser.lengthAttr(c, "sz", LengthUsage.Border) || "0.5pt";
             return `${size} ${type} ${color == "auto" ? autos.borderColor : color}`;
         }
         static parseBorderType(type) {
