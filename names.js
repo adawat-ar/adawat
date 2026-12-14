@@ -5,7 +5,8 @@ const isLat = t => /^[a-z0-9']+$/.test(t);
 const CLS = { 'ظ': 'ض', 'ذ': 'د', 'ز': 'د', 'ث': 'س', 'ت': 'س', 'ص': 'س', 'ط': 'س', 'غ': 'ق', 'ه': 'ح' };
 
 export function keyOf(raw, dropBin = true) {
-  let n = AM.normalize(raw);
+  // أشكال الحروف المرسومة (منسوخة من PDF مثل ﻣﺤﻤﺪ) ترجع حروف عادية قبل المقارنة
+  let n = AM.normalize(String(raw).replace(/[\uFB50-\uFDFF\uFE70-\uFEFF]+/g, m => m.normalize('NFKC')));
   n = n.replace(/(^| )(عبد|ابو|ابي|ام) (?=\S)/g, '$1$2');
   let t = n.split(' ').filter(Boolean);
   if (dropBin) t = t.filter((w, i) => i === 0 || !['بن', 'بنت', 'ابن', 'bin', 'bint', 'ibn'].includes(w));

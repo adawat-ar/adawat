@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=73">
+<link rel="stylesheet" href="../style.css?v=74">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="استخراج النص من الصورة أو PDF (عربي وإنجليزي) | أدوات"><meta property="og:description" content="صوّر ورقة أو ارفع صورة أو ملف PDF، ويطلع لك النص العربي جاهز للنسخ. يقرأ العربي والإنجليزي والأرقام، ومجاني."><meta property="og:url" content="https://adawat-ar.com/istikhraj/"><meta property="og:image" content="https://adawat-ar.com/og/istikhraj.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "استخراج النص من الصورة", "url": "https://adawat-ar.com/istikhraj/", "description": "صوّر ورقة أو ارفع صورة أو ملف PDF، ويطلع لك النص العربي جاهز للنسخ. يقرأ العربي والإنجليزي والأرقام، ومجاني.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تقرأ الخط العربي؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، تقرأ العربي والإنجليزي والأرقام، والأفضل تكون الصورة واضحة والخط مطبوع."}}, {"@type": "Question", "name": "هل تقرأ ملفات PDF الممسوحة؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، ارفع ملف PDF وتقرأ صفحاته وحدة وحدة، سواء كان فيه نص أو صور ممسوحة."}}, {"@type": "Question", "name": "وين تروح الصورة؟", "acceptedAnswer": {"@type": "Answer", "text": "الصورة تنرسل لخدمة الذكاء الاصطناعي (Claude) عشان تنقرأ بدقة. وإذا الخدمة ما ردّت، تنقرأ بطريقة احتياطية."}}, {"@type": "Question", "name": "كيف أحصل على أفضل نتيجة؟", "acceptedAnswer": {"@type": "Answer", "text": "صوّر الورقة مستقيمة وفي إضاءة زينة، وخلها تعبّي الصورة."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -25,7 +25,8 @@
 </div></header>
 <main>
 <div class="drop" id="drop"><b>صورة أو ملف PDF</b><small>صوّر الورقة، أو اختر صورة أو ملف</small>
-<div class="row center"><label class="btn pri" for="cam">صوّر</label><input type="file" id="cam" accept="image/*" capture="environment"><label class="btn" for="f">اختر ملف</label><input type="file" id="f" accept="image/*,application/pdf,.pdf"></div></div>
+<div class="row center"><label class="btn pri" for="cam">صوّر</label><input type="file" id="cam" accept="image/*" capture="environment"><label class="btn" for="f">اختر ملف</label><input type="file" id="f" accept="image/*,application/pdf,.pdf"></div>
+<p class="hint">🔒 عشان تنقرأ بدقة، الصورة تروح لسيرفرنا ومنه لخدمة الذكاء الاصطناعي (Claude) وترجع لك النتيجة، وما تنحفظ عندنا. <a href="../privacy/">الخصوصية</a></p></div>
 <div id="work" class="hide">
 <div class="ocrbusy" id="busy"><span id="busyT">جاري التجهيز…</span><div class="pbar"><i id="pbarI"></i></div><small id="busyS"></small></div>
 <textarea id="out" class="field ocrout hide" dir="auto" aria-label="النص"></textarea>

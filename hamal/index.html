@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VzrGQ163kBh6dKYQnG+3hVRCPYnMyBk7pj1E5m+sqR8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Fqj1DlBw+ARUxgTxtbJFcLjnJFtGofMzHPfjW9IVhq4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حاسبة الحمل وموعد الولادة | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=73">
+<link rel="stylesheet" href="../style.css?v=74">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="حاسبة الحمل وموعد الولادة | أدوات"><meta property="og:description" content="احسب موعد الولادة المتوقع وعمر الحمل بالأسابيع من تاريخ آخر دورة، بالميلادي والهجري، مع الشهر والثلث اللي أنتِ فيه."><meta property="og:url" content="https://adawat-ar.com/hamal/"><meta property="og:image" content="https://adawat-ar.com/og/hamal.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة الحمل", "url": "https://adawat-ar.com/hamal/", "description": "احسب موعد الولادة المتوقع وعمر الحمل بالأسابيع من تاريخ آخر دورة، بالميلادي والهجري، مع الشهر والثلث اللي أنتِ فيه.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف ينحسب موعد الولادة؟", "acceptedAnswer": {"@type": "Answer", "text": "أول يوم في آخر دورة + 280 يوم (40 أسبوع)، ويتعدل إذا دورتك أطول أو أقصر من 28 يوم."}}, {"@type": "Question", "name": "هل الموعد دقيق؟", "acceptedAnswer": {"@type": "Answer", "text": "تقريبي؛ قليل اللي يولدون في نفس اليوم، والأغلب خلال أسبوعين قبله أو بعده."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -62,7 +62,7 @@ function run() {
   say($('msg'), ''); last = '';
   // الإخصاب = آخر دورة + 14 يوم، ونقل جنين عمره 3 أيام = +17، وعمره 5 أيام = +19
   const by = $('by').value, sh = { lmp: 0, conc: 14, ivf3: 17, ivf5: 19 }[by];
-  const L0 = C.toGDay($('lmp').value), L = L0 == null ? null : L0 - sh, cy = by === 'lmp' ? (C.num($('cy').value) ?? 28) : 28;
+  const L0 = C.toGDay($('lmp').value), L = L0 == null ? null : L0 - sh, cy = by === 'lmp' ? ($('cy').value.trim() === '' ? 28 : C.num($('cy').value)) : 28;
   const clear = () => { $('due').textContent = $('ga').textContent = $('left').textContent = '—'; $('note').textContent = ''; $('dueH').textContent = 'موعد الولادة المتوقع'; };
   if (L == null) { clear(); return; }
   if (!(cy >= 21 && cy <= 45)) { clear(); say($('msg'), 'طول الدورة عادةً بين 21 و45 يوم', true); return; }
@@ -71,7 +71,7 @@ function run() {
   if (r.ga > 44 * 7) { clear(); say($('msg'), 'التاريخ قديم مرة (أكثر من 44 أسبوع)، تأكدي منه', true); return; }
   const g = C.fromGDay(r.due);
   $('due').textContent = g.d + ' ' + GM[g.m - 1] + ' ' + g.y; $('dueH').textContent = 'موعد الولادة: ' + WD[new Date(r.due * 864e5).getUTCDay()] + ' ' + hTxt(r.due);
-  $('ga').textContent = r.ga < 0 ? '—' : r.weeks + ' أسبوع' + (r.days ? ' و' + r.days + (r.days === 1 ? ' يوم' : r.days === 2 ? ' يومين' : ' أيام') : '');
+  $('ga').textContent = r.ga < 0 ? '—' : (r.weeks === 1 ? 'أسبوع' : r.weeks === 2 ? 'أسبوعين' : r.weeks + (r.weeks >= 3 && r.weeks <= 10 ? ' أسابيع' : ' أسبوع')) + (r.days ? ' و' + (r.days === 1 ? 'يوم' : r.days === 2 ? 'يومين' : r.days + ' أيام') : '');
   $('left').textContent = r.left > 0 ? r.left + ' يوم' : r.left === 0 ? 'اليوم' : 'تعدّى بـ ' + (-r.left) + ' يوم';
   const month = Math.min(9, Math.floor(r.ga / 30.4) + 1);
   $('note').textContent = r.ga < 14 ? 'بداية الحمل. الحمل غالباً يبان في التحليل بعد تأخر الدورة بأيام.' : 'أنتِ في الشهر ' + month + ' من الحمل، الثلث ' + ['الأول', 'الثاني', 'الثالث'][r.tri - 1] + '. الإخصاب كان تقريباً ' + gTxt(r.conceive) + '.';

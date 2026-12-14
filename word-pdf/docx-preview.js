@@ -1588,7 +1588,15 @@
                         });
                         result.runProps = parseRunProperties(n, globalXmlParser);
                         break;
-                    case "tblPr":
+                    case "tblPr": {
+                        const outer = {};
+                        this._tblOuter = outer;
+                        try {
+                            result.styles.push({ target: "td", values: this.parseDefaultProperties(n, {}) });
+                        } finally { this._tblOuter = null; }
+                        if (Object.keys(outer).length) result.styles.push({ target: "table", values: outer });
+                        break;
+                    }
                     case "tcPr":
                         result.styles.push({
                             target: "td",
@@ -2422,9 +2430,26 @@
                     case "rFonts":
                         this.parseFont(c, style);
                         break;
-                    case "tblBorders":
-                        this.parseBorderProperties(c, childStyle || style);
+                    case "tblBorders": {
+                        // حدود الجدول: الخارجية على الجدول نفسه، والداخلية (insideH/insideV) على الخلايا
+                        const o = {}, i = {};
+                        for (const e of globalXmlParser.elements(c)) {
+                            const v = values.valueOfBorder(e);
+                            switch (e.localName) {
+                                case "start": case "left": o["border-left"] = v; break;
+                                case "end": case "right": o["border-right"] = v; break;
+                                case "top": o["border-top"] = v; break;
+                                case "bottom": o["border-bottom"] = v; break;
+                                case "insideH": i["border-top"] = i["border-bottom"] = v; break;
+                                case "insideV": i["border-left"] = i["border-right"] = v; break;
+                            }
+                        }
+                        // حافة خارجية بدون حد: «hidden» عشان ما تطلع حدود الخلايا الداخلية على أطراف الجدول
+                        for (const k in o) if (o[k] == "none") o[k] = "hidden";
+                        if (childStyle) { Object.assign(style, o); Object.assign(childStyle, i); }
+                        else { Object.assign(style, i); if (this._tblOuter) Object.assign(this._tblOuter, o); else Object.assign(style, o); }
                         break;
+                    }
                     case "tblCellSpacing":
                         style["border-spacing"] = values.valueOfMargin(c);
                         style["border-collapse"] = "separate";

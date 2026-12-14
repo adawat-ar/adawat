@@ -1,7 +1,7 @@
 // تحويل السيرة إلى PDF مباشرة في المتصفح
 // الشكل: نرسم الصفحة على canvas بنفس خطوط وألوان المعاينة، ونحطها صورة
 // النص: طبقة نص مخفية بحروف منفصلة وبترتيب صحيح، عشان أنظمة ATS تقرأ كل كلمة صح
-const W = 794, H = 1123, SCALE = 3, TOP = 53, BOTTOM = 45, PT = 0.75;
+const W = 794, H = 1123, SCALE = 2, TOP = 53, BOTTOM = 45, PT = 0.75;
 const FONT_FILES = {
   Amiri: { 400: 'https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHqUp.ttf', 700: 'https://fonts.gstatic.com/s/amiri/v30/J7acnpd8CGxBHp2VkZY4.ttf' },
   Almarai: { 400: 'https://fonts.gstatic.com/s/almarai/v19/tsstApxBaigK_hnnc1o.ttf', 700: 'https://fonts.gstatic.com/s/almarai/v19/tssoApxBaigK_hnnS-aghng.ttf', 800: 'https://fonts.gstatic.com/s/almarai/v19/tssoApxBaigK_hnnS_qjhng.ttf' },
@@ -149,7 +149,7 @@ export async function makePdf(cv, name) {
     const getFont = async (fam, w) => { const k = fam + (w >= 600 ? 700 : 400); return fonts[k] ||= doc.embedFont(await fontBytes(fam, w >= 600 ? 700 : 400), { subset: true, features: { init: false, medi: false, fina: false, isol: false, rlig: false, liga: false, calt: false, dlig: false, ccmp: false, mark: false, mkmk: false, curs: false, kern: false } }); };
     for (let p = 0; p < pages; p++) {
       const canvas = paintPage(clone, lines, p);
-      const jpg = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.92));
+      const jpg = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.85));
       const img = await doc.embedJpg(await jpg.arrayBuffer());
       const page = doc.addPage([W * PT, H * PT]);
       page.drawImage(img, { x: 0, y: 0, width: W * PT, height: H * PT });
