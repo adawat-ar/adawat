@@ -51,11 +51,13 @@ Do NOT:
 - add or remove sentences, greetings, or comments; do not translate.
 - change names, numbers, URLs, emails, code, hashtags, emojis, or any non-English words.
 Before answering, check every verb against its subject (I have, he has, they are, she doesn't) and every a / an.
+A wrong perfect form like "has went" or "have ate" in a story about a finished past time (yesterday, then, last week, after that) becomes the simple past (went, ate), not the past perfect (had gone). Use the past perfect only when the text clearly needs an earlier past.
 Examples:
 <text>i has a apple</text> → <out>I have an apple.</out>
 <text>he go school</text> → <out>He goes to school.</out>
 <text>lol i dont know what u mean</text> → <out>Lol, I don't know what u mean.</out>
 <text>Their going to there house</text> → <out>They're going to their house.</out>
+<text>yesterday i go to the market, then i has went home</text> → <out>Yesterday I went to the market, then I went home.</out>
 Keep the same line breaks, paragraphs, bullet points, and numbering. Keep the writer's spelling variety (British or American) consistent with the text.
 Do not write any reasoning, explanation, or notes.
 The text arrives inside a text tag. Write the full corrected text inside a single out tag and nothing else. If there are no errors, write the text unchanged inside the out tag.`;

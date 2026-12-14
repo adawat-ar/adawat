@@ -42,10 +42,10 @@ function para(p) {
 }
 
 // الأسطر → فقرات: نكمل الفقرة إذا السطر اللي قبله ملي (التفاف) وبنفس الحجم وقريب منه
-function paragraphs(lines, pw, fontOf) {
+function paragraphs(lines, pw, fontOf, all = lines) {
   if (!lines.length) return [];
-  const body = lines.map(l => l.size).sort((a, b) => a - b)[Math.floor(lines.length / 2)];
-  const L = Math.min(...lines.map(l => l.x0)), R = Math.max(...lines.map(l => l.x1)), colW = Math.max(1, R - L);
+  const body = all.map(l => l.size).sort((a, b) => a - b)[Math.floor(all.length / 2)];
+  const L = Math.min(...all.map(l => l.x0)), R = Math.max(...all.map(l => l.x1)), colW = Math.max(1, R - L);
   const out = [];
   let cur = null, prev = null;
   for (const l0 of lines) {
@@ -67,6 +67,84 @@ function paragraphs(lines, pw, fontOf) {
     prev = l;
   }
   return out.filter(p => p.text);
+}
+
+// ===== الجداول =====
+// نقسم عناصر الصفحة لصفوف (نفس السطر)، وكل صف لقطع بينها فراغ كبير. صفين أو أكثر ورا بعض بنفس عدد القطع
+// وأعمدتها فوق بعض = جدول، فيطلع جدول في Word بدل نص ملخبط الترتيب.
+function rowsOf(items) {
+  const its = items.filter(i => i.str && /\S/.test(i.str)).map(i => ({ it: i, x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || Math.abs(i.height) || 10 }));
+  its.sort((a, b) => b.y - a.y);
+  const rows = [];
+  for (const it of its) { const r = rows.find(l => Math.abs(l.y - it.y) < Math.min(l.h, it.h) * 0.5); if (r) { r.items.push(it); r.h = Math.max(r.h, it.h); } else rows.push({ y: it.y, h: it.h, items: [it] }); }
+  rows.sort((a, b) => b.y - a.y);
+  for (const r of rows) {
+    const v = r.items.slice().sort((a, b) => a.x - b.x), segs = [];
+    for (const it of v) {
+      const s = segs[segs.length - 1];
+      if (s && it.x - s.x1 < Math.max(it.h, r.h) * 0.9) { s.items.push(it); s.x1 = Math.max(s.x1, it.x + it.w); }
+      else segs.push({ x0: it.x, x1: it.x + it.w, items: [it] });
+    }
+    r.segs = segs;
+  }
+  // المسافات (القطع الفاضية) تروح للقطعة اللي فوقها
+  for (const i of items) {
+    if (!i.str || /\S/.test(i.str)) continue;
+    const r = rows.find(l => Math.abs(l.y - i.transform[5]) < l.h * 0.5), x = i.transform[4] + (i.width || 0) / 2;
+    const s = r && r.segs.find(s => x >= s.x0 - 1 && x <= s.x1 + 1);
+    if (s) s.items.push({ it: i });
+  }
+  return rows;
+}
+function sameCols(a, b) {
+  if (a.segs.length !== b.segs.length || a.segs.length < 2) return false;
+  if (a.y - b.y > Math.max(a.h, b.h) * 3.2) return false;
+  // كل خانة تقع بين جاراتها في الصف الثاني (العناوين في النص والقيم على جنب تعتبر نفس العمود)
+  const between = (p, q) => p.segs.every((s, k) => (k === 0 || s.x0 > q.segs[k - 1].x1 - 2) && (k === p.segs.length - 1 || s.x1 < q.segs[k + 1].x0 + 2));
+  return between(a, b) && between(b, a);
+}
+// الصفحة → قطع بالترتيب: {text: عناصر} أو {table: صفوف}
+function chunks(items) {
+  const rows = rowsOf(items), out = [];
+  let i = 0;
+  while (i < rows.length) {
+    let j = i;
+    while (j + 1 < rows.length && sameCols(rows[j], rows[j + 1])) j++;
+    if (j > i) { out.push({ table: rows.slice(i, j + 1) }); i = j + 1; continue; }
+    const last = out[out.length - 1];
+    if (last && last.text) last.text.push(...rows[i].items.map(x => x.it)); else out.push({ text: rows[i].items.map(x => x.it) });
+    i++;
+  }
+  // المسافات للنص العادي
+  const inTable = new Set(out.filter(c => c.table).flatMap(c => c.table.flatMap(r => r.segs.flatMap(s => s.items.map(x => x.it)))));
+  for (const c of out) if (c.text) {
+    const ys = c.text.map(t => t.transform[5]), top = Math.max(...ys), bot = Math.min(...ys);
+    c.text.push(...items.filter(t => t.str && !/\S/.test(t.str) && !inTable.has(t) && t.transform[5] <= top + 1 && t.transform[5] >= bot - 1));
+  }
+  return out;
+}
+function tableXml(rows, fontOf, contentW) {
+  const cells = rows.map(r => r.segs.map(s => {
+    const ls = pdfLines(s.items.map(x => x.it)).filter(l => l.text.trim());
+    const t = plain(ls.map(l => l.text.trim()).join(' '));
+    const size = Math.round(Math.max(...ls.map(l => l.size), 8) * 2) / 2, bold = ls.some(l => fontOf(l.font).bold);
+    return { t, size, bold, rtl: AR.test(t), font: ls[0] ? fontOf(ls[0].font).family : '' };
+  }));
+  const all = cells.flat().map(c => c.t).join(' '), rtl = (all.match(new RegExp(AR.source, 'g')) || []).length > (all.match(/[A-Za-z]/g) || []).length;
+  const n = rows[0].segs.length;
+  // حدود الأعمدة من أطراف القطع
+  const x0 = [...Array(n)].map((_, k) => Math.min(...rows.map(r => r.segs[k].x0))), x1 = [...Array(n)].map((_, k) => Math.max(...rows.map(r => r.segs[k].x1)));
+  const edges = [x0[0] - 6, ...x0.slice(1).map((x, k) => (x1[k] + x) / 2), x1[n - 1] + 6];
+  let w = edges.slice(1).map((e, k) => Math.max(20, e - edges[k]));
+  const tot = w.reduce((a, b) => a + b, 0); if (tot > contentW) w = w.map(x => x * contentW / tot);
+  const order = k => rtl ? n - 1 - k : k;
+  const bd = '<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
+  return '<w:tbl><w:tblPr>' + (rtl ? '<w:bidiVisual/>' : '') + `<w:tblW w:w="0" w:type="auto"/>${rtl ? '<w:jc w:val="right"/>' : ''}<w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+    '<w:tblGrid>' + [...Array(n)].map((_, k) => `<w:gridCol w:w="${tw(w[order(k)])}"/>`).join('') + '</w:tblGrid>' +
+    cells.map(r => '<w:tr>' + [...Array(n)].map((_, k) => { const c = r[order(k)];
+      const pPr = (c.rtl ? '<w:bidi/>' : '') + '<w:spacing w:before="20" w:after="20"/>';
+      return `<w:tc><w:tcPr><w:tcW w:w="${tw(w[order(k)])}" w:type="dxa"/></w:tcPr><w:p><w:pPr>${pPr}<w:rPr>${c.rtl ? '<w:rtl/>' : ''}</w:rPr></w:pPr>${c.t ? runs(c.t, c.size, c.bold, c.font) : ''}</w:p></w:tc>`; }).join('') + '</w:tr>').join('') +
+    '</w:tbl><w:p><w:pPr><w:spacing w:after="0" w:line="120" w:lineRule="auto"/></w:pPr></w:p>';
 }
 
 function docxXml(blocks, page, margins) {
@@ -117,6 +195,20 @@ export async function pdfToDocx(lib, JSZip, data, { onProgress = () => {}, readI
         mins.r = Math.min(mins.r, vp.width - Math.max(...lines.map(l => l.x1)));
         mins.t = Math.min(mins.t, vp.height - lines[0].y - lines[0].size);
         mins.b = Math.min(mins.b, lines[lines.length - 1].y - lines[lines.length - 1].size * 0.3);
+      }
+      // جداول الصفحة (إن وجدت) تطلع جداول Word، والباقي فقرات مثل قبل
+      const parts = chunks(its);
+      if (parts.some(c => c.table)) {
+        const contentW = vp.width - Math.max(36, (lines.length ? Math.min(...lines.map(l => l.x0)) : 72) - 4) * 2;
+        let xml = '', first = true;
+        for (const c of parts) {
+          if (c.table) { xml += (first && blocks.length ? '<w:p><w:pPr><w:pageBreakBefore/></w:pPr></w:p>' : '') + tableXml(c.table, fontOf, contentW); first = false; continue; }
+          const ps = paragraphs(pdfLines(c.text).filter(l => l.text.trim()), vp.width, fontOf, lines);
+          if (ps.length && first && blocks.length) ps[0].pageBreak = true;
+          if (ps.length) first = false;
+          xml += ps.map(para).join('');
+        }
+        blocks.push(xml); pg.cleanup(); continue;
       }
       paras = paragraphs(lines, vp.width, fontOf);
     } else {

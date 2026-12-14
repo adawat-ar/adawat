@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eTRpaGzrF6A/Hrw1+mHsKi0fETx8i4kZVuMj64maG2Q=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8inRvOKafRFW3YQwHz6Or5qYDw/heznprAaRO8rjWtI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مدقق إملائي عربي للأخطاء الشائعة | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=73">
+<link rel="stylesheet" href="../style.css?v=74">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="مدقق إملائي عربي للأخطاء الشائعة | أدوات"><meta property="og:description" content="صحح الأخطاء الإملائية الشائعة في النص العربي: إن شاء الله، لكن، هذا، إلى، أنا، والفواصل العربية. مجاني."><meta property="og:url" content="https://adawat-ar.com/imla/"><meta property="og:image" content="https://adawat-ar.com/og/imla.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "المدقق الإملائي", "url": "https://adawat-ar.com/imla/", "description": "صحح الأخطاء الإملائية الشائعة في النص العربي: إن شاء الله، لكن، هذا، إلى، أنا، والفواصل العربية. مجاني.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "وش الأخطاء اللي يصححها؟", "acceptedAnswer": {"@type": "Answer", "text": "الأخطاء الشائعة مثل: انشاء الله تصير إن شاء الله، ولاكن تصير لكن، وهاذا تصير هذا، والى تصير إلى، والفواصل والعلامات الإنجليزية تصير عربية."}}, {"@type": "Question", "name": "هل يغيّر كلامي؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يصحح الإملاء بس ويخلي أسلوبك زي ما هو، وتشوف كل تغيير قبل ما تنسخ."}}, {"@type": "Question", "name": "وش الفرق بين صحّح ودقّق بالذكاء؟", "acceptedAnswer": {"@type": "Answer", "text": "صحّح يصحح الأخطاء الشائعة فوراً وبدون إنترنت. دقّق بالذكاء يراجع كل كلمة في النص (حتى ٥٠٠٠ حرف) ويوريك كل كلمة غيّرها، والنص يروح لسيرفر أدوات للتدقيق."}}, {"@type": "Question", "name": "هل يصحح النحو؟", "acceptedAnswer": {"@type": "Answer", "text": "يركز على الأخطاء الإملائية، وما يراجع القواعد النحوية."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -65,12 +65,12 @@ const RULES = [
   ...[['استاذ', 'أستاذ'], ['الاستاذ', 'الأستاذ'], ['استاذه', 'أستاذة'], ['احمد', 'أحمد'], ['ابراهيم', 'إبراهيم'], ['اسماعيل', 'إسماعيل'], ['اسامه', 'أسامة'], ['اسامة', 'أسامة'],
       ['اكثر', 'أكثر'], ['اقل', 'أقل'], ['افضل', 'أفضل'], ['اكبر', 'أكبر'], ['اصغر', 'أصغر'], ['اخي', 'أخي'], ['اختي', 'أختي'], ['امي', 'أمي'], ['ابي', 'أبي'], ['ابوي', 'أبوي'], ['اخوي', 'أخوي'],
       ['اول', 'أول'], ['الاول', 'الأول'], ['الاولى', 'الأولى'], ['الاسبوع', 'الأسبوع'], ['الاخير', 'الأخير'], ['الاخيرة', 'الأخيرة'], ['الامر', 'الأمر'], ['الاسره', 'الأسرة'], ['الاسرة', 'الأسرة'], ['الاداره', 'الإدارة'], ['الادارة', 'الإدارة'],
-      ['اسبوع', 'أسبوع'], ['ارسل', 'أرسل'], ['ارسلت', 'أرسلت'], ['امس', 'أمس'], ['اليوم', 'اليوم']]
-    .filter(([a, b]) => a !== b).map(([a, b]) => W(a, b, 'همزة القطع')),
+      ['اسبوع', 'أسبوع'], ['ابناء', 'أبناء'], ['الابناء', 'الأبناء'], ['اكل', 'أكل'], ['الاكل', 'الأكل'], ['ايام', 'أيام'], ['الايام', 'الأيام'], ['اعمال', 'أعمال'], ['الاعمال', 'الأعمال'], ['ارسل', 'أرسل'], ['ارسلت', 'أرسلت'], ['امس', 'أمس'], ['اليوم', 'اليوم']]
+    .filter(([a, b]) => a !== b).map(([a, b]) => [new RegExp('(?<![' + L + '])([وف]?)' + a + '(?![' + L + '])', 'g'), m => (m.length > a.length ? m[0] : '') + b, 'همزة القطع']),
   // التاء المربوطة: كلمات معرفة بأل تنكتب بالهاء غلط (مع و ف ب ك ل قبلها)
   ...['مدرس', 'جامع', 'شرك', 'سيار', 'حكوم', 'مملك', 'ساع', 'صلا', 'زكا', 'حيا', 'دول', 'مدين', 'عائل', 'وظيف', 'خدم', 'مشكل', 'فكر', 'طريق', 'سن', 'جمع', 'قهو', 'غرف', 'رسال', 'فرص', 'نتيج', 'بداي', 'نهاي', 'مبارا', 'صور', 'لغ', 'ثقاف', 'رياض', 'صح', 'بيئ', 'شبك', 'منطق', 'محافظ', 'وزار', 'مرحل', 'مهم', 'فاتور', 'رحل', 'هدي', 'إجاز', 'اجاز', 'دقيق', 'طاول', 'مباشر', 'تجرب', 'ورق', 'سلام', 'جود', 'خبر', 'مسؤولي', 'تكلف', 'قائم', 'ميزاني', 'إجاب', 'اجاب', 'معلوم', 'مقابل', 'مناسب', 'كتاب']
     .map(st => [new RegExp('(?<![' + L + '])([وف]?[بك]?ال|[وف]?لل)' + st + 'ه(?![' + L + '])', 'g'), m => m.slice(0, -1) + 'ة', 'التاء المربوطة']),
-  ...['مشكله', 'مدرسه', 'شركه', 'سياره', 'جامعه', 'ساعه', 'فكره', 'طريقه', 'رساله', 'فرصه', 'نتيجه', 'صوره', 'فاتوره', 'رحله', 'هديه', 'اجازه', 'إجازه', 'دقيقه', 'تجربه', 'ورقه', 'تكلفه', 'قائمه', 'مباراه', 'وظيفه', 'خدمه', 'مدينه', 'دوله', 'عائله', 'غرفه', 'قهوه', 'سنه', 'جمعه', 'ميزانيه', 'إجابه', 'اجابه', 'معلومه', 'مقابله', 'مرحله']
+  ...['فاطمه', 'مكه', 'عائشه', 'خديجه', 'آمنه', 'حمزه', 'مشكله', 'مدرسه', 'شركه', 'سياره', 'جامعه', 'ساعه', 'فكره', 'طريقه', 'رساله', 'فرصه', 'نتيجه', 'صوره', 'فاتوره', 'رحله', 'هديه', 'اجازه', 'إجازه', 'دقيقه', 'تجربه', 'ورقه', 'تكلفه', 'قائمه', 'مباراه', 'وظيفه', 'خدمه', 'مدينه', 'دوله', 'عائله', 'غرفه', 'قهوه', 'سنه', 'جمعه', 'ميزانيه', 'إجابه', 'اجابه', 'معلومه', 'مقابله', 'مرحله']
     .map(w => W('([وف]?[بك]?)' + w, null, 'التاء المربوطة')).map(r => [r[0], m => m.slice(0, -1) + 'ة', r[2]]),
   // الواو تنكتب لاصقة بالكلمة اللي بعدها
   [new RegExp('(?<![' + L + '])و (?=[\u0001\u0621-\u064A])', 'g'), 'و', 'الواو لاصقة بالكلمة'],
@@ -102,7 +102,24 @@ $('inp').addEventListener('input', () => { $('list').hidden = true; run(); });
 $('copy').addEventListener('click', () => copy(fixed, $('msg')));
 $('clear').addEventListener('click', () => { $('inp').value = ''; run(); $('inp').focus(); });
 // ---- التدقيق بالذكاء: النص يروح لسيرفر أدوات ويرجع مصحح، ونوريك كل كلمة تغيرت
-const AI_URL = 'https://adawat-ocr.saad-alshmrani.workers.dev/', MAX = 5000;
+const AI_URL = 'https://adawat-ocr.saad-alshmrani.workers.dev/', MAX = 30000, PART = 4500;
+// النص الطويل يتقسم أجزاء (عند الفقرات ثم الجمل) وكل جزء يتدقق لحاله
+function parts(t) {
+  const out = []; let cur = '';
+  const pieces = t.split(/(\n+)/).flatMap(p => p.length > PART ? p.split(/(?<=[.!؟?،])(\s+)/) : [p]);
+  for (const p of pieces) { if (cur.length + p.length > PART && cur.trim()) { out.push(cur); cur = ''; } cur += p; }
+  if (cur) out.push(cur);
+  return out.flatMap(x => x.length > PART ? x.match(new RegExp('[\\s\\S]{1,' + PART + '}', 'g')) : [x]);
+}
+async function aiPart(text) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task: 'imla', text }), signal: ctl.signal });
+    if (r.status === 429) throw new Error('limit');
+    if (!r.ok) throw new Error('ai');
+    const d = await r.json(); return typeof d.text === 'string' ? d.text.replace(/\r/g, '') : '';
+  } finally { clearTimeout(to); }
+}
 // الفرق كلمة بكلمة (أطول تسلسل مشترك)
 function diff(a0, b0) {
   const a = a0.split(/(\s+)/), b = b0.split(/(\s+)/), n = a.length, m = b.length;
@@ -122,24 +139,31 @@ function diff(a0, b0) {
 $('ai').addEventListener('click', async () => {
   const src = $('inp').value;
   if (!src.trim()) { $('msg').textContent = 'اكتب أو الصق النص أول'; return; }
-  if (src.length > MAX) { $('msg').textContent = 'النص طويل: الحد ' + MAX.toLocaleString('ar') + ' حرف للتدقيق بالذكاء. قسّمه وجرب.'; return; }
+  if (src.length > MAX) { $('list').hidden = true; run(); $('msg').textContent = 'النص طويل: التدقيق بالذكاء لين ' + MAX.toLocaleString('ar') + ' حرف. هذا التصحيح العادي للنص كامل، وقسّمه إذا تبي التدقيق بالذكاء.'; return; }
   const b = $('ai'); b.disabled = true; b.textContent = 'جاري التدقيق…'; $('msg').textContent = '';
   try {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
-    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task: 'imla', text: src }), signal: ctl.signal });
-    clearTimeout(to);
-    if (r.status === 429) throw new Error('limit');
-    if (!r.ok) throw new Error('ai');
-    const d = await r.json(), out = typeof d.text === 'string' ? d.text.replace(/\r/g, '') : '';
-    const df = out && diff(src, out);
-    // حماية: إذا رجع كلام مختلف كثير (مو تصحيح إملاء) ما نعتمده
-    // التغيير "الحقيقي": كلمات اختلفت حتى بعد توحيد الهمزات والتاء المربوطة والألف المقصورة
+    const P = parts(src); let out = '', marked = '', pairs = [], skipped = 0;
+    // الحماية: إذا رجع كلام مختلف كثير (مو تصحيح إملاء) ما نعتمده. التغيير «الحقيقي»: كلمات اختلفت حتى بعد توحيد الهمزات والتاء المربوطة والألف المقصورة
     const norm = w => w.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]/gu, '');
-    const words = src.split(/\s+/).filter(Boolean).length, changed = df ? df.pairs.reduce((k, [x, y]) => k + (norm(x) === norm(y) ? 0 : (x ? x.split(/\s+/).length : 1)), 0) : 1e9;
-    if (!df || out.length < src.length * 0.8 || out.length > src.length * 1.25 || changed > Math.max(6, words * 0.5)) throw new Error('odd');
+    for (let i = 0; i < P.length; i++) {
+      if (P.length > 1) b.textContent = 'جاري التدقيق… ' + (i + 1).toLocaleString('ar') + ' من ' + P.length.toLocaleString('ar');
+      const part = P[i];
+      if (!part.trim()) { out += part; marked += part; continue; }
+      const lead = part.match(/^\s*/)[0], tail = part.match(/\s*$/)[0], core = part.trim();
+      let fx = '';
+      try { fx = (await aiPart(core)).trim(); } catch (e) { if (e.message === 'limit' || P.length === 1) throw e; }
+      const df = fx && diff(core, fx);
+      const words = core.split(/\s+/).filter(Boolean).length, changed = df ? df.pairs.reduce((k, [x, y]) => k + (norm(x) === norm(y) ? 0 : (x ? x.split(/\s+/).length : 1)), 0) : 1e9;
+      if (!df || fx.length < core.length * 0.8 || fx.length > core.length * 1.25 || changed > Math.max(6, words * 0.5)) {
+        if (P.length === 1) throw new Error('odd');
+        skipped++; out += part; marked += part; continue;
+      }
+      out += lead + fx + tail; marked += lead + df.marked + tail; pairs = pairs.concat(df.pairs);
+    }
+    const df = { marked, pairs };
     fixed = out;
     $('view').innerHTML = esc(df.marked).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>').replace(/\n/g, '<br>');
-    $('changes').textContent = df.pairs.length ? 'دقّقته بالذكاء ✓ عدّلت ' + df.pairs.length.toLocaleString('ar') + ':' : 'دقّقته بالذكاء ✓ ما لقيت أخطاء 👌';
+    $('changes').textContent = (df.pairs.length ? 'دقّقته بالذكاء ✓ عدّلت ' + df.pairs.length.toLocaleString('ar') + ':' : 'دقّقته بالذكاء ✓ ما لقيت أخطاء 👌') + (skipped ? ' (' + skipped.toLocaleString('ar') + ' من الأجزاء ما ضبط تدقيقها وبقيت مثل ما هي)' : '');
     const L = $('list'); L.innerHTML = df.pairs.slice(0, 60).map(([x, y]) => '<li>' + (x ? '<s>' + esc(x) + '</s> ← ' : 'إضافة: ') + '<b>' + esc(y || '(حذف)') + '</b></li>').join(''); L.hidden = !df.pairs.length;
   } catch (e) {
     run();

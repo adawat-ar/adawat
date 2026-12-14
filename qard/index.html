@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HXpXW44B8/KuqGDfuKuP77zIkmICt9ptWPQgS1vLoXA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-L1gDJUbusvM8q3rBhWWdBdo4zxFvWqiC9U4MExnDaHA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حاسبة القرض والتمويل الشخصي والتقسيط | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=73">
+<link rel="stylesheet" href="../style.css?v=74">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="حاسبة القرض والتمويل الشخصي والتقسيط | أدوات"><meta property="og:description" content="احسب القسط الشهري للتمويل الشخصي أو العقاري، ومجموع الأرباح، والنسبة الفعلية الحقيقية (APR)، وقسّم أي مبلغ على دفعات."><meta property="og:url" content="https://adawat-ar.com/qard/"><meta property="og:image" content="https://adawat-ar.com/og/qard.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "حاسبة القرض والتقسيط", "url": "https://adawat-ar.com/qard/", "description": "احسب القسط الشهري للتمويل الشخصي أو العقاري، ومجموع الأرباح، والنسبة الفعلية الحقيقية (APR)، وقسّم أي مبلغ على دفعات.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "وش الفرق بين النسبة الثابتة والفعلية؟", "acceptedAnswer": {"@type": "Answer", "text": "الثابتة تنحسب على أصل المبلغ طول المدة، فتطلع أقل من حقيقتها. الفعلية (APR) هي اللي تقارن فيها، وعادةً تقارب ضعف الثابتة."}}, {"@type": "Question", "name": "هل الحاسبة تشمل الرسوم الإدارية؟", "acceptedAnswer": {"@type": "Answer", "text": "إيه، اكتبها في خانة الرسوم وتدخل في الحساب وفي النسبة الفعلية."}}, {"@type": "Question", "name": "هل النتيجة نهائية؟", "acceptedAnswer": {"@type": "Answer", "text": "تقريبية؛ البنك يعطيك الرقم النهائي في عرض التمويل."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -91,7 +91,7 @@ function run() {
       const sal = C.num($('sal').value), inst = sal > 0 ? sal / 3 - (C.num($('obl').value) || 0) : NaN;
       P = inst > 0 && r != null && n > 0 && Number.isInteger(n) ? C.maxLoan(inst, r, n, ty) : NaN;
       $('mxV').textContent = P > 0 ? C.money(P) + ' ريال' : '—';
-      $('mxS').textContent = P > 0 ? 'بقسط ' + C.money(inst) + ' ريال على ' + n + ' شهر' : '';
+      $('mxS').textContent = P > 0 ? 'بقسط ' + C.money(inst) + ' ريال على ' + n + ' شهر' : sal > 0 && !(inst > 0) ? 'أقساطك الحالية وصلت ثلث راتبك (' + C.money(sal / 3) + ' ريال) أو تعدّته' : '';
       if (sal > 0 && !(inst > 0)) say($('msg'), 'أقساطك الحالية وصلت ثلث راتبك أو تعدّته، فما فيه مجال لتمويل جديد.', true);
     }
     const x = P > 0 && r != null && n > 0 && Number.isInteger(n) ? C.loan(P, r, n, ty, fee) : null;
@@ -100,9 +100,9 @@ function run() {
     if (!x) { ['m', 'pr', 'tot'].forEach(i => $(i).textContent = '—'); $('aprN').textContent = ''; last = '';
       if ($('n').value.trim() && !(n > 0 && Number.isInteger(n))) say($('msg'), 'المدة لازم تكون عدد شهور صحيح، مثل 60', true); return; }
     if (n > 600) { say($('msg'), 'المدة طويلة مرة، تأكد منها', true); }
-    $('m').textContent = C.fmt(x.monthly); $('pr').textContent = C.fmt(x.profit + fee); $('tot').textContent = C.fmt(x.total + fee);
-    $('aprN').textContent = (ty === 'flat' ? 'انتبه: النسبة الثابتة ' + r + '% تعادل نسبة فعلية سنوية (APR) تقريباً ' + x.apr + '%' : 'النسبة الفعلية السنوية (APR) مع تراكم الأرباح الشهري: ' + x.apr + '%') + (fee ? '، بعد حساب الرسوم.' : '.') + ' قارن بين البنوك بالنسبة الفعلية.';
-    last = 'التمويل: ' + C.money(P) + ' ريال على ' + n + ' شهر\nالقسط الشهري: ' + C.money(x.monthly) + ' ريال\nمجموع الأرباح: ' + C.money(x.profit + fee) + ' ريال\nالمجموع: ' + C.money(x.total + fee) + ' ريال\nالنسبة الفعلية (APR): ' + x.apr + '%';
+    $('m').textContent = C.fmt(x.monthly); $('pr').textContent = C.fmt(x.profit); $('tot').textContent = C.fmt(x.total + fee);
+    $('aprN').textContent = (fee ? 'الرسوم الإدارية ' + C.money(fee) + ' ريال، محسوبة في «المجموع اللي بتدفعه» ومو داخلة في الأرباح. ' : '') + (ty === 'flat' ? 'انتبه: النسبة الثابتة ' + r + '% تعادل نسبة فعلية سنوية (APR) تقريباً ' + x.apr + '%' : 'النسبة الفعلية السنوية (APR) مع تراكم الأرباح الشهري: ' + x.apr + '%') + (fee ? '، بعد حساب الرسوم.' : '.') + ' قارن بين البنوك بالنسبة الفعلية.';
+    last = 'التمويل: ' + C.money(P) + ' ريال على ' + n + ' شهر\nالقسط الشهري: ' + C.money(x.monthly) + ' ريال\nمجموع الأرباح: ' + C.money(x.profit) + ' ريال' + (fee ? '\nالرسوم الإدارية: ' + C.money(fee) + ' ريال' : '') + '\nالمجموع: ' + C.money(x.total + fee) + ' ريال\nالنسبة الفعلية (APR): ' + x.apr + '%';
   } else {
     const P = C.num($('sp').value), n = +$('sn').value;
     if (!(P > 0)) { $('sm').textContent = $('sl').textContent = '—'; $('sched').textContent = ''; last = ''; return; }

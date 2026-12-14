@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Mf1oLGVJ+n3L1PK3LOz2L/vQPocVATQbeKxkZMHOfuE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dee1Ub62iEkCdFrmlda8GpAjmUFxq4GtZYCHeiGfOTE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دمج ملفات PDF وتقسيمها | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=73">
+<link rel="stylesheet" href="../style.css?v=74">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="دمج ملفات PDF وتقسيمها | أدوات"><meta property="og:description" content="ادمج أكثر من ملف PDF في ملف واحد، أو استخرج صفحات معينة من ملف. مجاني."><meta property="og:url" content="https://adawat-ar.com/pdf/"><meta property="og:image" content="https://adawat-ar.com/og/pdf.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "دمج وتقسيم PDF", "url": "https://adawat-ar.com/pdf/", "description": "ادمج أكثر من ملف PDF في ملف واحد، أو استخرج صفحات معينة من ملف. مجاني.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أدمج ملفات PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر الملفات، ورتبها بالأسهم، واضغط دمج."}}, {"@type": "Question", "name": "كيف آخذ صفحات معينة من ملف؟", "acceptedAnswer": {"@type": "Answer", "text": "من تبويب التقسيم، ارفع الملف واختر الصفحات اللي تبيها."}}, {"@type": "Question", "name": "هل يشتغل مع الملفات المحمية بكلمة مرور؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، افتح الملف واحفظه بدون حماية أول."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -82,9 +82,11 @@ $('mgo').addEventListener('click', async () => {
     const out = await PDFLib.PDFDocument.create(), parts = [];
     for (const f of files) {
       let raw; try { raw = await pdfBytes(f, msg); } catch (e) { say(msg, e.locked ? 'الملف «' + f.name + '» محمي بكلمة مرور، وما انكتبت كلمة المرور الصحيحة.' : 'الملف «' + f.name + '» ما انفتح، يمكن يكون تالف.', true); $('mgo').disabled = false; return; }
-      const doc = await PDFLib.PDFDocument.load(raw, { ignoreEncryption: true });
+      let doc;
+      try { doc = await PDFLib.PDFDocument.load(raw, { ignoreEncryption: true }); } catch (e) { say(msg, 'الملف «' + f.name + '» ما انفتح، يمكن يكون تالف. شيله من القائمة وجرب.', true); return; }
       if (doc.isEncrypted) { say(msg, 'الملف «' + f.name + '» محمي بكلمة مرور، وما أقدر أدمجه. افتحه واحفظه بدون حماية وجرب مرة ثانية.', true); return; }
-      (await out.copyPages(doc, doc.getPageIndices())).forEach(p => out.addPage(p)); parts.push({ bytes: raw });
+      try { (await out.copyPages(doc, doc.getPageIndices())).forEach(p => out.addPage(p)); } catch (e) { say(msg, 'الملف «' + f.name + '» فيه مشكلة وما قدرت أنسخ صفحاته. شيله من القائمة وجرب.', true); return; }
+      parts.push({ bytes: raw });
     }
     // QPDF يحافظ على الروابط ونماذج التعبئة والفهرس، وإذا ما نفع نرجع للطريقة العادية
     const bytes = (await qpdfPages(parts)) || await out.save();
