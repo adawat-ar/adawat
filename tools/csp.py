@@ -32,7 +32,7 @@ EXTRA = {'heic': "'unsafe-eval'",
 # صانع الجداول يبني الجدول بـ style داخل العناصر (ارتفاع الصفوف، الأعمدة المثبتة)، فنسمح بالـ style داخل العناصر بس
 # (الـ <style> والسكربتات تبقى بالبصمة)
 DIRECTIVES = {'jadawel': ["style-src-attr 'unsafe-inline'"],
-              'hesabi': ["frame-src https://adawat-ed363.firebaseapp.com https://accounts.google.com"]}
+              'hesabi': ["frame-src 'self' https://adawat-ed363.firebaseapp.com https://accounts.google.com"]}
 
 STYLE = re.compile(r'<style(?:\s[^>]*)?>(.*?)</style>', re.S)
 INLINE = re.compile(r'<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', re.S)
