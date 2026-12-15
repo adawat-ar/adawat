@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cHadaxvzz+EzWUog6/dP20QG9fINi+v7WKzXoquMuK4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bMihysS812l11w71tsNgrZ2ei+qRPDhpNbwJXNgB97k=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حساب المعدل الجامعي الفصلي والتراكمي (من 5 ومن 4) | أدوات</title>
@@ -60,7 +60,15 @@ const run = () => {
   // مادة لها تقدير بدون ساعات: نحسبها 3 ساعات (مثل المكتوب باهت في الخانة) ونقول له
   let assumed = 0;
   const cs = [...document.querySelectorAll('#rows .crow')].map(r => { const h = r.querySelector('.h').value, g = r.querySelector('.g').value; if (g && !h.trim()) { assumed++; return { hours: '3', grade: g }; } return { hours: h, grade: g }; });
+  // نتأكد من الخانات: ساعات بالسالب أو حروف، أو معدل سابق ناقص أو غلط، نقول له بدل ما نتجاهلها
+  const errs = [], bad = v => { const t = String(v).trim(); if (!t) return false; const n = num(t); return /^[-−–]/.test(t) || n == null || isNaN(n) || n <= 0; };
+  [...document.querySelectorAll('#rows .crow')].forEach((row, k) => { if (bad(row.querySelector('.h').value)) errs.push('ساعات المادة ' + (k + 1) + ' لازم تكون رقم أكبر من صفر'); });
+  const pgv = $('pg').value.trim(), phv = $('ph').value.trim();
+  if (pgv && (num(pgv) == null || isNaN(num(pgv)))) errs.push('اكتب المعدل السابق بالأرقام');
+  if (phv && bad(phv)) errs.push('الساعات السابقة لازم تكون رقم أكبر من صفر');
+  if (!errs.length && (pgv || phv) && !(pgv && phv)) errs.push(pgv ? 'اكتب ساعاتك السابقة عشان أحسب التراكمي' : 'اكتب معدلك التراكمي السابق عشان أحسب التراكمي');
   const r = gpa(cs, scale, { gpa: $('pg').value, hours: $('ph').value });
+  if (errs.length && !r.error) r.error = errs.join('، و');
   say($('msg'), r.error || (assumed ? 'حسبت ' + (assumed === 1 ? 'مادة وحدة' : assumed === 2 ? 'مادتين' : assumed.toLocaleString('ar') + ' مواد') + ' بدون ساعات على 3 ساعات. إذا ساعاتها غير كذا اكتبها.' : ''), !!r.error);
   $('term').textContent = r.term == null ? '—' : r.term.toFixed(2);
   $('cum').textContent = r.cumulative == null || r.error ? '—' : r.cumulative.toFixed(2);

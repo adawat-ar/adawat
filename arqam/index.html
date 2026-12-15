@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-66Cx2kN5Rp72DpgNPPn4K2Xf0jkW0nyZ9PoPgLpUbVI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HpPI05/VJTiS7Y3JWdY6wS10hlTZt1CK8KB6u8zxytA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحويل الأرقام العربية والإنجليزية | أدوات</title>
@@ -43,7 +43,10 @@ import * as AM from '../assets/lib/arabic-match.js';
 import { $, copy, say } from '../common.js?v=76';
 {
 let mode = 'en';
-const run = () => { const v = $('inp').value; $('out').value = !v ? '' : mode === 'ar' ? AM.toArabicDigits(AM.normalizeDigits(v), { separators: true }) : AM.normalizeDigits(v); };
+// للعربي: الكلمات اللي فيها حروف إنجليزية (iPhone15، روابط، إيميلات) تبقى زي ما هي، والنسبة % تصير ٪
+const toAr = v => v.split(/(\S*[A-Za-z]\S*)/).map((part, k) => k % 2 ? part : AM.toArabicDigits(part, { separators: true }).replace(/([٠-٩])\s?%/g, '$1٪')).join('');
+const toEn = v => AM.normalizeDigits(v).replace(/٪/g, '%');
+const run = () => { const v = $('inp').value; $('out').value = !v ? '' : mode === 'ar' ? toAr(AM.normalizeDigits(v)) : toEn(v); };
 $('inp').addEventListener('input', run);
 $('toAr').addEventListener('click', () => { mode = 'ar'; run(); });
 $('toEn').addEventListener('click', () => { mode = 'en'; run(); });
