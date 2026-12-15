@@ -266,10 +266,11 @@ export function iban(s) {
   if (!t) return { ok: false, why: '' };
   if (!t.startsWith('SA')) return { ok: false, why: 'الآيبان السعودي يبدأ بـ SA', t };
   if (!/^SA\d+$/.test(t)) return { ok: false, why: 'بعد SA لازم تكون كلها أرقام', t };
-  if (t.length !== 24) return { ok: false, why: 'الآيبان السعودي 24 خانة، وهذا ' + t.length, t };
+  if (t.length !== 24) { const d = 24 - t.length, n = k => k === 1 ? 'خانة وحدة' : k === 2 ? 'خانتين' : k + (k <= 10 ? ' خانات' : ' خانة');
+    return { ok: false, short: d > 0 ? 'ناقص' : 'زايد', why: (d > 0 ? 'الرقم ناقص ' + n(d) : 'الرقم زايد ' + n(-d)) + ': الآيبان السعودي 24 خانة (SA وبعدها 22 رقم)، واللي كتبته ' + t.length + ' خانة. تأكد إنك نسخته صح.', t }; }
   const r = t.slice(4) + '2810' + t.slice(2, 4); let m = 0; for (const c of r) m = (m * 10 + +c) % 97;
   const code = t.slice(4, 6), fmt = t.replace(/(.{4})/g, '$1 ').trim();
-  if (m !== 1) return { ok: false, why: 'فيه رقم غلط أو ناقص (رقم التحقق ما يطابق)', t, fmt, code, bank: BANKS[code] };
+  if (m !== 1) return { ok: false, why: 'فيه رقم مكتوب غلط أو رقمين متبدلين (رقم التحقق ما يطابق)', t, fmt, code, bank: BANKS[code] };
   return { ok: true, t, fmt, code, bank: BANKS[code] || null, account: t.slice(6) };
 }
 

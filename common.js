@@ -45,7 +45,10 @@ const RTL_ = /[֐-ࣿיִ-﷿ﹰ-﻿]/, LTR_ = /[A-Za-z0-9]/;
 export function pdfLayout(items) { return pdfLines(items).map(l => l.text).join('\n'); }
 
 // نفس الترتيب، بس كل سطر مع مكانه وحجم خطه (لتحويل PDF إلى Word)
-export function pdfLines(items) {
+// اتجاه الصفحة كلها: أكثر حروفها عربي ولا إنجليزي (نستخدمه للسطر اللي فيه الاثنين)
+export function pdfDir(items) { const t = items.map(i => i.str || '').join(''); return (t.match(new RegExp(RTL_.source, 'g')) || []).length >= (t.match(/[A-Za-z]/g) || []).length; }
+export function pdfLines(items, dirHint) {
+  const pageRtl = dirHint === undefined ? pdfDir(items) : !!dirHint;
   const its = items.filter(i => i.str)
     .map(i => ({ s: i.str.replace(/[\u0000-\u0008\u000B-\u001F]/g, ''), x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || Math.abs(i.height) || 10, f: i.fontName }))
     // نشيل الرموز الفاضية، والمسافات اللي ما لها عرض (بقايا من بعض البرامج تخربط الترتيب)
@@ -58,7 +61,8 @@ export function pdfLines(items) {
   return lines.map(l => {
     const info = t => { const vis = l.items.filter(i => /\S/.test(i.s)), fc = {}; for (const i of vis) fc[i.f] = (fc[i.f] || 0) + i.s.length;
       return { text: t, y: l.y, size: Math.max(...vis.map(i => i.h), 1), x0: Math.min(...vis.map(i => i.x)), x1: Math.max(...vis.map(i => i.x + i.w)), rtl, font: Object.keys(fc).sort((a, b) => fc[b] - fc[a])[0] }; };
-    const txt = l.items.map(i => i.s).join(''), rtl = (txt.match(new RegExp(RTL_, 'g')) || []).length >= (txt.match(/[A-Za-z]/g) || []).length;
+    // سطر فيه عربي وإنجليزي مع بعض: اتجاهه اتجاه الصفحة (قبل كان يعدّ الحروف، فـ«رقم 2026 من Apple Inc» ينقلب)
+    const txt = l.items.map(i => i.s).join(''), hasAr = RTL_.test(txt), hasLat = /[A-Za-z]/.test(txt), rtl = hasAr && hasLat ? pageRtl : hasAr ? true : hasLat ? false : pageRtl;
     let list = l.items;
     if (rtl) {
       // فاصلة أو نقطة مرسومة داخل قطعة عربية طويلة: نرجعها لآخر الكلمة اللي قبلها
@@ -86,7 +90,9 @@ export function pdfLines(items) {
     // نضيف مسافة إذا فيه فراغ واضح بين قطعتين
     const parts = []; let prev = null;
     for (const it of its2) {
-      if (prev) { const gap = rtl ? prev.x - key(it) : it.x - (prev.x + prev.w); if (gap > it.h * 0.2 && !/\s$/.test(prev.s) && !/^\s/.test(it.s) && !/^[.,،:;!?؟]+$/.test(it.s)) parts.push({ s: ' ', sp: 1 }); }
+      // بين عربي وإنجليزي/أرقام: أي فراغ صغير يعتبر مسافة (بعض الخطوط مسافتها ضيقة فكانت تضيع: «أرقام12345»)
+      const cross = prev && (RTL_.test(prev.s) !== RTL_.test(it.s)) && /\S/.test(prev.s) && /\S/.test(it.s);
+      if (prev) { const gap = rtl ? prev.x - key(it) : it.x - (prev.x + prev.w); if (gap > it.h * (cross ? 0.08 : 0.2) && !/\s$/.test(prev.s) && !/^\s/.test(it.s) && !/^[.,،:;!?؟]+$/.test(it.s)) parts.push({ s: ' ', sp: 1 }); }
       parts.push(it); prev = it;
     }
     // نقطة آخر الجملة العربية اللي تنتهي بإنجليزي تنرسم يسار الإنجليزي (".Microsoft Word")، نرجعها لآخره
@@ -96,7 +102,8 @@ export function pdfLines(items) {
     // في السطر العربي: كل مجموعة إنجليزي/أرقام متتالية ترجع لترتيبها من اليسار لليمين
     const out = []; let run = [];
     const flush = () => { while (run.length && run[run.length - 1].sp) run.pop(); if (run.length) out.push(...run.reverse()); run = []; };
-    for (const p of parts) {
+    for (let k = 0; k < parts.length; k++) {
+      const p = parts[k];
       if (LTR_.test(p.s) && !RTL_.test(p.s)) run.push(p);
       else if (p.sp && run.length) run.push(p);
       else { const tail = []; while (run.length && run[run.length - 1].sp) tail.push(run.pop()); flush(); out.push(...tail, p); }

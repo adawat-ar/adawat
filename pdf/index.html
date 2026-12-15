@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dee1Ub62iEkCdFrmlda8GpAjmUFxq4GtZYCHeiGfOTE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Qh+9MafoIcJwLIZXGbO20m2+P40tcYz/4DlH4SsrTLQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دمج ملفات PDF وتقسيمها | أدوات</title>
@@ -55,7 +55,8 @@
 <script src="../assets/lib/pdf-lib.min.js"></script>
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
-import { $, say, download, kb, loadPdfJs, pdfBytes, qpdfPages } from '../common.js?v=74';
+const pgN = n => n === 1 ? 'صفحة وحدة' : n === 2 ? 'صفحتين' : n.toLocaleString('ar') + (n >= 3 && n <= 10 ? ' صفحات' : ' صفحة');
+import { $, say, download, kb, loadPdfJs, pdfBytes, qpdfPages } from '../common.js?v=75';
 {
 const msg = $('msg');
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
@@ -91,7 +92,7 @@ $('mgo').addEventListener('click', async () => {
     // QPDF يحافظ على الروابط ونماذج التعبئة والفهرس، وإذا ما نفع نرجع للطريقة العادية
     const bytes = (await qpdfPages(parts)) || await out.save();
     download(new Blob([bytes], { type: 'application/pdf' }), 'مدمج.pdf');
-    say(msg, 'تم ✓ ' + out.getPageCount().toLocaleString('ar') + ' صفحة في ملف واحد.');
+    say(msg, 'تم ✓ ' + pgN(out.getPageCount()) + ' في ملف واحد.');
   } catch (e) { say(msg, 'ما قدرت أدمج. يمكن أحد الملفات محمي بكلمة مرور أو تالف.', true); }
 });
 let sdoc = null, sraw = null, sname = 'ملف', sel = new Set(), N = 0;
@@ -99,7 +100,7 @@ const upd = () => {
   document.querySelectorAll('.thumb').forEach(t => t.classList.toggle('on', sel.has(+t.dataset.i)));
   $('scount').textContent = 'اخترت ' + sel.size.toLocaleString('ar') + ' من ' + N.toLocaleString('ar');
   $('sgo').disabled = !sel.size;
-  $('sgo').textContent = !sel.size ? 'اختر صفحة أو أكثر' : sel.size === 1 ? 'نزّل الصفحة كملف PDF' : 'نزّل ' + sel.size.toLocaleString('ar') + ' صفحات كملف PDF واحد';
+  $('sgo').textContent = !sel.size ? 'اختر صفحة أو أكثر' : sel.size === 1 ? 'نزّل الصفحة كملف PDF' : 'نزّل ' + pgN(sel.size) + ' كملف PDF واحد';
   $('sallsel').textContent = sel.size === N ? 'إلغاء التحديد' : 'تحديد الكل';
 };
 $('sf').addEventListener('change', async e => {
@@ -131,7 +132,7 @@ $('sgo').addEventListener('click', async () => {
   let bytes = sraw ? await qpdfPages([{ bytes: sraw, pages: idx.map(i => i + 1).join(',') }]) : null;
   if (!bytes) { const out = await PDFLib.PDFDocument.create(); (await out.copyPages(sdoc, idx)).forEach(p => out.addPage(p)); bytes = await out.save(); }
   download(new Blob([bytes], { type: 'application/pdf' }), sname + ' - صفحات مختارة.pdf');
-  say(msg, 'تم ✓ ' + idx.length.toLocaleString('ar') + ' صفحة في ملف واحد.');
+  say(msg, 'تم ✓ ' + pgN(idx.length) + ' في ملف واحد.');
 });
 // "1-3، 5, 7-9" ← مجموعات صفحات (من 1)، كل مجموعة ملف. null إذا فيه رقم برا الملف أو كتابة غلط
 const groups = t => {
