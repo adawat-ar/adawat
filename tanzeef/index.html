@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-errRAsfTDJDKYs+dhR/jdTGNj8g85wTg2Tp+eiap9B8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-elf4ab4RREkJMVXUe3YBrqBzQqcknkCGTnuQGMrvhD4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تنظيف قوائم الأسماء واكتشاف المكرر | أدوات</title>
@@ -49,7 +49,7 @@
 <section class="hide" id="out">
 <div class="stats" id="stats"></div>
 <div class="row">
-<input type="search" id="q" placeholder="دوّر على اسم داخل المجموعات">
+<input type="search" id="q" aria-label="دوّر على اسم داخل المجموعات" placeholder="دوّر على اسم داخل المجموعات">
 </div>
 <div class="panel">
 <h2>نزّل النتيجة</h2>
@@ -140,6 +140,8 @@ function keyOf(raw, dropBin) {
 }
 function tokMatch(a, b) {
   if (a === b) return true;
+  // فيها رقم (رقم طالب، رقم موظف): لازم تتطابق بالضبط، «12345» و«12346» شخصين
+  if (/\d/.test(a) || /\d/.test(b)) return false;
   const la = isLat(a), lb = isLat(b);
   if (la && lb) return Math.min(a.length, b.length) >= 5 && AM.distance(a, b) <= 1;
   if (la) return AM.isSameName(a, b);
@@ -169,7 +171,8 @@ $('run').addEventListener('click', async () => {
   U.forEach((u, i) => {
     const latin = u.t.every(isLat);
     const c = u.t[0][0];
-    const bk = u.t.length + ':' + (latin ? 'L' + c : (CLS[c] || c));
+    // الأرقام لازم تتطابق بالضبط، فنحطها في مفتاح المجموعة (أسرع بواجد لقوائم «طالب 12345»)
+    const bk = u.t.length + ':' + (latin ? 'L' + c : (CLS[c] || c)) + ':' + u.t.filter(w => /\d/.test(w)).join(',');
     if (!blocks.has(bk)) blocks.set(bk, []);
     blocks.get(bk).push(i);
     if (latin) latIdx.push(i);
