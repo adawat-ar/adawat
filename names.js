@@ -15,6 +15,8 @@ export function keyOf(raw, dropBin = true) {
 
 function tokMatch(a, b) {
   if (a === b) return true;
+  // فيها رقم (رقم طالب، رقم موظف): لازم تتطابق بالضبط، «12345» و«12346» شخصين
+  if (/\d/.test(a) || /\d/.test(b)) return false;
   const la = isLat(a), lb = isLat(b);
   if (la && lb) return Math.min(a.length, b.length) >= 5 && AM.distance(a, b) <= 1;
   if (la) return AM.isSameName(a, b);
@@ -27,6 +29,6 @@ export const sameName = (A, B) => A.length === B.length && A.every((t, i) => tok
 // مفتاح تجميع سريع: عدد الكلمات + أول حرف (الحروف المتشابهة في مجموعة وحدة)
 export function blockKey(t) {
   const latin = t.every(isLat), c = t[0][0];
-  return t.length + ':' + (latin ? 'L' + c : (CLS[c] || c));
+  return t.length + ':' + (latin ? 'L' + c : (CLS[c] || c)) + ':' + t.filter(w => /\d/.test(w)).join(',');
 }
 export const isLatinName = t => t.every(isLat);

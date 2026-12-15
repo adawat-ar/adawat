@@ -206,6 +206,7 @@ export async function readImg(file, max = 2400) {
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  c.ow = bmp.width; c.oh = bmp.height;   // المقاس الأصلي، عشان الأداة تقول إذا صغّرت الصورة
   return c;
 }
 export const toBlob = (c, type = 'image/jpeg', q = 0.9) => new Promise(r => c.toBlob(r, type, q));
