@@ -1,7 +1,7 @@
 // تحويل PDF إلى Word (docx) داخل الجهاز:
 // النص ينقرأ من الملف ويترتب حسب مكانه في الصفحة، ويتجمع في فقرات بنفس الحجم والسماكة والمحاذاة.
 // الصفحة اللي هي صورة (سكان) تنقرأ بالذكاء الاصطناعي، وإذا ما انقرأت تنحط كصورة عشان ما يضيع منها شي.
-import { pdfLines } from '../common.js?v=72';
+import { pdfLines, pdfDir } from '../common.js?v=75';
 
 const AR = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
@@ -212,8 +212,9 @@ function pageChunks(items, tables) {
   return out;
 }
 function tableXml(rows, fontOf, contentW) {
+  const tRtl = pdfDir(rows.flatMap(r => r.segs.flatMap(s => s.items.map(x => x.it))));
   const cells = rows.map(r => r.segs.map(s => {
-    const ls = pdfLines(s.items.map(x => x.it)).filter(l => l.text.trim());
+    const ls = pdfLines(s.items.map(x => x.it), tRtl).filter(l => l.text.trim());
     const t = plain(ls.map(l => l.text.trim()).join(' '));
     const size = Math.round(Math.max(...ls.map(l => l.size), 8) * 2) / 2, bold = ls.some(l => fontOf(l.font).bold);
     return { t, size, bold, rtl: AR.test(t), font: ls[0] ? fontOf(ls[0].font).family : '' };
@@ -291,7 +292,7 @@ export async function pdfToDocx(lib, JSZip, data, { onProgress = () => {}, readI
         let xml = '', first = true;
         for (const c of parts) {
           if (c.table) { xml += (first && blocks.length ? '<w:p><w:pPr><w:pageBreakBefore/></w:pPr></w:p>' : '') + tableXml(c.table, fontOf, contentW); first = false; continue; }
-          const ps = paragraphs(pdfLines(c.text).filter(l => l.text.trim()), vp.width, fontOf, lines);
+          const ps = paragraphs(pdfLines(c.text, pdfDir(its)).filter(l => l.text.trim()), vp.width, fontOf, lines);
           if (ps.length && first && blocks.length) ps[0].pageBreak = true;
           if (ps.length) first = false;
           xml += ps.map(para).join('');
