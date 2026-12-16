@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bneSp8Zt4PKlLZxiEA6r4gvdnVuHdJYLspxDFH/Vqog=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qwZAeMVA3aYHLiNsarrjOG04Hh8Re+H0D1ClahbOYDo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حاسبة القرض والتمويل الشخصي والتقسيط | أدوات</title>
@@ -99,14 +99,19 @@ function run() {
     if (x && tbl) $('T').innerHTML = '<div class="tblw"><table class="tbl"><tr><th>#</th><th>القسط</th><th>منه ربح</th><th>منه أصل</th><th>الباقي</th></tr>' + C.schedule(P, x.monthly, n).map(q => '<tr><td>' + q.n + '</td><td>' + C.money(q.pay) + '</td><td>' + C.money(q.profit) + '</td><td>' + C.money(q.principal) + '</td><td>' + C.money(q.left) + '</td></tr>').join('') + '</table></div><p class="hint">"منه ربح" محسوب بالرصيد المتناقص على النسبة الفعلية، وهي نفس الطريقة اللي يحسب فيها البنك السداد المبكر تقريباً.</p>';
     if (!x) { ['m', 'pr', 'tot'].forEach(i => $(i).textContent = '—'); $('aprN').textContent = ''; last = '';
       // المدة غلط (صفر أو كسر): الرسالة تحت النتيجة مباشرة بعد، عشان ما يشوف «—» بس
-      if ($('n').value.trim() && !(n > 0 && Number.isInteger(n))) { const t = n === 0 ? 'المدة لازم تكون شهر واحد على الأقل' : 'المدة لازم تكون عدد شهور كامل بدون كسور، مثل 60'; say($('msg'), t, true); $('aprN').textContent = t; if (mx) $('mxS').textContent = t; } return; }
+      // خانة غلط (صفر، سالب، حروف، كسر شهور): رسالة وحدة تحت النتيجة مباشرة (مو مكررة)
+      const errs = [], chk = (id, name, pos) => { const t = $(id).value.trim(); if (!t) return; const v = C.num(t); if (/^[-−–]/.test(t)) errs.push(name + ' ما يصير بالسالب'); else if (v == null || isNaN(v)) errs.push('اكتب ' + name + ' بالأرقام'); else if (pos && !(v > 0)) errs.push(name + ' لازم يكون أكبر من صفر'); };
+      if (!mx) chk('p', 'مبلغ التمويل', true);
+      chk('r', 'النسبة'); chk('fee', 'الرسوم الإدارية');
+      if ($('n').value.trim() && !errs.some(e => /المدة/.test(e))) { if (n === 0) errs.push('المدة لازم تكون شهر واحد على الأقل'); else if (n == null || isNaN(n) || /^[-−–]/.test($('n').value.trim())) errs.push('اكتب المدة بالأرقام'); else if (!Number.isInteger(n)) errs.push('المدة لازم تكون عدد شهور كامل بدون كسور، مثل 60'); }
+      if (errs.length) { const t = errs.join('، و'); if (mx) $('mxS').textContent = t; else $('aprN').textContent = t; } return; }
     if (n > 600) { say($('msg'), 'المدة طويلة مرة، تأكد منها', true); }
     $('m').textContent = C.money(x.monthly); $('pr').textContent = C.money(x.profit); $('tot').textContent = C.money(x.total + fee);
     $('aprN').textContent = (fee ? 'الرسوم الإدارية ' + C.money(fee) + ' ريال، محسوبة في «المجموع اللي بتدفعه» ومو داخلة في الأرباح. ' : '') + (ty === 'flat' ? 'انتبه: النسبة الثابتة ' + r + '% تعادل نسبة فعلية سنوية (APR) تقريباً ' + x.apr + '%' : 'النسبة الفعلية السنوية (APR) مع تراكم الأرباح الشهري: ' + x.apr + '%') + (fee ? '، بعد حساب الرسوم.' : '.') + ' قارن بين البنوك بالنسبة الفعلية.';
     last = 'التمويل: ' + C.money(P) + ' ريال على ' + n + ' شهر\nالقسط الشهري: ' + C.money(x.monthly) + ' ريال\nمجموع الأرباح: ' + C.money(x.profit) + ' ريال' + (fee ? '\nالرسوم الإدارية: ' + C.money(fee) + ' ريال' : '') + '\nالمجموع: ' + C.money(x.total + fee) + ' ريال\nالنسبة الفعلية (APR): ' + x.apr + '%';
   } else {
     const P = C.num($('sp').value), n = +$('sn').value;
-    if (!(P > 0)) { $('sm').textContent = $('sl').textContent = '—'; $('sched').textContent = ''; last = ''; return; }
+    if (!(P > 0)) { $('sm').textContent = $('sl').textContent = '—'; $('sched').textContent = ''; last = ''; const t = $('sp').value.trim(); if (t) say($('msg'), /^[-−–]/.test(t) ? 'المبلغ ما يصير بالسالب' : P == null || isNaN(P) ? 'اكتب المبلغ بالأرقام' : 'المبلغ لازم يكون أكبر من صفر', true); return; }
     const each = Math.floor(P / n * 100) / 100, lastP = C.round2(P - each * (n - 1)), t = new Date(), rows = [];
     for (let k = 0; k < n; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, Math.min(t.getDate(), 28)); rows.push((k ? 'الدفعة ' + (k + 1) : 'الدفعة الأولى (اليوم)') + ': ' + C.money(k === n - 1 ? lastP : each) + ' ريال' + (k ? ' — ' + d.getDate() + ' ' + GM[d.getMonth()] : '')); }
     $('sm').textContent = C.money(each); $('sl').textContent = C.money(lastP); $('sched').innerHTML = rows.map(x => '<div>' + x + '</div>').join('');
