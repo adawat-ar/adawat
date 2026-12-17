@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qwZAeMVA3aYHLiNsarrjOG04Hh8Re+H0D1ClahbOYDo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GRVveWtfL3WmwToYGBAxjnRGUmd7JoMPj5JrE9eCLcc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حاسبة القرض والتمويل الشخصي والتقسيط | أدوات</title>
@@ -85,29 +85,39 @@ $('tb').addEventListener('click', () => { tbl = !tbl; run(); });
 function run() {
   say($('msg'), '');
   if (md === 'loan') {
-    const r = C.num($('r').value), n = C.num($('n').value), fee = C.num($('fee').value) || 0;
+    const feeT = $('fee').value.trim(), feeV = C.num(feeT), feeBad = !!feeT && (/^[-−–]/.test(feeT) || isNaN(feeV));
+    const r = C.num($('r').value), n = C.num($('n').value), fee = feeBad ? NaN : (feeV || 0);
     let P = C.num($('p').value);
+    const mxErr = [];
     if (mx) {
-      const sal = C.num($('sal').value), inst = sal > 0 ? sal / 3 - (C.num($('obl').value) || 0) : NaN;
+      // الراتب أو الأقساط الحالية فيها حروف أو بالسالب: ما نحسب (قبل كانت -500 تزيد المبلغ و«abc» تنتجاهل)
+      const salT = $('sal').value.trim(), oblT = $('obl').value.trim();
+      if (salT) { const v = C.num(salT); if (/^[-−–]/.test(salT)) mxErr.push('الراتب ما يصير بالسالب'); else if (isNaN(v)) mxErr.push('اكتب الراتب بالأرقام'); else if (!(v > 0)) mxErr.push('الراتب لازم يكون أكبر من صفر'); }
+      if (oblT) { const v = C.num(oblT); if (/^[-−–]/.test(oblT)) mxErr.push('الأقساط الحالية ما تصير بالسالب'); else if (isNaN(v)) mxErr.push('اكتب الأقساط الحالية بالأرقام'); }
+      const sal = mxErr.length ? NaN : C.num(salT), inst = sal > 0 ? sal / 3 - (C.num(oblT) || 0) : NaN;
       P = inst > 0 && r != null && n > 0 && Number.isInteger(n) ? C.maxLoan(inst, r, n, ty) : NaN;
       $('mxV').textContent = P > 0 ? C.money(P) + ' ريال' : '—';
-      $('mxS').textContent = P > 0 ? 'بقسط ' + C.money(inst) + ' ريال على ' + n + ' شهر' : sal > 0 && !(inst > 0) ? 'أقساطك الحالية وصلت ثلث راتبك (' + C.money(sal / 3) + ' ريال) أو تعدّته' : '';
-      if (sal > 0 && !(inst > 0)) say($('msg'), 'أقساطك الحالية وصلت ثلث راتبك أو تعدّته، فما فيه مجال لتمويل جديد.', true);
+      // رسالة وحدة تحت النتيجة (قبل كانت تتكرر تحت)
+      $('mxS').textContent = mxErr.length ? mxErr.join('، و') : P > 0 ? 'بقسط ' + C.money(inst) + ' ريال على ' + n + ' شهر' : sal > 0 && !(inst > 0) ? 'أقساطك الحالية وصلت ثلث راتبك (' + C.money(sal / 3) + ' ريال) أو تعدّته، فما فيه مجال لتمويل جديد' : '';
     }
-    const x = P > 0 && r != null && n > 0 && Number.isInteger(n) ? C.loan(P, r, n, ty, fee) : null;
+    const x = P > 0 && r != null && !isNaN(r) && !/^[-−–]/.test($('r').value.trim()) && n > 0 && Number.isInteger(n) && !feeBad ? C.loan(P, r, n, ty, fee) : null;
     $('tb').hidden = !x; $('tb').textContent = tbl ? 'اخفِ جدول الأقساط' : 'جدول الأقساط شهر بشهر'; $('T').hidden = !(x && tbl);
     if (x && tbl) $('T').innerHTML = '<div class="tblw"><table class="tbl"><tr><th>#</th><th>القسط</th><th>منه ربح</th><th>منه أصل</th><th>الباقي</th></tr>' + C.schedule(P, x.monthly, n).map(q => '<tr><td>' + q.n + '</td><td>' + C.money(q.pay) + '</td><td>' + C.money(q.profit) + '</td><td>' + C.money(q.principal) + '</td><td>' + C.money(q.left) + '</td></tr>').join('') + '</table></div><p class="hint">"منه ربح" محسوب بالرصيد المتناقص على النسبة الفعلية، وهي نفس الطريقة اللي يحسب فيها البنك السداد المبكر تقريباً.</p>';
     if (!x) { ['m', 'pr', 'tot'].forEach(i => $(i).textContent = '—'); $('aprN').textContent = ''; last = '';
       // المدة غلط (صفر أو كسر): الرسالة تحت النتيجة مباشرة بعد، عشان ما يشوف «—» بس
       // خانة غلط (صفر، سالب، حروف، كسر شهور): رسالة وحدة تحت النتيجة مباشرة (مو مكررة)
-      const errs = [], chk = (id, name, pos) => { const t = $(id).value.trim(); if (!t) return; const v = C.num(t); if (/^[-−–]/.test(t)) errs.push(name + ' ما يصير بالسالب'); else if (v == null || isNaN(v)) errs.push('اكتب ' + name + ' بالأرقام'); else if (pos && !(v > 0)) errs.push(name + ' لازم يكون أكبر من صفر'); };
+      const errs = mx ? [...mxErr] : [], chk = (id, name, pos) => { const t = $(id).value.trim(); if (!t) return; const v = C.num(t); if (/^[-−–]/.test(t)) errs.push('اكتب ' + name + ' بدون سالب'); else if (v == null || isNaN(v)) errs.push('اكتب ' + name + ' بالأرقام'); else if (pos && !(v > 0)) errs.push(name + ' لازم يكون أكبر من صفر'); };
       if (!mx) chk('p', 'مبلغ التمويل', true);
       chk('r', 'النسبة'); chk('fee', 'الرسوم الإدارية');
       if ($('n').value.trim() && !errs.some(e => /المدة/.test(e))) { if (n === 0) errs.push('المدة لازم تكون شهر واحد على الأقل'); else if (n == null || isNaN(n) || /^[-−–]/.test($('n').value.trim())) errs.push('اكتب المدة بالأرقام'); else if (!Number.isInteger(n)) errs.push('المدة لازم تكون عدد شهور كامل بدون كسور، مثل 60'); }
       if (errs.length) { const t = errs.join('، و'); if (mx) $('mxS').textContent = t; else $('aprN').textContent = t; } return; }
-    if (n > 600) { say($('msg'), 'المدة طويلة مرة، تأكد منها', true); }
+    // أرقام تمشي بس غريبة: نحسب وننبهه
+    const warn = [];
+    if (n > 360) warn.push('المدة ' + n + ' شهر (' + Math.round(n / 12) + ' سنة)، وهذي طويلة مرة. تأكد منها');
+    if (r > 30) warn.push('النسبة ' + r + '% عالية مرة، تأكد منها');
+    const warnT = warn.length ? '⚠️ ' + warn.join('، و') + '. ' : '';
     $('m').textContent = C.money(x.monthly); $('pr').textContent = C.money(x.profit); $('tot').textContent = C.money(x.total + fee);
-    $('aprN').textContent = (fee ? 'الرسوم الإدارية ' + C.money(fee) + ' ريال، محسوبة في «المجموع اللي بتدفعه» ومو داخلة في الأرباح. ' : '') + (ty === 'flat' ? 'انتبه: النسبة الثابتة ' + r + '% تعادل نسبة فعلية سنوية (APR) تقريباً ' + x.apr + '%' : 'النسبة الفعلية السنوية (APR) مع تراكم الأرباح الشهري: ' + x.apr + '%') + (fee ? '، بعد حساب الرسوم.' : '.') + ' قارن بين البنوك بالنسبة الفعلية.';
+    $('aprN').textContent = warnT + (fee ? 'الرسوم الإدارية ' + C.money(fee) + ' ريال، محسوبة في «المجموع اللي بتدفعه» ومو داخلة في الأرباح. ' : '') + (ty === 'flat' ? 'انتبه: النسبة الثابتة ' + r + '% تعادل نسبة فعلية سنوية (APR) تقريباً ' + x.apr + '%' : 'النسبة الفعلية السنوية (APR) مع تراكم الأرباح الشهري: ' + x.apr + '%') + (fee ? '، بعد حساب الرسوم.' : '.') + ' قارن بين البنوك بالنسبة الفعلية.';
     last = 'التمويل: ' + C.money(P) + ' ريال على ' + n + ' شهر\nالقسط الشهري: ' + C.money(x.monthly) + ' ريال\nمجموع الأرباح: ' + C.money(x.profit) + ' ريال' + (fee ? '\nالرسوم الإدارية: ' + C.money(fee) + ' ريال' : '') + '\nالمجموع: ' + C.money(x.total + fee) + ' ريال\nالنسبة الفعلية (APR): ' + x.apr + '%';
   } else {
     const P = C.num($('sp').value), n = +$('sn').value;
