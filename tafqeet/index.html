@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OxRh/A1ryoYlG5KAyoDKYQwp/fACfSHwUFTE5dzBV4U=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZEC2sJSRCkx2O2rNAiQzrXC5EjXa9e1T1KF5bmDLa70=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحويل الرقم إلى نص | أدوات</title>
@@ -52,7 +52,7 @@ function run() {
   if (cur && !hadCur && fromTyping) { setMode('sar'); $('cur').value = 'sar'; } hadCur = cur;
   if (cur) { v = v.replace(/ريال(ات)?(\s*سعودي)?|ر\.?\s?س\.?|\bSAR\b|\bSR\b|﷼/gi, '').trim(); }
   const r = /[\u0621-\u064A]/.test(v) ? toNumber(v, mode === 'none' ? 100 : CUR[$('cur').value].per, mode !== 'none' && $('cur').value === 'qar') : tafqeet(v, mode === 'none' ? 'none' : $('cur').value);
-  $('out').textContent = r || 'اكتب رقم مثل 1500، أو كلمات مثل ألف وخمسمائة';
+  $('out').textContent = r || (/^[-−–]\s*\d/.test(v) ? 'التفقيط ما يكون بالسالب، اكتب الرقم بدون سالب' : 'اكتب رقم مثل 1500، أو كلمات مثل ألف وخمسمائة');
 }
 $('n').addEventListener('input', () => { fromTyping = true; run(); fromTyping = false; });
 $('copy').addEventListener('click', () => { const t = $('out').textContent; if (t && t !== '—') copy(t, $('msg')); });
