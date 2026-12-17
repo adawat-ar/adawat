@@ -32,3 +32,20 @@ export function blockKey(t) {
   return t.length + ':' + (latin ? 'L' + c : (CLS[c] || c)) + ':' + t.filter(w => /\d/.test(w)).join(',');
 }
 export const isLatinName = t => t.every(isLat);
+
+// التشكيل يفرّق بين أسماء مختلفة (عَلِيّ وعُلَي): إذا الاسمين مشكولين على نفس الحرف بحركة مختلفة فهم مختلفين
+// واللي بدون تشكيل (محمد) يطابق المشكول (مُحَمَّد) عادي
+const VOW = /[\u064B-\u0650\u0652]/;
+const marks = raw => {
+  const base = [], v = [];
+  for (const ch of String(raw).normalize('NFC')) {
+    if (/[\u0621-\u064A\u0671]/.test(ch)) { base.push(ch.replace(/[أإآٱ]/, 'ا').replace('ة', 'ه').replace('ى', 'ي')); v.push(null); }
+    else if (VOW.test(ch) && v.length) v[v.length - 1] = ch;
+  }
+  return { base: base.join(''), v };
+};
+export function vowelClash(a, b) {
+  const x = marks(a), y = marks(b);
+  if (x.base !== y.base) return false;
+  return x.v.some((c, i) => c && y.v[i] && c !== y.v[i]);
+}
