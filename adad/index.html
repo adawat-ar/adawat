@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-l2wjfb0wSXgpXhDB267u7fy4pT3l8b8Xsd0V54L+HyU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-ZG7/IhXWG361xDqeAKoiQWXO5By5xjYcBCRFWWYI/qI=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2ZQEqHaXuQW1+rOgCTy8DMbh4WCoGOYlesUUp/SmFaU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-ZG7/IhXWG361xDqeAKoiQWXO5By5xjYcBCRFWWYI/qI=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>عداد الكلمات والحروف العربي | أدوات</title>
@@ -42,6 +42,8 @@ import { $, copy, say } from '../common.js?v=76';
 {
 const st = $('stats');
 // كم رسالة SMS: العربي 70 حرف للرسالة الوحدة و67 لكل جزء إذا أطول، والإنجليزي 160 و153
+const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('ar', { granularity: 'grapheme' }) : null;
+const chars = t => SEG ? [...SEG.segment(t)].length : [...t].length;
 const sms = v => { const n = [...v].length; if (!n) return 0; const u = /[^\x00-\x7f]/.test(v), one = u ? 70 : 160, part = u ? 67 : 153; return n <= one ? 1 : Math.ceil(n / part); };
 const STOP = new Set(['في','من','على','إلى','الى','عن','مع','هذا','هذه','ذلك','تلك','التي','الذي','الذين','اللي','أن','ان','إن','كان','كانت','يكون','لا','ما','لم','لن','هو','هي','هم','هن','أنا','انا','نحن','أنت','انت','قد','كل','بعد','قبل','ثم','أو','او','و','ف','ب','ل','ك','عند','حتى','إذا','اذا','لكن','بين','أي','اي','فيه','فيها','منه','منها','عليه','عليها','به','بها','له','لها','كما','أيضا','ايضا','وهو','وهي','the','a','an','and','or','of','to','in','on','for','is','are','was','it','this','that','with','as','at','by','be']);
 const run = () => {
@@ -49,9 +51,11 @@ const run = () => {
   const clean = AM.removeTatweel(AM.removeDiacritics(v));
   // الإيميل والرابط كلمة وحدة، والرقم العشري (3.5) كلمة وحدة، ونقاطها ما تنحسب نهاية جملة
   const proto = clean.replace(/\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b|\bhttps?:\/\/\S+|\bwww\.\S+/gi, 'ر').replace(/(\p{N})[.,٫٬](?=\p{N})/gu, '$1');
-  const words = (proto.match(/[\p{L}\p{N}]+/gu) || []).length;
-  const letters = (clean.match(/[\p{L}\p{N}]/gu) || []).length;
-  const withSp = [...clean.replace(/\n/g, '')].length;
+  // الكلمة اللي فيها شرطة أو فاصلة عليا (e-mail، don't) كلمة وحدة
+  const words = (proto.match(/[\p{L}\p{N}]+(?:['’\-‐][\p{L}\p{N}]+)*/gu) || []).length;
+  const letters = chars(clean.replace(/\s/g, ''));
+  // الإيموجي المركّب (👨‍👩‍👧 أو 👍🏽) حرف واحد مثل ما تشوفه
+  const withSp = chars(clean.replace(/\n/g, ''));
   const sent = (proto.match(/[^.!؟?\n]+[.!؟?]*/g) || []).filter(s => /[\p{L}]/u.test(s)).length;
   const paras = clean.split(/\n\s*\n/).filter(p => p.trim()).length;
   const mins = words / 180;
