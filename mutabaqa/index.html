@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YtsLoQvY4TTj8p+eoiTWF9c/LwFlxqpDNW57PO0qei4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8/sm1pjw3Hmrm/JITlq+D0sS3jvtyFo9FN1XRmQo0iA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مطابقة قائمتين من الأسماء | أدوات</title>
@@ -45,7 +45,7 @@
 
 <script type="module">
 import { $, copy, say } from '../common.js?v=76';
-import { keyOf, sameName, blockKey, isLatinName } from '../names.js?v=73';
+import { keyOf, sameName, blockKey, isLatinName, vowelClash } from '../names.js?v=74';
 {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let R = null, tab = 'both';
@@ -58,7 +58,8 @@ const nameOf = row => {
 const lines = id => $(id).value.split(/\r?\n/).map(nameOf).filter(s => /[\u0621-\u064Aa-zA-Z]/.test(s));
 function compare() {
   const A = lines('a'), B = lines('b');
-  if (!A.length || !B.length) { say($('msg'), 'الصق الأسماء في القائمتين.', true); return; }
+  // نخفي النتيجة القديمة عشان ما تبقى تحت الرسالة
+  if (!A.length || !B.length) { R = null; $('res').classList.add('hide'); $('stats').innerHTML = ''; say($('msg'), 'الصق الأسماء في القائمتين.', true); return; }
   say($('msg'), '');
   const bi = B.map((raw, i) => ({ raw, i, t: keyOf(raw) })).filter(x => x.t.length);
   const blocks = new Map(), latin = [], exact = new Map();
@@ -69,17 +70,42 @@ function compare() {
   const usedB = new Set(), both = [], onlyA = [];
   const ta = A.map(keyOf), hits = new Array(A.length).fill(null);
   // أول شي: الأسماء المتطابقة تماماً (سريعة حتى لو القوائم آلاف الأسماء)، وبعدها نقارن الباقي بالتقريب
-  ta.forEach((t, k) => { if (!t.length) return; const x = (exact.get(t.join(' ')) || []).find(x => !usedB.has(x.i)); if (x) { usedB.add(x.i); hits[k] = x.raw; } });
+  ta.forEach((t, k) => { if (!t.length) return; const x = (exact.get(t.join(' ')) || []).find(x => !usedB.has(x.i) && !vowelClash(A[k], x.raw)); if (x) { usedB.add(x.i); hits[k] = x.raw; } });
   ta.forEach((t, k) => {
     if (!t.length || hits[k] !== null) return;
     const cands = (blocks.get(blockKey(t)) || []).concat(isLatinName(t) ? bi : latin);
-    const hit = cands.find(x => !usedB.has(x.i) && sameName(t, x.t));
+    const hit = cands.find(x => !usedB.has(x.i) && sameName(t, x.t) && !vowelClash(A[k], x.raw));
     if (hit) { usedB.add(hit.i); hits[k] = hit.raw; }
   });
-  ta.forEach((t, k) => { if (!t.length) return; if (hits[k] !== null) both.push([A[k], hits[k]]); else onlyA.push(A[k]); });
-  const onlyB = bi.filter(x => !usedB.has(x.i)).map(x => x.raw);
-  R = { both, onlyA, onlyB };
-  $('stats').innerHTML = [[both.length, 'في الاثنتين'], [onlyA.length, 'بس في الأولى'], [onlyB.length, 'بس في الثانية']].map(([n, l]) => '<div class="stat"><b>' + n.toLocaleString('ar') + '</b><span>' + l + '</span></div>').join('');
+  // الاسم المكرر (محمد 3 مرات، أو AHMED وahmed، أو مُحَمَّد ومحمد) يطابق نفس الاسم في القائمة الثانية،
+  // فما نحسبه ناقص: يطلع في الاثنتين مرة وحدة وننبّه إنه مكرر
+  const dupA = new Map(), dupB = new Map();
+  const bump = (m, name) => m.set(name, (m.get(name) || 1) + 1);
+  ta.forEach((t, k) => {
+    if (!t.length) return;
+    if (hits[k] !== null) { both.push([A[k], hits[k]]); return; }
+    const pool = (exact.get(t.join(' ')) || []).concat(blocks.get(blockKey(t)) || [], isLatinName(t) ? bi : latin);
+    // المكرر لازم يطابق الاسم اللي أخذ المقابل (عَلِيّ وعُلَي مو تكرار حتى لو المقابل «علي» بدون تشكيل)
+    const owner = x => { const j = hits.indexOf(x.raw); return j >= 0 ? A[j] : null; };
+    const x = pool.find(x => usedB.has(x.i) && sameName(t, x.t) && !vowelClash(A[k], x.raw) && owner(x) !== null && !vowelClash(A[k], owner(x)));
+    if (x) bump(dupA, owner(x)); else onlyA.push(A[k]);
+  });
+  const onlyB = [];
+  for (const x of bi) {
+    if (usedB.has(x.i)) continue;
+    const pool = (exact.get(x.t.join(' ')) || []).concat(blocks.get(blockKey(x.t)) || [], isLatinName(x.t) ? bi : latin);
+    const y = pool.find(y => usedB.has(y.i) && sameName(x.t, y.t) && !vowelClash(x.raw, y.raw));
+    if (y) bump(dupB, y.raw); else onlyB.push(x.raw);
+  }
+  // الأسماء المكررة داخل نفس القائمة وكلها ما لها مقابل (محمد مرتين في الأولى بس)
+  const dedup = (list, m) => { const seen = new Map(), out = []; for (const n of list) { const k = keyOf(n).join(' '), prev = (seen.get(k) || []).find(p => !vowelClash(p, n)); if (prev) bump(m, prev); else { seen.set(k, (seen.get(k) || []).concat(n)); out.push(n); } } return out; };
+  const oA = dedup(onlyA, dupA), oB = dedup(onlyB, dupB);
+  R = { both, onlyA: oA, onlyB: oB };
+  const times = c => c === 2 ? 'مرتين' : c.toLocaleString('ar') + (c <= 10 ? ' مرات' : ' مرة');
+  const dl = m => [...m].map(([n, c]) => n + ' (' + times(c) + ')').join('، ');
+  const dm = [dupA.size && 'في الأولى: ' + dl(dupA), dupB.size && 'في الثانية: ' + dl(dupB)].filter(Boolean);
+  if (dm.length) say($('msg'), 'انتبه، فيه أسماء مكررة ' + dm.join('. و') + '. حسبناها اسم واحد.', true);
+  $('stats').innerHTML = [[both.length, 'في الاثنتين'], [oA.length, 'بس في الأولى'], [oB.length, 'بس في الثانية']].map(([n, l]) => '<div class="stat"><b>' + n.toLocaleString('ar') + '</b><span>' + l + '</span></div>').join('');
   $('res').classList.remove('hide'); show();
 }
 function show() {
