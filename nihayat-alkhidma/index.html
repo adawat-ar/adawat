@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RsL3PvwJah4Y2dN7YoRCPjOk4TDigfcsZMT1uOUipg0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-q7ZJV6OnUJvuO5/DanujwTySePJGJpMWNij9KcvdZ78=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حساب مكافأة نهاية الخدمة حسب نظام العمل السعودي | أدوات</title>
@@ -63,14 +63,17 @@ const run = () => {
   } else {
     const v = ['py', 'pm', 'pd'].map(k => $(k).value.trim() === '' ? 0 : num($(k).value));
     if (v.some(x => isNaN(x) || x < 0 || x % 1)) { $('out').textContent = '—'; $('dur').textContent = ''; $('note').textContent = ''; say($('msg'), 'اكتب أرقام صحيحة', true); return; }
-    p = { y: v[0], m: v[1], d: v[2] };
+    // نرتّب المدة: 13 شهر = سنة وشهر، 40 يوم = شهر و10 أيام
+    let [y, m, d] = v; m += Math.floor(d / 30); d %= 30; y += Math.floor(m / 12); m %= 12;
+    p = { y, m, d };
+    if (!y && !m && !d) { $('out').textContent = '—'; $('dur').textContent = ''; $('note').textContent = ''; if (v.some((x, i) => $(['py', 'pm', 'pd'][i]).value.trim() !== '')) say($('msg'), 'اكتب مدة الخدمة (سنوات أو شهور أو أيام)', true); return; }
   }
   const r = eosb($('w').value, years(p), why);
   $('dur').textContent = 'مدة الخدمة: ' + durTxt(p);
   // الراتب صفر أو حروف أو بالسالب: نقول له بدل «—» بس
   if (r.error) { $('out').textContent = '—'; $('note').textContent = ''; const t = $('w').value.trim(); if (t) say($('msg'), /^[-−–]/.test(t) ? 'الراتب ما يصير بالسالب' : isNaN(num(t)) ? 'اكتب الراتب بالأرقام' : 'الراتب لازم يكون أكبر من صفر', true); return; }
   // مدة غير منطقية (أكثر من 50 سنة): نحسب بس ننبهه يتأكد من التاريخ
-  if (years(p) > 50) say($('msg'), 'مدة الخدمة ' + p.y + ' سنة، وهذي طويلة مرة. تأكد من تاريخ البداية.', true);
+  if (years(p) > 50) say($('msg'), 'مدة الخدمة ' + p.y + ' سنة، وهذي طويلة مرة. ' + (mode === 'd' ? 'تأكد من تاريخ البداية.' : 'تأكد من المدة.'), true);
   $('out').textContent = money(r.value) + ' ريال';
   $('note').textContent = r.note + (r.ratio && r.ratio < 1 ? '، والكاملة ' + money(r.full) + ' ريال' : '');
 };
