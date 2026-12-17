@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-q7ZJV6OnUJvuO5/DanujwTySePJGJpMWNij9KcvdZ78=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-N6hAQBCLrsX3+HGTES26XYdMv42lD31yNxTgy5YT9r4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حساب مكافأة نهاية الخدمة حسب نظام العمل السعودي | أدوات</title>
@@ -47,7 +47,7 @@
 
 <script type="module">
 import { $, say, copy } from '../common.js?v=76';
-import { num, fmt, money, weighted, gpa, gpaLabel, SCALES, between, betweenIncl, years, eosb, vat } from '../calc.js?v=72';
+import { num, fmt, money, weighted, gpa, gpaLabel, SCALES, between, betweenIncl, years, eosb, vat } from '../calc.js?v=73';
 {
 let why = 'end', mode = 'd';
 const today = new Date(); $('b').value = new Date(today.getTime() - today.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -63,8 +63,8 @@ const run = () => {
   } else {
     const v = ['py', 'pm', 'pd'].map(k => $(k).value.trim() === '' ? 0 : num($(k).value));
     if (v.some(x => isNaN(x) || x < 0 || x % 1)) { $('out').textContent = '—'; $('dur').textContent = ''; $('note').textContent = ''; say($('msg'), 'اكتب أرقام صحيحة', true); return; }
-    // نرتّب المدة: 13 شهر = سنة وشهر، 40 يوم = شهر و10 أيام
-    let [y, m, d] = v; m += Math.floor(d / 30); d %= 30; y += Math.floor(m / 12); m %= 12;
+    // نرتّب المدة: 13 شهر = سنة وشهر، 365 يوم = سنة (الأيام تبقى أيام عشان المبلغ ما يتغير)
+    let [y, m, d] = v; y += Math.floor(d / 365); d %= 365; y += Math.floor(m / 12); m %= 12;
     p = { y, m, d };
     if (!y && !m && !d) { $('out').textContent = '—'; $('dur').textContent = ''; $('note').textContent = ''; if (v.some((x, i) => $(['py', 'pm', 'pd'][i]).value.trim() !== '')) say($('msg'), 'اكتب مدة الخدمة (سنوات أو شهور أو أيام)', true); return; }
   }

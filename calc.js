@@ -75,9 +75,15 @@ export function between(a, b) {
 export function betweenIncl(a, b) {
   const s = toGDay(a), e = toGDay(b);
   if (s == null || e == null || e < s) return null;
-  return ymdDays(s, e + 1, fromGDay, gLen, (y, m, d) => toGDay(y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')));
+  const to = (y, m, d) => toGDay(y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'));
+  const r = ymdDays(s, e + 1, fromGDay, gLen, to);
+  // للحساب: السنوات الكاملة + الأيام الفعلية بعد آخر سنة ÷ 365
+  // (عشان 400 يوم بالتاريخ = 400 يوم بالمدة، والسنة الكاملة سنة حتى لو كبيسة)
+  const g = fromGDay(s), ay = g.y + r.y;
+  r.yrs = r.y + (e + 1 - to(ay, g.m, Math.min(g.d, gLen(ay, g.m)))) / 365;
+  return r;
 }
-export const years = p => p.y + p.m / 12 + p.d / 365;
+export const years = p => p.yrs ?? p.y + p.m / 12 + p.d / 365;
 
 // مكافأة نهاية الخدمة حسب المادة 84 و 85 من نظام العمل السعودي
 // wage: الأجر الشهري الأخير كامل، svc: مدة الخدمة بالسنوات، resign: استقالة
