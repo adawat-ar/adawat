@@ -268,8 +268,14 @@ export const BANKS = { '05': 'مصرف الإنماء', '10': 'البنك الأ
   '60': 'بنك الجزيرة', '65': 'البنك السعودي للاستثمار', '71': 'بنك البحرين الوطني', '75': 'بنك الكويت الوطني', '76': 'بنك مسقط', '80': 'مصرف الراجحي',
   '81': 'دويتشه بنك', '82': 'البنك الوطني الباكستاني', '84': 'بنك زراعات التركي', '86': 'جي بي مورغان', '90': 'بنك الخليج الدولي', '95': 'بنك الإمارات دبي الوطني' };
 export function iban(s) {
-  const t = String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-_.‎‏‪-‮]/g, '').toUpperCase();
+  // نشيل كل شي مو حرف إنجليزي أو رقم: المسافات والرموز المخفية (من الواتساب مثلاً) والنقطتين وكلمة «آيبان»
+  // ونشيل «IBAN» لو انلصقت قبل الرقم مثل ما تجي من تطبيق البنك
+  const t = String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(IBAN(NO|NUMBER)?)(?=[A-Z]{2}\d)/, '');
   if (!t) return { ok: false, why: '' };
+  if (/^[A-Z]{2}\d{2}/.test(t) && !t.startsWith('SA')) {
+    const cn = { AE: 'الإمارات', KW: 'الكويت', BH: 'البحرين', QA: 'قطر', OM: 'عُمان', EG: 'مصر', JO: 'الأردن', LB: 'لبنان', TR: 'تركيا', GB: 'بريطانيا', DE: 'ألمانيا', FR: 'فرنسا', PK: 'باكستان' }[t.slice(0, 2)];
+    return { ok: false, short: 'مو سعودي', why: 'هذا آيبان ' + (cn ? 'من ' + cn : 'من دولة ثانية (يبدأ بـ ' + t.slice(0, 2) + ')') + '، والأداة تفحص الآيبان السعودي بس (يبدأ بـ SA).', t };
+  }
   if (!t.startsWith('SA')) return { ok: false, why: 'الآيبان السعودي يبدأ بـ SA', t };
   if (!/^SA\d+$/.test(t)) return { ok: false, why: 'بعد SA لازم تكون كلها أرقام', t };
   if (t.length !== 24) { const d = 24 - t.length, n = k => k === 1 ? 'خانة وحدة' : k === 2 ? 'خانتين' : k + (k <= 10 ? ' خانات' : ' خانة');
@@ -277,7 +283,9 @@ export function iban(s) {
   const r = t.slice(4) + '2810' + t.slice(2, 4); let m = 0; for (const c of r) m = (m * 10 + +c) % 97;
   const code = t.slice(4, 6), fmt = t.replace(/(.{4})/g, '$1 ').trim();
   if (m !== 1) return { ok: false, why: 'فيه رقم مكتوب غلط أو رقمين متبدلين (رقم التحقق ما يطابق)', t, fmt, code, bank: BANKS[code] };
-  return { ok: true, t, fmt, code, bank: BANKS[code] || null, account: t.slice(6) };
+  // الرقم سليم حسابياً بس رمز البنك ما يطابق أي بنك نعرفه: ننبّه بدل ما نقول «صحيح»
+  if (!BANKS[code]) return { ok: false, short: 'رمز بنك غير معروف', why: 'رقم التحقق سليم، بس رمز البنك (' + code + ') ما يطابق أي بنك سعودي نعرفه. تأكد من الرقم مع صاحبه قبل التحويل.', t, fmt, code, bank: null };
+  return { ok: true, t, fmt, code, bank: BANKS[code], account: t.slice(6) };
 }
 
 // ===== الحمل =====
