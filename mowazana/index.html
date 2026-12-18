@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-j8j6u1ays5ZM+Dyo1Foi4kWBNQOCTYzz3qatQv/3KAs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-G0TjPVH3q+KWjKRC3zA4lAobmzxjcM9TIqCaM+lc6Do=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حساب النسبة الموزونة (ثانوي، قدرات، تحصيلي) | أدوات</title>
@@ -52,7 +52,7 @@
 
 <script type="module">
 import { $, say, copy } from '../common.js?v=76';
-import { num, fmt, money, weighted, gpa, gpaLabel, SCALES, between, betweenIncl, years, eosb, vat } from '../calc.js?v=73';
+import { num, fmt, money, weighted, gpa, gpaLabel, SCALES, between, betweenIncl, years, eosb, vat } from '../calc.js?v=74';
 {
 let W = [30, 30, 40], custom = false;
 const run = () => {
@@ -67,6 +67,9 @@ const run = () => {
   if (r.error === 'missing') { $('out').textContent = '—'; $('how').textContent = ''; say($('msg'), s[r.index] ? 'اكتب ' + NM[r.index] + ' بالأرقام' : 'باقي تكتب ' + NM[r.index], !!s[r.index]); return; }
   if (r.error) { $('out').textContent = '—'; $('how').textContent = ''; say($('msg'), r.error, true); return; }
   $('out').textContent = fmt(r.value) + '%';
+  // درجة قليلة مرة غالباً انكتبت غلط (9.5 بدل 95، أو معدل من 5): نحسب وننبّه
+  const low = [0, 1, 2].filter(k => num(w[k]) > 0 && num(s[k]) < (k === 0 ? 50 : 20));
+  if (low.length) say($('msg'), '⚠️ ' + low.map(k => NM[k] + ' ' + fmt(num(s[k])) + '%').join(' و') + ' قليلة مرة. تأكد منها، الدرجات هنا من 100' + (low.some(k => num(s[k]) <= 10) ? ' (مثلاً اكتب 95 مو 9.5).' : '.'));
   $('how').textContent = [0, 1, 2].filter(k => num(w[k]) > 0).map(k => fmt(num(s[k])) + ' × ' + fmt(num(w[k])) + '%').join(' + ');
 };
 document.querySelectorAll('.fgrid input').forEach(i => i.addEventListener('input', run));
