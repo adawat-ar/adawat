@@ -123,6 +123,29 @@ async function checkRid(env, ip, rid) {
 }
 const textSize = msgs => { let n = 0; for (const m of msgs) { if (typeof m.content === 'string') { n += m.content.length; continue; } for (const b of m.content) { if (b.type === 'image') continue; n += JSON.stringify(b).length; } } return n; };
 
+// يحول عنوان IPv6 المختصر (مثل 2001:db8::1) إلى 8 أجزاء كاملة، ويرجع مفتاح /64 للجهاز ومفتاح /48 للشبكة
+// IPv4 (أو IPv6 فيه IPv4 مثل ::ffff:1.2.3.4) يرجع كما هو، وnet فاضي
+function ipKeys(raw) {
+  raw = String(raw).trim().toLowerCase().replace(/%.*$/, '');
+  if (!raw.includes(':')) return { ip: raw.slice(0, 45), net: null };
+  let hex = raw;
+  const m = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hex); // آخر 32 بت مكتوبة كـ IPv4
+  if (m) { const b = m.slice(2).map(Number); hex = m[1] + ((b[0] << 8) | b[1]).toString(16) + ':' + ((b[2] << 8) | b[3]).toString(16); }
+  const halves = hex.split('::');
+  if (halves.length > 2) return { ip: 'bad:' + raw.slice(0, 45), net: null };
+  const head = halves[0] ? halves[0].split(':') : [], tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0 || (halves.length === 1 && head.length !== 8)) return { ip: 'bad:' + raw.slice(0, 45), net: null };
+  const parts = [...head, ...Array(fill).fill('0'), ...tail];
+  if (parts.length !== 8 || !parts.every(x => /^[0-9a-f]{1,4}$/.test(x))) return { ip: 'bad:' + raw.slice(0, 45), net: null };
+  const full = parts.map(x => x.padStart(4, '0'));
+  if (full.slice(0, 5).every(x => x === '0000') && full[5] === 'ffff') { // ::ffff:1.2.3.4 = عنوان IPv4
+    const n = parseInt(full[6], 16) * 65536 + parseInt(full[7], 16);
+    return { ip: [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.'), net: null };
+  }
+  return { ip: full.slice(0, 4).join(':') + '::/64', net: full.slice(0, 3).join(':') + '::/48' };
+}
+
 function cors(origin) {
   return {
     'Access-Control-Allow-Origin': ALLOWED.includes(origin) ? origin : ALLOWED[0],
@@ -172,9 +195,8 @@ export default {
     if (len > MAX_BODY) return json({ error: 'big' }, 413, h);
 
     // حد الاستخدام
-    // عنوان IPv6 نعتبر أول 4 أجزاء منه جهاز واحد (عشان ما يتجاوز الحد بتغيير العنوان)
-    const raw = req.headers.get('CF-Connecting-IP') || 'x';
-    const ip = raw.includes(':') ? raw.split(':').slice(0, 4).join(':') : raw, now = Date.now();
+    // عنوان IPv6: نفك الاختصار (::) ونعتبر أول 64 بت جهاز واحد، وأول 48 بت (net) شبكة واحدة لها سقف أكبر
+    const { ip, net } = ipKeys(req.headers.get('CF-Connecting-IP') || 'x'), now = Date.now();
 
     // سجل أخطاء صانع الجداول (بدون محتوى المستخدم): يُكتب في سجلات Cloudflare بس، وله حد خاص وما يكلم Claude
     if (new URL(req.url).pathname === '/log') {
