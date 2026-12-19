@@ -99,6 +99,7 @@ const BUDGET_DEFAULTS = {
   TEXT_DAY_USD: 1,        // التدقيق الإملائي والقرامر
   IP_SHEETS_DAY_USD: 1,   // صانع الجداول لكل عنوان في اليوم
   IP_LIGHT_DAY_USD: 0.5,  // الصور والتدقيق لكل عنوان في اليوم
+  FAILSAFE_USD: 0.05,     // إذا Budget عطلان: صرف الصور والتدقيق لكل نسخة سيرفر في اليوم (0 = يوقف)
 };
 // السعر لكل مليون توكن بالدولار (= مايكرو دولار لكل توكن). إذا تغيرت أسعار Anthropic عدّلها هنا
 const PRICE = { [MODEL]: { in: 1, out: 5 }, [SHEETS_MODEL]: { in: 3, out: 15 } };
@@ -109,63 +110,138 @@ const estCost = (model, inTok, maxOut) => Math.ceil(inTok * 1.25 * PRICE[model].
 const realCost = (model, u) => !u ? null : Math.ceil(((+u.input_tokens || 0) + 1.25 * (+u.cache_creation_input_tokens || 0) + 0.1 * (+u.cache_read_input_tokens || 0)) * PRICE[model].in + (+u.output_tokens || 0) * PRICE[model].out);
 
 // عدادات الحد (Durable Object واحد): كل الفحص والزيادة يصير بخطوة وحدة ما يتداخل معها طلب ثاني،
-// فالطلبات اللي توصل بنفس اللحظة ما تقدر تتجاوز الحد. الطلب المرفوض ما ينحسب على أي عداد
+// فالطلبات اللي توصل بنفس اللحظة ما تقدر تتجاوز الحد. الطلب المرفوض ما ينحسب على أي عداد ولا يكتب شي.
+// العدادات في الذاكرة (نسخة وحدة من الـ DO في العالم، فهي المرجع)، وتنحفظ في SQLite كل FLUSH_MS بالدفعة:
+// كل شبكة (IPv4 /24 أو IPv6 /48) لها صف واحد فيه كل عداداتها، وعدادات الأدوات كلها في صف واحد ('g').
+// كذا الطلب الواحد يكتب صف أو صفين بالأكثر بدل 7 إلى 11 (الخطة المجانية فيها 100 ألف صف مكتوب باليوم)،
+// والطلبات من نفس الشبكة في نفس الدفعة تنكتب مرة وحدة.
+// موعد الحفظ مؤقت setTimeout: ما دام فيه شي ما انحفظ، المؤقت يخلي الـ DO صاحي (Cloudflare ما يطفيه وعنده مؤقت شغال)،
+// فإذا هدأ الموقع ينحفظ كل شي قبل ما ينطفي. اللي ممكن يضيع: آخر 30 ثانية بس إذا انعاد تشغيله فجأة (نشر جديد أو عطل)
+const FLUSH_MS = 30_000;
 export class Budget extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    this.sql.exec('CREATE TABLE IF NOT EXISTS c (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)');
-    this.sql.exec('CREATE INDEX IF NOT EXISTS c_exp ON c (exp)');
-    this.next = 0;
+    this.rows = new Map();   // الصف ← Map(المفتاح ← [العدد, وقت الانتهاء])
+    this.dirty = new Set();  // صفوف تغيرت وما انحفظت
+    this.timer = null;
+    ctx.blockConcurrencyWhile(async () => {
+      this.sql.exec('DROP TABLE IF EXISTS c'); // جدول الجولة الأولى (عداد لكل صف + فهرس)، ما انتشر أبداً
+      this.sql.exec('CREATE TABLE IF NOT EXISTS b (row TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID');
+      const now = Date.now();
+      for (const { row, v } of this.sql.exec('SELECT row, v FROM b').toArray()) {
+        let m = null; try { m = new Map(JSON.parse(v).filter(x => x[2] > now).map(x => [x[0], [x[1], x[2]]])); } catch (e) {}
+        if (m && m.size) this.rows.set(row, m); else this.dirty.add(row); // المنتهي ينحذف مع أول حفظ
+      }
+      if (this.dirty.size) this.later();
+    });
   }
-  // rules: [{ k, lim, add, ttl, tag }] بالترتيب (العنوان أول، والسقف العام آخر). إذا أي واحد يتجاوز، ولا واحد يزيد
+  val(row, k, now) { const m = this.rows.get(row), e = m && m.get(k); return e && e[1] > now ? e[0] : 0; }
+  bump(row, k, add, exp, now) {
+    let m = this.rows.get(row);
+    if (!m) { if (add <= 0) return; this.rows.set(row, m = new Map()); }
+    const e = m.get(k);
+    if (e && e[1] > now) e[0] = Math.max(0, e[0] + add);
+    else if (add > 0 && exp) m.set(k, [add, exp]);
+    else return;
+    this.dirty.add(row);
+  }
+  // يحجز موعد الحفظ (مرة وحدة لكل دفعة)
+  later() {
+    if (this.timer) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      try { this.flush(); } catch (e) { console.log('budget flush', String(e && e.message || e)); this.later(); }
+    }, FLUSH_MS);
+  }
+  flush() {
+    if (!this.dirty.size) return;
+    const now = Date.now(), list = [...this.dirty];
+    this.dirty.clear();
+    this.ctx.storage.transactionSync(() => {
+      for (const row of list) {
+        const m = this.rows.get(row);
+        if (m) for (const [k, e] of m) if (e[1] <= now) m.delete(k);
+        if (!m || !m.size) { this.rows.delete(row); this.sql.exec('DELETE FROM b WHERE row = ?', row); }
+        else this.sql.exec('INSERT INTO b (row, v) VALUES (?, ?) ON CONFLICT (row) DO UPDATE SET v = excluded.v', row, JSON.stringify([...m].map(([k, e]) => [k, e[0], e[1]])));
+      }
+    });
+    // صفوف انتهت كل عداداتها وما تغيرت من زمان: تنحذف مع الحفظ الجاي (فحص في الذاكرة بس، بدون قراءة من القاعدة)
+    if (now > (this.sweepAt || 0)) {
+      this.sweepAt = now + 3600_000;
+      for (const [row, m] of this.rows) if (![...m.values()].some(e => e[1] > now)) this.dirty.add(row);
+      if (this.dirty.size) this.later();
+    }
+  }
+  // rules: [{ row, k, lim, add, ttl, tag }] بالترتيب (العنوان أول، والأداة آخر). إذا أي واحد يتجاوز، ولا واحد يزيد
   take(rules) {
     const now = Date.now();
-    if (now > this.next) { this.next = now + 600_000; this.sql.exec('DELETE FROM c WHERE exp <= ?', now); }
-    for (const r of rules) {
-      const row = this.sql.exec('SELECT n FROM c WHERE k = ? AND exp > ?', r.k, now).toArray()[0];
-      if ((row ? row.n : 0) + r.add > r.lim) return { ok: false, tag: r.tag };
-    }
-    for (const r of rules) this.sql.exec('INSERT INTO c (k, n, exp) VALUES (?, ?, ?) ON CONFLICT (k) DO UPDATE SET n = n + excluded.n', r.k, r.add, now + r.ttl);
+    for (const r of rules) if (this.val(r.row, r.k, now) + r.add > r.lim) return { ok: false, tag: r.tag };
+    for (const r of rules) this.bump(r.row, r.k, r.add, now + r.ttl, now);
+    this.later();
     return { ok: true };
   }
   // تعديل بعد الرد: يرجع الفرق بين التكلفة المحجوزة والحقيقية (أو كل المحجوز إذا ما تم الطلب)
   adjust(list) {
     const now = Date.now();
-    for (const x of list) if (x.add) this.sql.exec('UPDATE c SET n = MAX(0, n + ?) WHERE k = ? AND exp > ?', x.add, x.k, now);
+    for (const x of list) if (x.add) this.bump(x.row, x.k, x.add, 0, now);
+    if (this.dirty.size) this.later();
   }
 }
 const DAY = 30 * 3600_000, HOUR = 2 * 3600_000;
-// يحجز من العدادات. يرجع null إذا تمام، أو { error, status } إذا انرفض
-async function take(env, rules) {
+// احتياط إذا Budget ما رد (عطل أو خلصت حصة الخطة المجانية): الصور والتدقيق بس (الرخيصة) تكمل بحد صغير
+// داخل نسخة السيرفر نفسها: FAILSAFE_USD لكل نسخة في اليوم (0 = يوقف كل شي) و5 طلبات بالساعة لكل عنوان.
+// صانع الجداول (الأغلى) يوقف. ما ينحسب هذا في Budget، فالحد الأخير هو حد الصرف الشهري في حساب Anthropic
+const fsafe = { day: '', spent: 0, hits: new Map() };
+function failsafe(env, fb) {
+  if (!fb || fb.task === 'sheets') return false;
+  if (fsafe.day !== fb.day) { fsafe.day = fb.day; fsafe.spent = 0; fsafe.hits.clear(); }
+  if (fsafe.spent + fb.cost > usd(env, 'FAILSAFE_USD')) return false;
+  const k = fb.ip + '|' + fb.hour, n = fsafe.hits.get(k) || 0;
+  if (n >= 5) return false;
+  if (fsafe.hits.size > 5000) fsafe.hits.clear();
+  fsafe.hits.set(k, n + 1); fsafe.spent += fb.cost;
+  return true;
+}
+// يحجز من العدادات. يرجع null إذا تمام، أو { error, status } إذا انرفض.
+// fb (اختياري): { task, ip, cost, day, hour } للاحتياط فوق. إذا انقبل بالاحتياط، rules.fs = true (وما فيه تعديل بعدين)
+async function take(env, rules, fb) {
   if (!env.BUDGET) { console.log('missing BUDGET binding'); return { error: 'ai', status: 500 }; }
   let r;
   try { r = await env.BUDGET.get(env.BUDGET.idFromName('global')).take(rules); }
-  catch (e) { console.log('budget error', String(e && e.message || e)); return { error: 'busy', status: 503 }; }
+  catch (e) {
+    console.log('budget error', String(e && e.message || e));
+    if (failsafe(env, fb)) { console.log('budget failsafe', fb.task); rules.fs = true; return null; }
+    return { error: 'busy', status: 503 };
+  }
   if (r && r.ok) return null;
   if (r && r.tag === 'off') console.log('daily budget reached', JSON.stringify(rules.filter(x => x.tag === 'off').map(x => x.k)));
   return { error: r && r.tag || 'limit', status: 429 };
 }
 function adjust(env, ctx, list) {
+  if (list.fs) return;
   list = list.filter(x => x.add);
   if (!list.length || !env.BUDGET) return;
-  const p = env.BUDGET.get(env.BUDGET.idFromName('global')).adjust(list).catch(e => console.log('budget adjust', String(e && e.message || e)));
+  const p = env.BUDGET.get(env.BUDGET.idFromName('global')).adjust(list.map(x => ({ row: x.row, k: x.k, add: x.add }))).catch(e => console.log('budget adjust', String(e && e.message || e)));
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
 }
 // قواعد الصرف المشتركة: ميزانية العنوان (والشبكة)، ثم ميزانية الأداة، ثم السقف العام
-function costRules(env, { ip, net, day, task, ipKey, cost }) {
-  const ipLim = usd(env, ipKey), out = [{ k: `$${task}|${ip}|${day}`, lim: ipLim, add: cost, ttl: DAY, tag: 'daily' }];
-  if (net) out.push({ k: `$${task}|${net}|${day}`, lim: ipLim * NET_X, add: cost, ttl: DAY, tag: 'daily' });
+// row: صف الشبكة (b|...) لعدادات العنوان، و'g' لعدادات الأدوات
+function costRules(env, { ip, net, row, day, task, ipKey, cost }) {
+  const ipLim = usd(env, ipKey), out = [{ row, k: `$${task}|${ip}|${day}`, lim: ipLim, add: cost, ttl: DAY, tag: 'daily' }];
+  if (net) out.push({ row, k: `$${task}|${net}|${day}`, lim: ipLim * NET_X, add: cost, ttl: DAY, tag: 'daily' });
   const tk = { sheets: 'SHEETS_DAY_USD', ocr: 'OCR_DAY_USD', text: 'TEXT_DAY_USD' }[task];
-  out.push({ k: `$t|${task}|${day}`, lim: usd(env, tk), add: cost, ttl: DAY, tag: 'off' });
-  out.push({ k: `$all|${day}`, lim: usd(env, 'GLOBAL_DAY_USD'), add: cost, ttl: DAY, tag: 'off' });
+  out.push({ row: 'g', k: `$t|${task}|${day}`, lim: usd(env, tk), add: cost, ttl: DAY, tag: 'off' });
+  out.push({ row: 'g', k: `$all|${day}`, lim: usd(env, 'GLOBAL_DAY_USD'), add: cost, ttl: DAY, tag: 'off' });
   return out;
 }
 // بعد الرد: نرجع الفرق للعدادات الصرف (diff سالب = رجوع)
-const costKeys = rules => rules.filter(r => r.k[0] === '$').map(r => r.k);
+const costKeys = rules => { const out = rules.filter(r => r.k[0] === '$'); out.fs = rules.fs; return out; };
+// يعدّل كل عدادات الصرف لطلب واحد بنفس الفرق (موجب = زيادة، سالب = رجوع)
+const adj = (env, ctx, ck, add) => { if (!ck.fs && add) adjust(env, ctx, ck.map(r => ({ row: r.row, k: r.k, add }))); };
 // حد Cloudflare العام (ALL) بعد ما ينقبل الطلب: لو انرفض نرجع اللي انحجز
 async function allGate(env, ctx, rules) {
-  if (env.ALL && !(await env.ALL.limit({ key: 'all' })).success) { adjust(env, ctx, rules.map(r => ({ k: r.k, add: -r.add }))); return false; }
+  if (env.ALL && !(await env.ALL.limit({ key: 'all' })).success) { const l = rules.map(r => ({ row: r.row, k: r.k, add: -r.add })); l.fs = rules.fs; adjust(env, ctx, l); return false; }
   return true;
 }
 async function claude(env, payload) {
@@ -187,6 +263,27 @@ async function upstreamError(r, label) {
 // كل حقل ثاني ينشال (cache_control، صور من رابط، أنواع ثانية)، وردود Claude لازم يكون عليها توقيع السيرفر (تحت)
 const IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const MIN_B64 = 120;          // أصغر صورة حقيقية تقريباً (~90 بايت)
+// فحص الصورة كاملة قبل أي عداد: base64 سليم من أوله لآخره، وطوله من مضاعفات 4، وأول البايتات (التوقيع) تطابق النوع.
+// strict (استخراج النص: الصفحة ترسل صورة من canvas دايماً): نهاية الملف لازم تكون نهاية JPEG أو PNG صحيحة.
+// كذا الطلب اللي فيه أول 200 حرف سليمة والباقي خربطة ينرفض هنا، ما يوصل Claude ولا يكتب في Budget
+const bytesAt = (data, from, chars) => { try { return Uint8Array.from(atob(data.slice(from, from + chars)), c => c.charCodeAt(0)); } catch (e) { return null; } };
+const MAGIC = {
+  'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF,
+  'image/png': b => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A].every((x, i) => b[i] === x),
+  'image/gif': b => b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38 && (b[4] === 0x37 || b[4] === 0x39) && b[5] === 0x61,
+  'image/webp': b => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50,
+};
+function okImage(data, media, strict) {
+  if (typeof data !== 'string' || data.length < MIN_B64 || data.length > MAX_B64 || data.length % 4 || !MAGIC[media] || !B64.test(data)) return false;
+  const head = bytesAt(data, 0, 16);
+  if (!head || !MAGIC[media](head)) return false;
+  if (!strict) return true;
+  const end = bytesAt(data, data.length - 16, 16); if (!end) return false; // atob يشيل الـ = من النهاية
+  if (media === 'image/jpeg') return end[end.length - 2] === 0xFF && end[end.length - 1] === 0xD9;
+  if (media === 'image/png') return [0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82].every((x, i) => end[end.length - 8 + i] === x);
+  return true;
+}
 function cleanFirst(m) {
   if (!m || m.role !== 'user') return null;
   if (typeof m.content === 'string') return m.content ? { role: 'user', content: [{ type: 'text', text: m.content }] } : null;
@@ -194,7 +291,7 @@ function cleanFirst(m) {
   const out = []; let imgs = 0, b64 = 0;
   for (const b of m.content) {
     if (b && b.type === 'text' && typeof b.text === 'string' && b.text) out.push({ type: 'text', text: b.text });
-    else if (b && b.type === 'image' && b.source && b.source.type === 'base64' && IMG_TYPES.has(b.source.media_type) && typeof b.source.data === 'string' && b.source.data.length <= MAX_B64 && B64.test(b.source.data)) {
+    else if (b && b.type === 'image' && b.source && b.source.type === 'base64' && IMG_TYPES.has(b.source.media_type) && okImage(b.source.data, b.source.media_type, false)) {
       if (++imgs > SHEETS_MAX_IMGS || (b64 += b.source.data.length) > MAX_B64) return null;
       out.push({ type: 'image', source: { type: 'base64', media_type: b.source.media_type, data: b.source.data } });
     } else return null;
@@ -281,26 +378,34 @@ async function turnSig(env, rid, msgs) {
 const sameStr = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 // يحول عنوان IPv6 المختصر (مثل 2001:db8::1) إلى 8 أجزاء كاملة، ويرجع مفتاح /64 للجهاز ومفتاح /48 للشبكة
-// IPv4 (أو IPv6 فيه IPv4 مثل ::ffff:1.2.3.4) يرجع كما هو، وnet فاضي
+// IPv4 (أو IPv6 فيه IPv4 مثل ::ffff:1.2.3.4) يرجع كما هو، وnet فاضي.
+// blk: الشبكة اللي تنحفظ عداداتها في صف واحد، ولها سقف من ميزانية كل أداة (IPv4 /24، IPv6 /48)
 function ipKeys(raw) {
   raw = String(raw).trim().toLowerCase().replace(/%.*$/, '');
-  if (!raw.includes(':')) return { ip: raw.slice(0, 45), net: null };
+  if (!raw.includes(':')) {
+    const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(raw);
+    if (!v4 || v4.slice(1).some(x => +x > 255)) return { ip: 'bad:' + raw.slice(0, 45), net: null, blk: 'bad' };
+    const q = v4.slice(1).map(Number);
+    return { ip: q.join('.'), net: null, blk: q.slice(0, 3).join('.') + '.0/24' };
+  }
   let hex = raw;
   const m = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hex); // آخر 32 بت مكتوبة كـ IPv4
   if (m) { const b = m.slice(2).map(Number); hex = m[1] + ((b[0] << 8) | b[1]).toString(16) + ':' + ((b[2] << 8) | b[3]).toString(16); }
   const halves = hex.split('::');
-  if (halves.length > 2) return { ip: 'bad:' + raw.slice(0, 45), net: null };
+  if (halves.length > 2) return { ip: 'bad:' + raw.slice(0, 45), net: null, blk: 'bad' };
   const head = halves[0] ? halves[0].split(':') : [], tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
   const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
-  if (fill < 0 || (halves.length === 1 && head.length !== 8)) return { ip: 'bad:' + raw.slice(0, 45), net: null };
+  if (fill < 0 || (halves.length === 1 && head.length !== 8)) return { ip: 'bad:' + raw.slice(0, 45), net: null, blk: 'bad' };
   const parts = [...head, ...Array(fill).fill('0'), ...tail];
-  if (parts.length !== 8 || !parts.every(x => /^[0-9a-f]{1,4}$/.test(x))) return { ip: 'bad:' + raw.slice(0, 45), net: null };
+  if (parts.length !== 8 || !parts.every(x => /^[0-9a-f]{1,4}$/.test(x))) return { ip: 'bad:' + raw.slice(0, 45), net: null, blk: 'bad' };
   const full = parts.map(x => x.padStart(4, '0'));
   if (full.slice(0, 5).every(x => x === '0000') && full[5] === 'ffff') { // ::ffff:1.2.3.4 = عنوان IPv4
     const n = parseInt(full[6], 16) * 65536 + parseInt(full[7], 16);
-    return { ip: [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.'), net: null };
+    const q = [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+    return { ip: q.join('.'), net: null, blk: q.slice(0, 3).join('.') + '.0/24' };
   }
-  return { ip: full.slice(0, 4).join(':') + '::/64', net: full.slice(0, 3).join(':') + '::/48' };
+  const net = full.slice(0, 3).join(':') + '::/48';
+  return { ip: full.slice(0, 4).join(':') + '::/64', net, blk: net };
 }
 
 function cors(origin) {
@@ -390,7 +495,7 @@ export default {
 
     // حد الاستخدام
     // عنوان IPv6: نفك الاختصار (::) ونعتبر أول 64 بت جهاز واحد، وأول 48 بت (net) شبكة واحدة لها سقف أكبر
-    const { ip, net } = ipKeys(req.headers.get('CF-Connecting-IP') || 'x'), now = Date.now();
+    const { ip, net, blk } = ipKeys(req.headers.get('CF-Connecting-IP') || 'x'), now = Date.now(), row = 'b|' + blk;
 
     // سجل أخطاء صانع الجداول (بدون محتوى المستخدم): يُكتب في سجلات Cloudflare بس، وله حد خاص وما يكلم Claude
     if (new URL(req.url).pathname === '/log') {
@@ -421,8 +526,8 @@ export default {
     if (!body || typeof body !== 'object') return json({ error: 'bad' }, 400, h);
     const day = new Date(now).toISOString().slice(0, 10), hour = Math.floor(now / 3600_000);
     // 2) حد الساعة للصور والتدقيق مع بعض لكل عنوان (والشبكة)، محفوظ في Budget ومشترك بين كل نسخ السيرفر
-    const lightRules = () => [{ k: `h|${ip}|${hour}`, lim: PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
-      ...(net ? [{ k: `h|${net}|${hour}`, lim: PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
+    const lightRules = () => [{ row, k: `h|${ip}|${hour}`, lim: PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
+      ...(net ? [{ row, k: `h|${net}|${hour}`, lim: PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
 
     // صانع الجداول
     if (body.task === 'sheets') {
@@ -441,18 +546,18 @@ export default {
       const imgs = messages[0].content.filter(b => b.type === 'image').length;
       const cost = estCost(SHEETS_MODEL, tok(chars + SHEETS_RULES.length + TOOLS_CHARS) + imgs * IMG_TOKENS, SHEETS_MAX_OUT);
       // العدادات: العنوان والشبكة والجهاز أول، وبعدها التذكرة، وآخر شي ميزانية الأداة والسقف العام
-      const rules = [{ k: `sh|${ip}|${hour}`, lim: SHEETS_PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
-        ...(net ? [{ k: `sh|${net}|${hour}`, lim: SHEETS_PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
+      const rules = [{ row, k: `sh|${ip}|${hour}`, lim: SHEETS_PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
+        ...(net ? [{ row, k: `sh|${net}|${hour}`, lim: SHEETS_PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
       if (fresh) {
-        rules.push({ k: `sd|${ip}|${day}`, lim: SHEETS_IP_DAY, add: 1, ttl: DAY, tag: 'daily' });
-        if (net) rules.push({ k: `sd|${net}|${day}`, lim: SHEETS_IP_DAY * NET_X, add: 1, ttl: DAY, tag: 'daily' });
-        rules.push({ k: `sv|${ip}|${dev}|${day}`, lim: SHEETS_PER_DAY, add: 1, ttl: DAY, tag: 'daily' });
-      } else rules.push({ k: `r|${body.rid}`, lim: RID_ROUNDS, add: 1, ttl: RID_TTL + 60_000, tag: 'bad' });
-      rules.push(...costRules(env, { ip, net, day, task: 'sheets', ipKey: 'IP_SHEETS_DAY_USD', cost }));
+        rules.push({ row, k: `sd|${ip}|${day}`, lim: SHEETS_IP_DAY, add: 1, ttl: DAY, tag: 'daily' });
+        if (net) rules.push({ row, k: `sd|${net}|${day}`, lim: SHEETS_IP_DAY * NET_X, add: 1, ttl: DAY, tag: 'daily' });
+        rules.push({ row, k: `sv|${ip}|${dev}|${day}`, lim: SHEETS_PER_DAY, add: 1, ttl: DAY, tag: 'daily' });
+      } else rules.push({ row, k: `r|${body.rid}`, lim: RID_ROUNDS, add: 1, ttl: RID_TTL + 60_000, tag: 'bad' });
+      rules.push(...costRules(env, { ip, net, row, day, task: 'sheets', ipKey: 'IP_SHEETS_DAY_USD', cost }));
       const no = await take(env, rules);
       if (no) return json({ error: no.error }, no.error === 'bad' ? 400 : no.status, h);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
-      const ck = costKeys(rules), settle = u => { const real = realCost(SHEETS_MODEL, u); if (real != null) adjust(env, ctx, ck.map(k => ({ k, add: real - cost }))); };
+      const ck = costKeys(rules), settle = u => { const real = realCost(SHEETS_MODEL, u); if (real != null) adj(env, ctx, ck, real - cost); };
       const rid = fresh ? await makeRid(env, ip) : body.rid;
       const hx = fresh ? { ...h, 'X-Rid': rid } : h;
       // توقيع الرد: المحادثة كما وصلت + رد Claude بعد التنظيف (نفس اللي بيرجع من الصفحة في الجولة الجاية)
@@ -461,7 +566,7 @@ export default {
       const send = messages.map((m, i) => i < messages.length - 1 ? m : { ...m, content: m.content.map((b, j) => j < m.content.length - 1 ? b : { ...b, cache_control: { type: 'ephemeral' } }) });
       const stream = body.stream === true;
       const r = await claude(env, { model: SHEETS_MODEL, max_tokens: SHEETS_MAX_OUT, system: [{ type: 'text', text: SHEETS_RULES, cache_control: { type: 'ephemeral' } }], tools: SHEETS_TOOL_DEFS, messages: send, ...(stream ? { stream: true } : {}) });
-      if (!r.ok) { adjust(env, ctx, ck.map(k => ({ k, add: -cost }))); return json({ error: await upstreamError(r, 'sheets claude error') }, 502, h); }
+      if (!r.ok) { adj(env, ctx, ck, -cost); return json({ error: await upstreamError(r, 'sheets claude error') }, 502, h); }
       // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)، وفي آخره التوقيع
       if (stream && r.body) return new Response(sseTap(r.body, async msg => {
         settle(msg.usage);
@@ -483,15 +588,15 @@ export default {
       // أقصى رد على قد النص (التصحيح بنفس طول النص تقريباً، والجملة القصيرة ممكن تطول شوي)
       const maxOut = Math.min(8000, Math.ceil(text.length * (en ? 0.45 : 0.75)) + 200);
       const cost = estCost(MODEL, tok(text.length + (en ? GRAMMAR : IMLA).length), maxOut);
-      const rules = [...lightRules(), ...costRules(env, { ip, net, day, task: 'text', ipKey: 'IP_LIGHT_DAY_USD', cost })];
-      const no = await take(env, rules);
+      const rules = [...lightRules(), ...costRules(env, { ip, net, row, day, task: 'text', ipKey: 'IP_LIGHT_DAY_USD', cost })];
+      const no = await take(env, rules, { task: 'text', ip, cost, day, hour });
       if (no) return json({ error: no.error }, no.status, h);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const ck = costKeys(rules);
       const r = await claude(env, { model: MODEL, max_tokens: maxOut, system: en ? GRAMMAR : IMLA, messages: [{ role: 'user', content: '<text>\n' + text + '\n</text>' }] });
-      if (!r.ok) { adjust(env, ctx, ck.map(k => ({ k, add: -cost }))); return json({ error: await upstreamError(r, 'claude error') }, 502, h); }
+      if (!r.ok) { adj(env, ctx, ck, -cost); return json({ error: await upstreamError(r, 'claude error') }, 502, h); }
       const data = await r.json();
-      { const real = realCost(MODEL, data.usage); if (real != null) adjust(env, ctx, ck.map(k => ({ k, add: real - cost }))); }
+      { const real = realCost(MODEL, data.usage); if (real != null) adj(env, ctx, ck, real - cost); }
       const all = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
       // ناخذ النص اللي بين <out> و </out> (أي كلام ثاني يتجاهل)
       // المرشحين: كل نص داخل out، والرد كامل بدون الوسوم. نختار الأقرب للنص الأصلي (التصحيح = تغيير بسيط)
@@ -525,11 +630,11 @@ export default {
     }
 
     const image = body.image, type = body.type;
-    if (typeof image !== 'string' || !image || image.length > MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return json({ error: 'image' }, 400, h);
     const media = ['image/jpeg', 'image/png', 'image/webp'].includes(type) ? type : 'image/jpeg';
+    if (!okImage(image, media, true)) return json({ error: 'image' }, 400, h);
     const cost = estCost(MODEL, IMG_TOKENS + tok(SYSTEM.length + 40), OCR_MAX_OUT);
-    const rules = [...lightRules(), ...costRules(env, { ip, net, day, task: 'ocr', ipKey: 'IP_LIGHT_DAY_USD', cost })];
-    const no = await take(env, rules);
+    const rules = [...lightRules(), ...costRules(env, { ip, net, row, day, task: 'ocr', ipKey: 'IP_LIGHT_DAY_USD', cost })];
+    const no = await take(env, rules, { task: 'ocr', ip, cost, day, hour });
     if (no) return json({ error: no.error }, no.status, h);
     if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
     const ck = costKeys(rules);
@@ -543,9 +648,9 @@ export default {
         { type: 'text', text: 'استخرج النص من الصورة.' },
       ] }],
     });
-    if (!r.ok) { adjust(env, ctx, ck.map(k => ({ k, add: -cost }))); return json({ error: await upstreamError(r, 'claude error') }, 502, h); }
+    if (!r.ok) { adj(env, ctx, ck, -cost); return json({ error: await upstreamError(r, 'claude error') }, 502, h); }
     const data = await r.json();
-    { const real = realCost(MODEL, data.usage); if (real != null) adjust(env, ctx, ck.map(k => ({ k, add: real - cost }))); }
+    { const real = realCost(MODEL, data.usage); if (real != null) adj(env, ctx, ck, real - cost); }
     let text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
     if (text === '[لا يوجد نص]') text = '';
     return json({ text }, 200, h);
