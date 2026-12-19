@@ -1,12 +1,14 @@
 // سيرفر أدوات: يستقبل صورة من موقع adawat-ar.com ويرسلها لـ Claude يطلّع النص
 // ويدقق الإملاء: يستقبل نص ويرجعه مصحح (task: 'imla')
 // ويصحح القرامر الإنجليزي (task: 'grammar')
-// وصانع الجداول (task: 'sheets'): يمرر محادثة الأداة لـ Claude مع تعليماتها (sheets-rules.js) وأدواتها
+// وصانع الجداول (task: 'sheets'): يمرر طلب الأداة لـ Claude مع تعليماتها (sheets-rules.js) وأدواتها (sheets-tools.js)،
+// والاثنين في السيرفر بس (أي أدوات أو تعليمات أو ردود Claude من الصفحة ما تنقبل إلا إذا كانت موقّعة من السيرفر)
 // يتحط في Cloudflare Workers. مفتاح Claude يتحط كـ Secret باسم ANTHROPIC_API_KEY (مو هنا في الكود)
 
 // الموقع، وتطبيق أدوات (المحرك داخل التطبيق يشتغل على localhost:8765)
 import { DurableObject } from 'cloudflare:workers';
 import { RULES as SHEETS_RULES } from './sheets-rules.js';
+import { TOOLS as SHEETS_TOOL_DEFS } from './sheets-tools.js';
 
 const ALLOWED = ['https://adawat-ar.com', 'https://www.adawat-ar.com', 'http://localhost:8765'];
 const MODEL = 'claude-haiku-5-5';
@@ -72,13 +74,15 @@ const logHits = new Map(); // سجل أخطاء صانع الجداول (ما ي
 
 // صانع الجداول: نموذج أقوى لأن بناء الجداول والصيغ يحتاج فهم أدق من التدقيق
 const SHEETS_MODEL = 'claude-sonnet-5-5';
-const SHEETS_TOOLS = new Set(['apply', 'manage', 'read_range']);
-const SHEETS_MAX_MSGS = 60;
+const SHEETS_TOOLS = new Set(SHEETS_TOOL_DEFS.map(t => t.name));
+const TOOLS_CHARS = JSON.stringify(SHEETS_TOOL_DEFS).length;
 const SHEETS_MAX_OUT = 8000;  // أقصى رد في الجولة الواحدة (يكفي جدول كبير باستدعاء apply واحد)
 const SHEETS_PER_HOUR = 300;  // جولات مع Claude لكل عنوان IP في الساعة (شبكات الجوال والدوامات فيها ناس كثير على عنوان واحد)
 const SHEETS_PER_DAY = 40;    // طلبات جديدة لكل جهاز في اليوم
 const SHEETS_IP_DAY = 150;    // سقف الطلبات الجديدة لكل عنوان IP في اليوم (حتى لو غيّر رقم الجهاز)
-const SHEETS_MAX_CHARS = 300_000; // أقصى نص في المحادثة كاملة (الصور برا هالحد)
+const SHEETS_MAX_CHARS = 200_000; // أقصى نص في الطلب كامل (الجدول + السجل + نتائج الأدوات)
+const SHEETS_MAX_IMGS = 4;     // أقصى صور مرفقة بالطلب
+const TOOL_RESULT_MAX = 32_000; // أقصى نتيجة أداة وحدة (الصفحة تقصها عند 30 ألف)
 const RID_TTL = 15 * 60_000;  // تذكرة الطلب: الجولات اللي بعد أول جولة لازم تجي معها خلال 15 دقيقة
 const RID_ROUNDS = 12;        // أقصى جولات لكل تذكرة
 const NET_X = 3;              // شبكة IPv6 كاملة (/48) لها 3 أضعاف حد العنوان الواحد (/64)
@@ -177,20 +181,63 @@ async function upstreamError(r, label) {
   return r.status === 429 || r.status === 529 ? 'busy' : 'ai';
 }
 
-const OK_BLOCKS = new Set(['text', 'image', 'tool_use', 'tool_result']);
-function cleanMsgs(list) {
-  if (!Array.isArray(list) || !list.length) return null;
-  const out = [];
-  for (const m of list.slice(-SHEETS_MAX_MSGS)) {
-    if (!m || (m.role !== 'user' && m.role !== 'assistant')) return null;
-    if (typeof m.content === 'string') { out.push({ role: m.role, content: m.content.slice(0, 400_000) }); continue; }
-    if (!Array.isArray(m.content)) return null;
-    const blocks = m.content.filter(b => b && OK_BLOCKS.has(b.type)).slice(0, 40);
-    if (!blocks.length) return null;
-    out.push({ role: m.role, content: blocks });
+// ---- تنظيف طلب صانع الجداول ----
+// المحادثة اللي تنقبل: أول رسالة من المستخدم (نص + صور base64 بس)، وبعدها جولات الأدوات:
+// رد Claude (نص + tool_use لأدوات الجداول) ثم نتائج الأدوات (tool_result لنفس الأرقام بالضبط).
+// كل حقل ثاني ينشال (cache_control، صور من رابط، أنواع ثانية)، وردود Claude لازم يكون عليها توقيع السيرفر (تحت)
+const IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+function cleanFirst(m) {
+  if (!m || m.role !== 'user') return null;
+  if (typeof m.content === 'string') return m.content ? { role: 'user', content: [{ type: 'text', text: m.content }] } : null;
+  if (!Array.isArray(m.content) || !m.content.length || m.content.length > SHEETS_MAX_IMGS + 4) return null;
+  const out = []; let imgs = 0, b64 = 0;
+  for (const b of m.content) {
+    if (b && b.type === 'text' && typeof b.text === 'string' && b.text) out.push({ type: 'text', text: b.text });
+    else if (b && b.type === 'image' && b.source && b.source.type === 'base64' && IMG_TYPES.has(b.source.media_type) && typeof b.source.data === 'string' && b.source.data.length <= MAX_B64 && B64.test(b.source.data)) {
+      if (++imgs > SHEETS_MAX_IMGS || (b64 += b.source.data.length) > MAX_B64) return null;
+      out.push({ type: 'image', source: { type: 'base64', media_type: b.source.media_type, data: b.source.data } });
+    } else return null;
   }
-  while (out.length && out[0].role !== 'user') out.shift(); // المحادثة لازم تبدأ من المستخدم
-  return out.length ? out : null;
+  return out.some(b => b.type === 'text') ? { role: 'user', content: out } : null;
+}
+function cleanAssistant(content) {
+  if (!Array.isArray(content)) return null;
+  const out = [];
+  for (const b of content) {
+    if (!b) continue;
+    if (b.type === 'text') { if (typeof b.text !== 'string') return null; if (b.text) out.push({ type: 'text', text: b.text }); }
+    else if (b.type === 'tool_use') {
+      if (typeof b.id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(b.id) || !SHEETS_TOOLS.has(b.name) || !b.input || typeof b.input !== 'object' || Array.isArray(b.input)) return null;
+      out.push({ type: 'tool_use', id: b.id, name: b.name, input: b.input });
+    }
+  }
+  return out.length && out.length <= 40 ? out : null;
+}
+function cleanResults(m, ids) {
+  if (!m || m.role !== 'user' || !Array.isArray(m.content) || m.content.length !== ids.length) return null;
+  const out = [], seen = new Set();
+  for (const b of m.content) {
+    if (!b || b.type !== 'tool_result' || !ids.includes(b.tool_use_id) || seen.has(b.tool_use_id) || typeof b.content !== 'string' || b.content.length > TOOL_RESULT_MAX) return null;
+    seen.add(b.tool_use_id);
+    out.push({ type: 'tool_result', tool_use_id: b.tool_use_id, content: b.content, ...(b.is_error === true ? { is_error: true } : {}) });
+  }
+  return { role: 'user', content: out };
+}
+function cleanMsgs(list) {
+  if (!Array.isArray(list) || !list.length || list.length % 2 !== 1 || list.length > 1 + 2 * RID_ROUNDS) return null;
+  const first = cleanFirst(list[0]);
+  if (!first) return null;
+  const out = [first];
+  for (let i = 1; i < list.length; i += 2) {
+    const a = list[i] && list[i].role === 'assistant' ? cleanAssistant(list[i].content) : null;
+    const ids = a ? a.filter(b => b.type === 'tool_use').map(b => b.id) : [];
+    if (!ids.length) return null; // كل جولة متابعة لازم تكون بعد طلب أداة
+    const r = cleanResults(list[i + 1], ids);
+    if (!r) return null;
+    out.push({ role: 'assistant', content: a }, r);
+  }
+  return out;
 }
 
 // تذكرة الطلب: السيرفر يعطيها مع أول جولة (اللي تنحسب من الحد اليومي)، وباقي الجولات لازم تجي معها
@@ -217,7 +264,21 @@ async function checkRid(env, ip, rid) {
   const sig = await crypto.subtle.sign('HMAC', await hmacKey(env), new TextEncoder().encode(ip + '|' + t));
   return b64u(sig).slice(0, 32) === rid.slice(i + 1); // عدد الجولات لكل تذكرة ينحسب في عدادات Budget
 }
-const textSize = msgs => { let n = 0; for (const m of msgs) { if (typeof m.content === 'string') { n += m.content.length; continue; } for (const b of m.content) { if (b.type === 'image') continue; n += JSON.stringify(b).length; } } return n; };
+const textSize = msgs => { let n = 0; for (const m of msgs) for (const b of m.content) { if (b.type !== 'image') n += JSON.stringify(b).length; } return n; };
+
+// توقيع ردود Claude: بعد كل رد فيه طلب أداة، السيرفر يوقّع المحادثة كاملة لين هالرد (مع التذكرة)،
+// والجولة اللي بعدها لازم ترجع بنفس المحادثة حرفياً + نتائج الأدوات، وإلا تنرفض. كذا ما أحد يقدر يألّف رد على لسان Claude
+// أو يغير أول رسالة بعد ما انحسبت. المفتاح مشتق من مفتاح Claude (ما يطلع برا السيرفر)
+let turnKey = null;
+async function turnSig(env, rid, msgs) {
+  if (!turnKey) {
+    const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('adawat-turn|' + env.ANTHROPIC_API_KEY));
+    turnKey = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  }
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(msgs)));
+  return b64u(await crypto.subtle.sign('HMAC', turnKey, new TextEncoder().encode('v1|' + rid + '|' + b64u(hash))));
+}
+const sameStr = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 // يحول عنوان IPv6 المختصر (مثل 2001:db8::1) إلى 8 أجزاء كاملة، ويرجع مفتاح /64 للجهاز ومفتاح /48 للشبكة
 // IPv4 (أو IPv6 فيه IPv4 مثل ::ffff:1.2.3.4) يرجع كما هو، وnet فاضي
@@ -354,19 +415,20 @@ export default {
 
     // صانع الجداول
     if (body.task === 'sheets') {
+      // الأدوات والتعليمات من السيرفر بس (أي tools أو system من الصفحة يتجاهل)
       const messages = cleanMsgs(body.messages);
       if (!messages) return json({ error: 'bad' }, 400, h);
-      const tools = (Array.isArray(body.tools) ? body.tools : []).filter(t => t && SHEETS_TOOLS.has(t.name) && t.input_schema && typeof t.input_schema === 'object')
-        .map(t => ({ name: t.name, description: String(t.description || '').slice(0, 4000), input_schema: t.input_schema }));
       const chars = textSize(messages);
       if (chars > SHEETS_MAX_CHARS) return json({ error: 'big' }, 413, h);
-      const last = messages[messages.length - 1];
-      const fresh = last.role === 'user' && !(Array.isArray(last.content) && last.content.some(b => b.type === 'tool_result'));
-      // الجولات اللي بعد أول جولة لازم تجي بتذكرة من نفس العنوان (وإلا ما تنحسب وتنرفض)
-      if (!fresh && !(await checkRid(env, ip, body.rid))) return json({ error: 'bad' }, 400, h);
+      const fresh = messages.length === 1;
+      // الجولات اللي بعد أول جولة لازم تجي بتذكرة من نفس العنوان، وبتوقيع السيرفر على المحادثة لين آخر رد من Claude
+      if (!fresh) {
+        if (!(await checkRid(env, ip, body.rid))) return json({ error: 'bad' }, 400, h);
+        if (!sameStr(body.sig, await turnSig(env, body.rid, messages.slice(0, -1)))) return json({ error: 'bad' }, 400, h);
+      }
       const dev = typeof body.dev === 'string' && /^[A-Za-z0-9-]{8,40}$/.test(body.dev) ? body.dev : 'x';
-      const imgs = messages.reduce((n, m) => n + (Array.isArray(m.content) ? m.content.filter(b => b.type === 'image').length : 0), 0);
-      const cost = estCost(SHEETS_MODEL, tok(chars + SHEETS_RULES.length + JSON.stringify(tools).length) + imgs * IMG_TOKENS, SHEETS_MAX_OUT);
+      const imgs = messages[0].content.filter(b => b.type === 'image').length;
+      const cost = estCost(SHEETS_MODEL, tok(chars + SHEETS_RULES.length + TOOLS_CHARS) + imgs * IMG_TOKENS, SHEETS_MAX_OUT);
       // العدادات: العنوان والشبكة والجهاز أول، وبعدها التذكرة، وآخر شي ميزانية الأداة والسقف العام
       const rules = [{ k: `sh|${ip}|${hour}`, lim: SHEETS_PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
         ...(net ? [{ k: `sh|${net}|${hour}`, lim: SHEETS_PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
@@ -380,20 +442,26 @@ export default {
       if (no) return json({ error: no.error }, no.error === 'bad' ? 400 : no.status, h);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const ck = costKeys(rules), settle = u => { const real = realCost(SHEETS_MODEL, u); if (real != null) adjust(env, ctx, ck.map(k => ({ k, add: real - cost }))); };
-      const rid = fresh ? await makeRid(env, ip) : null;
-      const hx = rid ? { ...h, 'X-Rid': rid } : h;
+      const rid = fresh ? await makeRid(env, ip) : body.rid;
+      const hx = fresh ? { ...h, 'X-Rid': rid } : h;
+      // توقيع الرد: المحادثة كما وصلت + رد Claude بعد التنظيف (نفس اللي بيرجع من الصفحة في الجولة الجاية)
+      const sign = async content => { const a = cleanAssistant(content); return a ? turnSig(env, rid, [...messages, { role: 'assistant', content: a }]) : null; };
       // كاش التعليمات والمحادثة: التعليمات الطويلة تنحسب بعُشر السعر من ثاني جولة، والجولات مع الأدوات تعيد استخدام اللي قبلها
-      const lastMsg = messages[messages.length - 1];
-      if (typeof lastMsg.content === 'string') lastMsg.content = [{ type: 'text', text: lastMsg.content }];
-      lastMsg.content[lastMsg.content.length - 1] = { ...lastMsg.content[lastMsg.content.length - 1], cache_control: { type: 'ephemeral' } };
+      const send = messages.map((m, i) => i < messages.length - 1 ? m : { ...m, content: m.content.map((b, j) => j < m.content.length - 1 ? b : { ...b, cache_control: { type: 'ephemeral' } }) });
       const stream = body.stream === true;
-      const r = await claude(env, { model: SHEETS_MODEL, max_tokens: SHEETS_MAX_OUT, system: [{ type: 'text', text: SHEETS_RULES, cache_control: { type: 'ephemeral' } }], messages, ...(tools.length ? { tools } : {}), ...(stream ? { stream: true } : {}) });
+      const r = await claude(env, { model: SHEETS_MODEL, max_tokens: SHEETS_MAX_OUT, system: [{ type: 'text', text: SHEETS_RULES, cache_control: { type: 'ephemeral' } }], tools: SHEETS_TOOL_DEFS, messages: send, ...(stream ? { stream: true } : {}) });
       if (!r.ok) { adjust(env, ctx, ck.map(k => ({ k, add: -cost }))); return json({ error: await upstreamError(r, 'sheets claude error') }, 502, h); }
-      // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)
-      if (stream && r.body) return new Response(sseTap(r.body, msg => { settle(msg.usage); return ''; }), { status: 200, headers: { ...hx, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } });
+      // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)، وفي آخره التوقيع
+      if (stream && r.body) return new Response(sseTap(r.body, async msg => {
+        settle(msg.usage);
+        const sig = msg.stop === 'tool_use' ? await sign(msg.blocks.filter(Boolean)) : null;
+        return sig ? 'event: adawat\ndata: ' + JSON.stringify({ type: 'adawat_sig', sig }) + '\n\n' : '';
+      }), { status: 200, headers: { ...hx, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } });
       const data = await r.json();
       settle(data.usage);
-      return json({ content: data.content || [], stop_reason: data.stop_reason }, 200, hx);
+      const content = Array.isArray(data.content) ? data.content : [];
+      const sig = data.stop_reason === 'tool_use' ? await sign(content) : null;
+      return json({ content, stop_reason: data.stop_reason, ...(sig ? { sig } : {}) }, 200, hx);
     }
 
     // التدقيق الإملائي العربي، وتصحيح القرامر الإنجليزي
