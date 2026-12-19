@@ -301,3 +301,39 @@ export function bmi(kg, cm) {
   const cat = v < 18.5 ? 'نقص في الوزن' : v < 25 ? 'وزن طبيعي' : v < 30 ? 'زيادة في الوزن' : v < 35 ? 'سمنة درجة أولى' : v < 40 ? 'سمنة درجة ثانية' : 'سمنة مفرطة';
   return { v: round2(v), cat, lo: round2(18.5 * h * h), hi: round2(24.9 * h * h) };
 }
+
+// ---------- الإجازة السنوية (نظام العمل: المادة 109 و111) ----------
+// 21 يوم عن كل سنة، و30 يوم بعد ما يكمل 5 سنين متصلة، وتنحسب لأجزاء السنة بنسبة ما اشتغل.
+// البدل عند ترك العمل = الأيام الباقية × (الأجر الفعلي الشهري ÷ 30)
+// contract: أيام الإجازة في العقد لو أكثر من النظام (اختياري)
+export function leave(a, b, wage, taken, contract) {
+  const s = toGDay(a), e = toGDay(b);
+  if (s == null || e == null) return { error: 'اختر تاريخ البداية والنهاية' };
+  if (e < s) return { error: 'تاريخ النهاية قبل تاريخ البداية' };
+  // نمشي سنة سنة من تاريخ البداية: كل سنة كاملة تاخذ أيامها كاملة (حتى لو كبيسة)، والسنة الناقصة بنسبة أيامها ÷ 365
+  const g = fromGDay(s), ann = k => { const y = g.y + k; return toGDay(y + '-' + String(g.m).padStart(2, '0') + '-' + String(Math.min(g.d, gLen(y, g.m))).padStart(2, '0')); };
+  const days = e - s + 1;
+  const c = contract > 0 ? contract : 0, r1 = Math.max(21, c), r2 = Math.max(30, c);
+  let earned = 0, k = 0;
+  while (ann(k + 1) <= e + 1) { earned += k < 5 ? r1 : r2; k++; }
+  earned += (e + 1 - ann(k)) / 365 * (k < 5 ? r1 : r2);
+  const after = k >= 5 ? 1 : 0;
+  const t = taken > 0 ? taken : 0, left = earned - t;
+  const dayWage = wage > 0 ? wage / 30 : 0;
+  return { days, dur: betweenIncl(a, b), earned: round2(earned), taken: t, left: round2(left), now: after > 0 ? r2 : r1, five: after > 0, dayWage: round2(dayWage), pay: left > 0 ? round2(left * dayWage) : 0 };
+}
+
+// ---------- فاتورة الكهرباء (القطاع السكني) ----------
+// المصدر: الهيئة السعودية لتنظيم الكهرباء (التعرفة الحالية) والشركة السعودية للكهرباء (التعرفة من 1 يناير 2027)
+// السعة: a أقل من 100 أمبير، b من 100 لأقل من 200، c من 200 لأقل من 300، d من 300 لأقل من 400، e 400، f أكثر من 400
+export const POWER = {
+  old: { r1: 0.18, r2: 0.30, fee: { a: 10, b: 15, c: 21, d: 22, e: 25, f: 30 }, feeName: 'قراءة وصيانة العداد' },
+  new: { r1: 0.21, r2: 0.33, fee: { a: 70, b: 80, c: 90, d: 100, e: 100, f: 100 }, feeName: 'التعرفة الثابتة', from: '2027-01-01' },
+};
+export function power(kwh, cap, which) {
+  const T = POWER[which], k = Math.max(0, kwh);
+  const t1 = Math.min(k, 6000), t2 = Math.max(0, k - 6000);
+  const use = round2(t1 * T.r1 + t2 * T.r2), fee = T.fee[cap] ?? T.fee.a;
+  const before = round2(use + fee), vat = round2(before * 0.15);
+  return { t1, t2, use, fee, before, vat, total: round2(before + vat) };
+}
