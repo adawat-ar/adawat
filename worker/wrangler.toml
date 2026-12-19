@@ -3,6 +3,8 @@
 name = "adawat-ocr"
 main = "worker.js"
 compatibility_date = "2025-06-01"
+# مؤقت الحفظ في Budget (setTimeout) يمنع إطفاء الـ DO لين ينحفظ كل شي (افتراضي من تاريخ 2026-10-01، وقبله لازم العلامة هذي)
+compatibility_flags = ["durable_object_io_tasks_prevent_eviction"]
 workers_dev = true
 keep_vars = true
 

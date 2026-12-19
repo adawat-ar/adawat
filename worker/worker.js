@@ -121,8 +121,10 @@ const realCost = (model, u) => !u ? null : Math.ceil(((+u.input_tokens || 0) + 1
 // كل شبكة (IPv4 /24 أو IPv6 /48) لها صف واحد فيه كل عداداتها، وعدادات الأدوات كلها في صف واحد ('g').
 // كذا الطلب الواحد يكتب صف أو صفين بالأكثر بدل 7 إلى 11 (الخطة المجانية فيها 100 ألف صف مكتوب باليوم)،
 // والطلبات من نفس الشبكة في نفس الدفعة تنكتب مرة وحدة.
-// موعد الحفظ مؤقت setTimeout: ما دام فيه شي ما انحفظ، المؤقت يخلي الـ DO صاحي (Cloudflare ما يطفيه وعنده مؤقت شغال)،
-// فإذا هدأ الموقع ينحفظ كل شي قبل ما ينطفي. اللي ممكن يضيع: آخر 30 ثانية بس إذا انعاد تشغيله فجأة (نشر جديد أو عطل)
+// موعد الحفظ مؤقت setTimeout: ما دام فيه شي ما انحفظ، المؤقت يخلي الـ DO صاحي (هذا مضمون بعلامة
+// durable_object_io_tasks_prevent_eviction في wrangler.toml: Cloudflare ما يطفي الـ DO وعنده مؤقت شغال، لين 15 دقيقة)،
+// فإذا هدأ الموقع ينحفظ كل شي قبل ما ينطفي. اللي ممكن يضيع: آخر 30 ثانية بس إذا انعاد تشغيله فجأة (نشر جديد أو عطل).
+// وإذا فشل الحفظ نفسه، ينعاد بعد 30 ثانية (الصفوف ما تنمسح من قائمة «ما انحفظ» إلا إذا انحفظت فعلاً)
 const FLUSH_MS = 30_000;
 export class Budget extends DurableObject {
   constructor(ctx, env) {
@@ -164,14 +166,17 @@ export class Budget extends DurableObject {
     if (!this.dirty.size) return;
     const now = Date.now(), list = [...this.dirty];
     this.dirty.clear();
-    this.ctx.storage.transactionSync(() => {
-      for (const row of list) {
-        const m = this.rows.get(row);
-        if (m) for (const [k, e] of m) if (e[1] <= now) m.delete(k);
-        if (!m || !m.size) { this.rows.delete(row); this.sql.exec('DELETE FROM b WHERE row = ?', row); }
-        else this.sql.exec('INSERT INTO b (row, v) VALUES (?, ?) ON CONFLICT (row) DO UPDATE SET v = excluded.v', row, JSON.stringify([...m].map(([k, e]) => [k, e[0], e[1]])));
-      }
-    });
+    // إذا فشل الحفظ (القاعدة ما كتبت شي لأنها معاملة وحدة)، الصفوف ترجع «ما انحفظت» وينعاد حفظها في الموعد الجاي
+    try {
+      this.ctx.storage.transactionSync(() => {
+        for (const row of list) {
+          const m = this.rows.get(row);
+          if (m) for (const [k, e] of m) if (e[1] <= now) m.delete(k);
+          if (!m || !m.size) { this.rows.delete(row); this.sql.exec('DELETE FROM b WHERE row = ?', row); }
+          else this.sql.exec('INSERT INTO b (row, v) VALUES (?, ?) ON CONFLICT (row) DO UPDATE SET v = excluded.v', row, JSON.stringify([...m].map(([k, e]) => [k, e[0], e[1]])));
+        }
+      });
+    } catch (e) { for (const row of list) this.dirty.add(row); throw e; }
     // صفوف انتهت كل عداداتها وما تغيرت من زمان: تنحذف مع الحفظ الجاي (فحص في الذاكرة بس، بدون قراءة من القاعدة)
     if (now > (this.sweepAt || 0)) {
       this.sweepAt = now + 3600_000;
