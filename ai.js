@@ -42,6 +42,7 @@ async function solve() {
     });
     const r = await fetch(AI_URL + 'session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
     if (r.status === 404) { serverOff = true; return null; } // مفتاح الموقع انحط قبل Secret السيرفر: نشتغل مثل قبل
+    if (r.status === 429) throw new Error('daily'); // الشبكة أخذت كل جلساتها لليوم (NET_SESSIONS_DAY في السيرفر)
     const d = await r.json().catch(() => null);
     if (!r.ok || !d || typeof d.st !== 'string') throw new Error('human');
     try { sessionStorage.setItem(KEY, JSON.stringify({ st: d.st, exp: +d.exp || Date.now() + 3600000 })); } catch (e) {}

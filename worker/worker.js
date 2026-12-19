@@ -94,7 +94,7 @@ const OCR_MAX_OUT = 2500;     // أقصى نص يطلع من صورة وحدة (
 // كل طلب يحجز قبل ما يكلم Claude أقصى تكلفة ممكنة له (بالمايكرو دولار)، وبعد الرد ينحسب الفرق ويرجع.
 // إذا خلصت ميزانية أداة لليوم، توقف الأداة هذي بس لين بكرة (بتوقيت UTC = 3 الفجر بالسعودية). الأرقام تقدر تغيرها من Cloudflare
 // (Settings > Variables) بدون تعديل الكود: GLOBAL_DAY_USD, SHEETS_DAY_USD, OCR_DAY_USD, TEXT_DAY_USD, IP_SHEETS_DAY_USD, IP_LIGHT_DAY_USD,
-// NET_SHARE, FAILSAFE_USD, LIGHT_PER_HOUR
+// NET_SHARE, FAILSAFE_USD, LIGHT_PER_HOUR, SESSION_USD, NET_SESSIONS_DAY
 const BUDGET_DEFAULTS = {
   GLOBAL_DAY_USD: 5,      // أقصى صرف يومي لكل الأدوات مع بعض (ميزانيات الأدوات تنقص بالنسبة لو مجموعها أكبر)
   SHEETS_DAY_USD: 4,      // صانع الجداول
@@ -105,6 +105,9 @@ const BUDGET_DEFAULTS = {
   NET_SHARE: 0.25,        // أقصى حصة لشبكة وحدة (IPv4 /24 أو IPv6 /48) من ميزانية كل أداة (مو دولار: نسبة من 0 إلى 1)
   FAILSAFE_USD: 0.05,     // إذا Budget عطلان: صرف الصور والتدقيق لكل نسخة سيرفر في اليوم (0 = يوقف)
   LIGHT_PER_HOUR: 30,     // طلبات الصور والتدقيق مع بعض لكل عنوان في الساعة (مو دولار)
+  // الاثنين تحت يشتغلون بس إذا Turnstile شغال (TURNSTILE_SECRET موجود):
+  SESSION_USD: 0.5,       // أقصى صرف لجلسة Turnstile وحدة (ساعتين، كل الأدوات). إذا خلصت، الصفحة تحل تحدي جديد (غالباً بدون ما يحس المستخدم)
+  NET_SESSIONS_DAY: 40,   // أقصى جلسات Turnstile جديدة لكل شبكة (IPv4 /24 أو IPv6 /48) في اليوم (مو دولار)
 };
 // السعر لكل مليون توكن بالدولار (= مايكرو دولار لكل توكن)، من صفحة أسعار Anthropic (platform.claude.com، ديسمبر 2026).
 // إذا تغيرت الأسعار عدّلها هنا. upTo: أقصى حجم للطلب (كل توكنز المدخلات مع الكاش) في هذي الشريحة:
@@ -696,13 +699,23 @@ async function handle(req, env, ctx, h, rq) {
       if (!env.TURNSTILE_SECRET) return json({ error: 'none' }, 404, h);
       if (typeof body.token !== 'string' || !body.token || body.token.length > 2048) return json({ error: 'bad' }, 400, h);
       if (!(await siteverify(env, body.token, req.headers.get('CF-Connecting-IP') || ''))) return json({ error: 'human' }, 403, h);
+      // حد الجلسات الجديدة لكل شبكة في اليوم (بعد التحقق، عشان الرموز الغلط ما تعبي حد الشبكة على أهلها).
+      // إذا Budget عطلان نعطي الجلسة: الصرف نفسه محدود بالاحتياط (failsafe) والجداول واقفة
+      const sday = new Date(now).toISOString().slice(0, 10);
+      const sn = [{ row, k: `sn|${blk}|${sday}`, lim: Math.floor(num(env, 'NET_SESSIONS_DAY')), add: 1, ttl: DAY, tag: 'daily' }];
+      let ok = true;
+      if (env.BUDGET) try { ok = (await env.BUDGET.get(env.BUDGET.idFromName('global')).take(sn)).ok; } catch (e) { console.log('budget error (session)', String(e && e.message || e)); }
+      if (!ok) { console.log('sessions per network reached', blk); return json({ error: 'daily' }, 429, h); }
       return json({ st: await makeSession(env, blk), exp: Date.now() + SESSION_TTL - 60_000 }, 200, h);
     }
     // إذا Turnstile شغال: كل طلب لازم يجي بجلسة سليمة من نفس الشبكة (ينفحص بعد فحص الطلب نفسه وقبل أي عداد)
-    const human = async () => {
+    // الجلسة لها حد طلبات (SESSION_MAX) وحد صرف (SESSION_USD، ينحسب مثل باقي الميزانيات: حجز ثم تسوية بالتكلفة الحقيقية).
+    // الحد ما يقل عن تكلفة الطلب نفسه، عشان الجلسة الجديدة تقبل أي طلب سليم (وما تعلق الصفحة تجدد بلا فايدة)
+    const human = async cost => {
       if (!env.TURNSTILE_SECRET) return [];
       const sid = await checkSession(env, blk, body.st);
-      return sid ? [{ row, k: `ss|${sid}`, lim: SESSION_MAX, add: 1, ttl: SESSION_TTL, tag: 'human' }] : null;
+      return sid ? [{ row, k: `ss|${sid}`, lim: SESSION_MAX, add: 1, ttl: SESSION_TTL, tag: 'human' },
+        { row, k: `$s|${sid}`, lim: Math.max(usd(env, 'SESSION_USD'), cost), add: cost, ttl: SESSION_TTL, tag: 'human' }] : null;
     };
     const refuse = no => json({ error: no.error }, no.error === 'bad' ? 400 : no.error === 'human' ? 401 : no.status, h);
     const day = new Date(now).toISOString().slice(0, 10), hour = Math.floor(now / 3600_000);
@@ -747,7 +760,7 @@ async function handle(req, env, ctx, h, rq) {
         rules.push({ row, k: `sv|${ip}|${dev}|${day}`, lim: SHEETS_PER_DAY, add: 1, ttl: DAY, tag: 'daily' });
       } else rules.push({ row, k: `r|${body.rid}`, lim: RID_ROUNDS, add: 1, ttl: RID_TTL + 60_000, tag: 'bad' });
       rules.push(...costRules(env, { ip, net, blk, row, day, task: 'sheets', cost }));
-      const hs = await human(); if (!hs) return json({ error: 'human' }, 401, h);
+      const hs = await human(cost); if (!hs) return json({ error: 'human' }, 401, h);
       rules.unshift(...hs);
       const no = await take(env, rules);
       if (no) return refuse(no);
@@ -789,7 +802,7 @@ async function handle(req, env, ctx, h, rq) {
       const inTok = tok(text.length + (en ? GRAMMAR : IMLA).length);
       const cost = estCost(MODEL, inTok, maxOut);
       const rules = [...lightRules(), ...costRules(env, { ip, net, blk, row, day, task: 'text', cost })];
-      const hs = await human(); if (!hs) return json({ error: 'human' }, 401, h);
+      const hs = await human(cost); if (!hs) return json({ error: 'human' }, 401, h);
       rules.unshift(...hs);
       const no = await take(env, rules, { task: 'text', ip, cost, day, hour });
       if (no) return refuse(no);
@@ -837,7 +850,7 @@ async function handle(req, env, ctx, h, rq) {
     if (!okImage(image, media, true)) return json({ error: 'image' }, 400, h);
     const inTok = IMG_TOKENS + tok(SYSTEM.length + 40), cost = estCost(MODEL, inTok, OCR_MAX_OUT);
     const rules = [...lightRules(), ...costRules(env, { ip, net, blk, row, day, task: 'ocr', cost })];
-    const hs = await human(); if (!hs) return json({ error: 'human' }, 401, h);
+    const hs = await human(cost); if (!hs) return json({ error: 'human' }, 401, h);
     rules.unshift(...hs);
     const no = await take(env, rules, { task: 'ocr', ip, cost, day, hour });
     if (no) return refuse(no);
