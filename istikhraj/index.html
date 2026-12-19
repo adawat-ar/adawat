@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xtx5V717BsFK9KCgsPNiO+Lk5CECKMktM2vLzj+4wdM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2Gx1U8j5k/JuowBG5x62xIrMRleEnY+kJkYJS6xMd68=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>استخراج النص من الصورة أو PDF (عربي وإنجليزي) | أدوات</title>
@@ -40,6 +40,32 @@
 <script type="module">
 import { $, say, readImg, loadPdfJs, copy, pdfLayout } from '../common.js?v=76';
 import { fix } from '../naskh/fix.js?v=71';
+// ai.js (عنوان السيرفر + Turnstile + رسائل الأخطاء) يتحمل بـ import() مو import ثابت: لو ما وصل (ما انرفع، أو نسخة قديمة
+// في الكاش، أو بدون نت) الأداة نفسها تشتغل عادي، والذكاء يتصل بالسيرفر مباشرة بدون جلسة Turnstile (يكفي وهو مطفي)
+const AI_MSG = {
+  limit: 'وصلت حد الاستخدام بالساعة، جرب بعد شوي.',
+  daily: 'وصلت الحد اليومي لجهازك أو شبكتك، يتجدد الساعة ٣ الفجر بتوقيت السعودية.',
+  off: 'الذكاء الاصطناعي في هذي الأداة واقف لين الساعة ٣ الفجر بتوقيت السعودية (خلص رصيد اليوم).',
+  busy: 'الخدمة مشغولة الحين، جرب بعد دقيقة.',
+  human: 'ما قدرت أتحقق إنك مو برنامج آلي، حدّث الصفحة وجرب مرة ثانية.',
+};
+const AI_STOP = new Set(['limit', 'daily', 'off']);
+const aiLoad = import('../ai.js?v=1').then(m => {
+  if (m.AI_MSG) Object.assign(AI_MSG, m.AI_MSG);
+  if (m.AI_STOP) for (const x of m.AI_STOP) AI_STOP.add(x);
+  return typeof m.aiFetch === 'function' ? m : null;
+}, () => null);
+async function aiFetch(body, opt = {}) {
+  const m = await aiLoad;
+  if (m) return m.aiFetch(body, opt);
+  return fetch('https://adawat-ocr.saad-alshmrani.workers.dev/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: opt.signal });
+}
+// نوع الخطأ من رد السيرفر: limit / daily / off / busy / human / ...
+async function aiError(r) {
+  let e = '';
+  try { const d = await r.clone().json(); if (d && typeof d.error === 'string') e = d.error; } catch (x) {}
+  return e || (r.status === 429 ? 'limit' : 'ai');
+}
 {
 let busy = false;
 function prog(p, t, s = '') { if (t) $('busyT').textContent = t; $('pbarI').style.width = Math.max(0, Math.min(100, p)) + '%'; $('busyS').textContent = s; }
@@ -337,10 +363,10 @@ async function fromPdf(file) {
   return out.join('\n\n');
 }
 // القراءة بالذكاء الاصطناعي (Claude) عن طريق سيرفرنا. إذا ما اشتغل لأي سبب، نرجع للقارئ اللي داخل الجهاز
-const AI_URL = 'https://adawat-ocr.saad-alshmrani.workers.dev/';
-let aiOff = false;
+// aiStop: سبب وقف القراءة بالذكاء (limit / daily / off): نوقف الطلبات للباقي ونقول للمستخدم إن الباقي انقرا بالقارئ اللي في الجهاز
+let aiOff = false, aiStop = '', localPages = 0;
 async function aiRead(c, base, span) {
-  if (aiOff) return null;
+  if (aiOff || aiStop) return null;
   const k = Math.min(1, 1568 / Math.max(c.width, c.height)), o = document.createElement('canvas');
   o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
   const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0, o.width, o.height);
@@ -349,21 +375,22 @@ async function aiRead(c, base, span) {
   const t0 = performance.now(); const tm = setInterval(() => { const f = 1 - Math.exp(-(performance.now() - t0) / 4000); prog(base + span * 0.9 * f, '', ''); }, 200);
   try {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
-    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: b64, type: 'image/jpeg' }), signal: ctl.signal });
+    const r = await aiFetch({ image: b64, type: 'image/jpeg' }, { signal: ctl.signal });
     clearTimeout(to);
-    if (r.status === 429) return null; // وصل الحد: نكمل بالقارئ المحلي
+    if (r.status === 429) { const e = await aiError(r); if (AI_STOP.has(e)) aiStop = e; return null; } // وصل الحد: نكمل بالقارئ المحلي
     if (!r.ok) { if (r.status >= 500) aiOff = true; return null; }
     const d = await r.json(); return typeof d.text === 'string' ? d.text.trim() : null;
-  } catch (e) { return null; } finally { clearInterval(tm); }
+  } catch (e) { if (e && AI_STOP.has(e.message)) aiStop = e.message; else if (e && e.message === 'human') aiOff = true; return null; } finally { clearInterval(tm); }
 }
 async function readCanvas(c, base, span) {
   prog(base, 'جاري قراءة النص…');
   const t = await aiRead(c, base, span);
   if (t !== null) return t;
+  if (aiStop) localPages++;
   return ocrCanvas(c, base, span);
 }
 async function go(file) {
-  if (busy) return; busy = true;
+  if (busy) return; busy = true; localPages = 0;
   say($('msg'), ''); $('drop').classList.add('hide'); $('work').classList.remove('hide');
   $('busy').classList.remove('hide'); $('out').classList.add('hide'); $('acts').classList.add('hide'); prog(0, 'جاري التجهيز…');
   try {
@@ -374,6 +401,8 @@ async function go(file) {
     $('busy').classList.add('hide');
     if (!text.trim()) { say($('msg'), 'ما لقيت نص في الملف. جرب صورة أوضح، والورقة مستقيمة والإضاءة زينة.', true); $('acts').classList.remove('hide'); $('copy').classList.add('hide'); }
     else { $('out').value = text; $('out').classList.remove('hide'); $('acts').classList.remove('hide'); $('copy').classList.remove('hide'); }
+    // نقول بصراحة إن جزء انقرا بالقارئ اللي في الجهاز (دقته أقل) ووش السبب
+    if (localPages) { const n = localPages, pg = n === 1 ? 'صفحة وحدة' : n === 2 ? 'صفحتين' : ar(n) + (n <= 10 ? ' صفحات' : ' صفحة'); say($('msg'), AI_MSG[aiStop] + ' عشان كذا قريت ' + pg + ' بالقارئ اللي في جهازك، ودقته أقل.'); }
   } catch (err) {
     $('busy').classList.add('hide'); $('acts').classList.remove('hide'); $('copy').classList.add('hide');
     say($('msg'), /password|encrypt/i.test(String(err && err.name) + String(err && err.message)) ? 'الملف محمي بكلمة مرور. افتحه واحفظه بدون حماية وجرب مرة ثانية.' : 'ما قدرت أقرأ الملف. تأكد إنه صورة أو PDF سليم، وإن الإنترنت شغال أول مرة.', true);

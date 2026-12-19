@@ -34,6 +34,30 @@ EXTRA = {'heic': "'unsafe-eval'",
 DIRECTIVES = {'jadawel': ["style-src-attr 'unsafe-inline'"],
               'hesabi': ["frame-src 'self' https://adawat-ed363.firebaseapp.com https://accounts.google.com"]}
 
+# Cloudflare Turnstile: إذا انحط مفتاح الموقع في ai.js (TURNSTILE_SITEKEY)، صفحات الذكاء الاصطناعي بس (اللي تستورد ai.js)
+# تسمح بسكربت التحدي وإطاره من challenges.cloudflare.com. وهو فاضي: ولا صفحة تتغير
+TURNSTILE = 'https://challenges.cloudflare.com'
+
+
+SITEKEY = re.compile(r"""export\s+const\s+TURNSTILE_SITEKEY\s*=\s*(['"`])([^'"`]*)\1""")
+SITEKEY_WARN = []
+
+
+def turnstile_on():
+    """مفتاح الموقع بأي نوع علامات تنصيص ('…' أو "…" أو `…`). إذا السطر موجود بس ما انقرا، نحذّر (--check يفشل)
+    عشان ما تنطفي سياسة Turnstile بصمت وكل طلبات الذكاء ترجع human"""
+    try:
+        src = open(os.path.join(ROOT, 'ai.js'), encoding='utf-8').read()
+    except OSError:
+        return False
+    m = SITEKEY.search(src)
+    if not m:
+        if 'TURNSTILE_SITEKEY' in src and not SITEKEY_WARN:
+            SITEKEY_WARN.append('تحذير: ما قدرت أقرأ TURNSTILE_SITEKEY في ai.js (اكتبه كذا: export const TURNSTILE_SITEKEY = \'…\';)، فسياسة Turnstile ما انضافت')
+        return False
+    return bool(m.group(2).strip())
+
+
 STYLE = re.compile(r'<style(?:\s[^>]*)?>(.*?)</style>', re.S)
 INLINE = re.compile(r'<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', re.S)
 META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
@@ -53,7 +77,14 @@ def build(html, page=''):
         d = base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode()
         if f"'sha256-{d}'" not in sh:
             sh.append(f"'sha256-{d}'")
-    return '; '.join(POLICY + DIRECTIVES.get(page, [])).replace('{hashes}', ' '.join(hashes)).replace('{styles}', ' '.join(sh)).replace('  ', ' ')
+    policy, extra = list(POLICY), list(DIRECTIVES.get(page, []))
+    if turnstile_on() and 'ai.js?v=' in html:
+        policy = [p.replace('{hashes}', '{hashes} ' + TURNSTILE) if p.startswith('script-src') else p for p in policy]
+        if any(d.startswith('frame-src') for d in extra):
+            extra = [d + ' ' + TURNSTILE if d.startswith('frame-src') else d for d in extra]
+        else:
+            extra.append('frame-src ' + TURNSTILE)
+    return '; '.join(policy + extra).replace('{hashes}', ' '.join(hashes)).replace('{styles}', ' '.join(sh)).replace('  ', ' ')
 
 
 def main():
@@ -68,8 +99,12 @@ def main():
             stale.append(os.path.relpath(f, ROOT))
             if not check:
                 open(f, 'w', encoding='utf-8').write(new)
+    for w in SITEKEY_WARN:
+        print(w, file=sys.stderr)
     if check and stale:
         print('CSP قديمة في:', *stale, sep='\n  ')
+        sys.exit(1)
+    if check and SITEKEY_WARN:
         sys.exit(1)
     print(('محتاجة تحديث: ' if check else 'تحدّثت: ') + str(len(stale)))
 

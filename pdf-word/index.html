@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2bihbQsWOXbBI8hE53OQ8cRsuowWVLl4T7yXMr6Iuto=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LhCulSTb3knqTb2BWYsij4VRDuHBrstjPcaD3PM0yWw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحويل PDF إلى Word | أدوات</title>
@@ -40,27 +40,54 @@
 const pgN = n => n === 1 ? 'صفحة وحدة' : n === 2 ? 'صفحتين' : n.toLocaleString('ar') + (n >= 3 && n <= 10 ? ' صفحات' : ' صفحة');
 import { $, say, download, kb, loadPdfJs, pdfBytes } from '../common.js?v=76';
 import { pdfToDocx } from './convert.js?v=75';
+// ai.js (عنوان السيرفر + Turnstile + رسائل الأخطاء) يتحمل بـ import() مو import ثابت: لو ما وصل (ما انرفع، أو نسخة قديمة
+// في الكاش، أو بدون نت) الأداة نفسها تشتغل عادي، والذكاء يتصل بالسيرفر مباشرة بدون جلسة Turnstile (يكفي وهو مطفي)
+const AI_MSG = {
+  limit: 'وصلت حد الاستخدام بالساعة، جرب بعد شوي.',
+  daily: 'وصلت الحد اليومي لجهازك أو شبكتك، يتجدد الساعة ٣ الفجر بتوقيت السعودية.',
+  off: 'الذكاء الاصطناعي في هذي الأداة واقف لين الساعة ٣ الفجر بتوقيت السعودية (خلص رصيد اليوم).',
+  busy: 'الخدمة مشغولة الحين، جرب بعد دقيقة.',
+  human: 'ما قدرت أتحقق إنك مو برنامج آلي، حدّث الصفحة وجرب مرة ثانية.',
+};
+const AI_STOP = new Set(['limit', 'daily', 'off']);
+const aiLoad = import('../ai.js?v=1').then(m => {
+  if (m.AI_MSG) Object.assign(AI_MSG, m.AI_MSG);
+  if (m.AI_STOP) for (const x of m.AI_STOP) AI_STOP.add(x);
+  return typeof m.aiFetch === 'function' ? m : null;
+}, () => null);
+async function aiFetch(body, opt = {}) {
+  const m = await aiLoad;
+  if (m) return m.aiFetch(body, opt);
+  return fetch('https://adawat-ocr.saad-alshmrani.workers.dev/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: opt.signal });
+}
+// نوع الخطأ من رد السيرفر: limit / daily / off / busy / human / ...
+async function aiError(r) {
+  let e = '';
+  try { const d = await r.clone().json(); if (d && typeof d.error === 'string') e = d.error; } catch (x) {}
+  return e || (r.status === 429 ? 'limit' : 'ai');
+}
 {
 let out = null, name = 'ملف';
 // الصفحات الممسوحة: نقراها بالذكاء الاصطناعي عن طريق سيرفر أدوات (نفس استخراج النص)
-const AI_URL = 'https://adawat-ocr.saad-alshmrani.workers.dev/';
-let aiOff = false;
+// aiStop: إذا وصل حد القراءة بالذكاء (limit / daily / off) نوقف الطلبات للصفحات الباقية، ونقول للمستخدم ليش انحطت صور
+let aiOff = false, aiStop = '';
 async function readImage(c) {
-  if (aiOff) return null;
+  if (aiOff || aiStop) return null;
   const k = Math.min(1, 1568 / Math.max(c.width, c.height)), o = document.createElement('canvas');
   o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
   const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0, o.width, o.height);
   try {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
-    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: o.toDataURL('image/jpeg', 0.88).split(',')[1], type: 'image/jpeg' }), signal: ctl.signal });
+    const r = await aiFetch({ image: o.toDataURL('image/jpeg', 0.88).split(',')[1], type: 'image/jpeg' }, { signal: ctl.signal });
     clearTimeout(to);
+    if (r.status === 429) { const e = await aiError(r); if (AI_STOP.has(e)) aiStop = e; return null; }
     if (!r.ok) { if (r.status >= 500) aiOff = true; return null; }
     const d = await r.json(); return typeof d.text === 'string' ? d.text : null;
-  } catch (e) { return null; }
+  } catch (e) { if (e && AI_STOP.has(e.message)) aiStop = e.message; else if (e && e.message === 'human') aiOff = true; return null; }
 }
 $('f').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  name = f.name.replace(/\.pdf$/i, ''); out = null; $('dl').disabled = true; $('res').classList.add('hide'); $('fname').textContent = f.name; $('fsize').textContent = kb(f.size);
+  name = f.name.replace(/\.pdf$/i, ''); out = null; aiStop = ''; $('dl').disabled = true; $('res').classList.add('hide'); $('fname').textContent = f.name; $('fsize').textContent = kb(f.size);
   $('drop').classList.add('hide'); $('box').classList.remove('hide');
   try {
     const pdfjs = await loadPdfJs(), data = await pdfBytes(f, $('msg'));
@@ -69,7 +96,9 @@ $('f').addEventListener('change', async e => {
     $('rname').textContent = name + '.docx';
     $('rinfo').textContent = pgN(r.pages) + ' · ' + kb(out.size);
     $('res').classList.remove('hide'); $('dl').disabled = false;
-    say($('msg'), r.imaged ? 'تم ✓ بس ' + pgN(r.imaged) + ' ما قدرت أقرأها، فحطيتها في الملف كصورة.' : 'تم ✓ نزّل الملف وافتحه في Word.');
+    say($('msg'), !r.imaged ? 'تم ✓ نزّل الملف وافتحه في Word.'
+      : aiStop ? 'تم ✓ بس ' + pgN(r.imaged) + ' ممسوحة ما قريت نصها: ' + AI_MSG[aiStop] + ' فحطيتها في الملف كصورة (ما تنعدل كنص). حوّل الملف مرة ثانية بعدين عشان تنقرا كلها.'
+      : 'تم ✓ بس ' + pgN(r.imaged) + ' ما قدرت أقرأها، فحطيتها في الملف كصورة.');
   } catch (err) {
     say($('msg'), err && err.locked ? 'الملف محمي بكلمة مرور، وما انفتح بدونها.' : 'ما قدرت أفتح الملف. تأكد إنه PDF.', true);
   }

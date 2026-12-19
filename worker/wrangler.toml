@@ -3,6 +3,8 @@
 name = "adawat-ocr"
 main = "worker.js"
 compatibility_date = "2025-06-01"
+# مؤقت الحفظ في Budget (setTimeout) يمنع إطفاء الـ DO لين ينحفظ كل شي (افتراضي من تاريخ 2026-10-01، وقبله لازم العلامة هذي)
+compatibility_flags = ["durable_object_io_tasks_prevent_eviction"]
 workers_dev = true
 keep_vars = true
 
@@ -16,8 +18,21 @@ namespace_id = "1001"
   limit = 40
   period = 60
 
+# PER_NET: شبكة IPv6 كاملة (/48) لها 120 طلب في الدقيقة (3 أضعاف العنوان الواحد)، عشان شبكة فيها آلاف العناوين ما تضغط على Budget
+[[ratelimits]]
+name = "PER_NET"
+namespace_id = "1003"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
 # ALL: سقف لكل الطلبات مع بعض في الدقيقة (يكفي تقريباً 50 مستخدم شغالين بنفس الوقت).
-# الحماية من صرف الرصيد صارت بالحد اليومي لكل جهاز وعنوان، وتذكرة الجولات، وحد الصرف في حساب Anthropic
+# ينفحص بعد ما يتأكد السيرفر إن الطلب سليم وضمن حد صاحبه، عشان الطلبات الغلط ما تعبيه على الناس.
+# الحماية من صرف الرصيد: ميزانية يومية لكل أداة (Budget تحت) + حد لكل عنوان وشبكة وجهاز + تذكرة الجولات + حد الصرف في حساب Anthropic
+# (اختياري) Cloudflare Turnstile: Secret باسم TURNSTILE_SECRET (مو في required تحت، عشان النشر يشتغل بدونه) + مفتاح الموقع في ai.js
+# متغيرات الميزانية (Settings > Variables، تبقى مع كل نشر لأن keep_vars = true): GLOBAL_DAY_USD, SHEETS_DAY_USD, OCR_DAY_USD,
+# TEXT_DAY_USD, IP_SHEETS_DAY_USD, IP_LIGHT_DAY_USD, NET_SHARE, LIGHT_PER_HOUR, FAILSAFE_USD, SESSION_USD, NET_SESSIONS_DAY (الافتراضي في worker.js)
 [[ratelimits]]
 name = "ALL"
 namespace_id = "1002"
@@ -26,7 +41,18 @@ namespace_id = "1002"
   limit = 240
   period = 60
 
-# مخزن صغير للحد اليومي لصانع الجداول (يبقى محفوظ حتى لو السيرفر أعاد تشغيل نفسه)
+# Budget: عدادات الحد والميزانية اليومية (Durable Object بقاعدة SQLite، متاح في الخطة المجانية).
+# كل الفحص والزيادة يصير بخطوة وحدة، فالطلبات اللي توصل بنفس اللحظة ما تقدر تتجاوز الحد.
+# العدادات تنحفظ بالدفعة كل 30 ثانية (صف لكل شبكة)، عشان ما تخلص حصة الكتابة المجانية (100 ألف صف باليوم)
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "Budget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Budget"]
+
+# مخزن KV قديم للحد اليومي (الحد صار في Budget فوق، وهذا باقي بس عشان ما ينحذف الربط)
 [[kv_namespaces]]
 binding = "LIMITS"
 id = "e77895a748b84eacbd874705055feb7b"

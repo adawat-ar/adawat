@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-a+GcWJxMhPZ/IIpAJS3a9siRQotuOSZaU4BvzMeQgQo=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qjCxBlPcOLdQaBtKZAprp/VJb/KdKr3UgRhWHq6oCmU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مصحح القرامر الإنجليزي بالذكاء الاصطناعي | أدوات</title>
@@ -42,8 +42,34 @@
 
 <script type="module">
 import { $, copy } from '../common.js?v=76';
+// ai.js (عنوان السيرفر + Turnstile + رسائل الأخطاء) يتحمل بـ import() مو import ثابت: لو ما وصل (ما انرفع، أو نسخة قديمة
+// في الكاش، أو بدون نت) الأداة نفسها تشتغل عادي، والذكاء يتصل بالسيرفر مباشرة بدون جلسة Turnstile (يكفي وهو مطفي)
+const AI_MSG = {
+  limit: 'وصلت حد الاستخدام بالساعة، جرب بعد شوي.',
+  daily: 'وصلت الحد اليومي لجهازك أو شبكتك، يتجدد الساعة ٣ الفجر بتوقيت السعودية.',
+  off: 'الذكاء الاصطناعي في هذي الأداة واقف لين الساعة ٣ الفجر بتوقيت السعودية (خلص رصيد اليوم).',
+  busy: 'الخدمة مشغولة الحين، جرب بعد دقيقة.',
+  human: 'ما قدرت أتحقق إنك مو برنامج آلي، حدّث الصفحة وجرب مرة ثانية.',
+};
+const AI_STOP = new Set(['limit', 'daily', 'off']);
+const aiLoad = import('../ai.js?v=1').then(m => {
+  if (m.AI_MSG) Object.assign(AI_MSG, m.AI_MSG);
+  if (m.AI_STOP) for (const x of m.AI_STOP) AI_STOP.add(x);
+  return typeof m.aiFetch === 'function' ? m : null;
+}, () => null);
+async function aiFetch(body, opt = {}) {
+  const m = await aiLoad;
+  if (m) return m.aiFetch(body, opt);
+  return fetch('https://adawat-ocr.saad-alshmrani.workers.dev/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: opt.signal });
+}
+// نوع الخطأ من رد السيرفر: limit / daily / off / busy / human / ...
+async function aiError(r) {
+  let e = '';
+  try { const d = await r.clone().json(); if (d && typeof d.error === 'string') e = d.error; } catch (x) {}
+  return e || (r.status === 429 ? 'limit' : 'ai');
+}
 {
-const AI_URL = 'https://adawat-ocr.saad-alshmrani.workers.dev/', MAX = 5000;
+const MAX = 5000;
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = w => w.toLowerCase().replace(/[’‘]/g, "'").replace(/[^\p{L}\p{N}']/gu, '').replace(/^'+|'+$/g, '');
 let fixed = '', busy = false;
@@ -79,9 +105,9 @@ $('go').addEventListener('click', async () => {
   const b = $('go'); busy = true; b.disabled = true; b.textContent = 'جاري التصحيح…';
   try {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
-    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task: 'grammar', text: src }), signal: ctl.signal });
+    const r = await aiFetch({ task: 'grammar', text: src }, { signal: ctl.signal });
     clearTimeout(to);
-    if (r.status === 429) throw new Error('limit');
+    if (r.status === 429 || r.status === 401) throw new Error(r.status === 401 ? 'human' : await aiError(r)); // limit / daily / off / human
     if (!r.ok) throw new Error('ai');
     const d = await r.json(), out = typeof d.text === 'string' ? d.text.replace(/\r/g, '') : '';
     const df = out && diff(src, out);
@@ -96,7 +122,7 @@ $('go').addEventListener('click', async () => {
     const L = $('list'); L.innerHTML = df.pairs.slice(0, 80).map(([x, y]) => '<li><bdi>' + (x ? '<s>' + esc(x) + '</s> → ' : '+ ') + '<b>' + esc(y || '(حذف)') + '</b></bdi></li>').join(''); L.hidden = !df.pairs.length;
   } catch (e) {
     reset();
-    $('msg').textContent = e.message === 'limit' ? 'وصلت الحد بالساعة، جرب بعد شوي.' : e.message === 'odd' ? 'التصحيح ما ضبط مع هذا النص، جرب مرة ثانية أو قسّم النص.' : 'ما قدرت أوصل للتصحيح، تأكد من الإنترنت وجرب مرة ثانية.';
+    $('msg').textContent = AI_MSG[e.message] ? AI_MSG[e.message] : e.message === 'odd' ? 'التصحيح ما ضبط مع هذا النص، جرب مرة ثانية أو قسّم النص.' : 'ما قدرت أوصل للتصحيح، تأكد من الإنترنت وجرب مرة ثانية.';
   } finally { busy = false; b.disabled = false; b.textContent = '✨ صحّح القرامر'; }
 });
 $('inp').addEventListener('input', () => { if (fixed) reset(); });
