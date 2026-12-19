@@ -90,22 +90,25 @@ const OCR_MAX_OUT = 2500;     // أقصى نص يطلع من صورة وحدة (
 
 // ---- ميزانية الصرف اليومية ----
 // كل طلب يحجز قبل ما يكلم Claude أقصى تكلفة ممكنة له (بالمايكرو دولار)، وبعد الرد ينحسب الفرق ويرجع.
-// إذا خلصت ميزانية اليوم يوقف الذكاء الاصطناعي لين بكرة (بتوقيت UTC). الأرقام تقدر تغيرها من Cloudflare
-// (Settings > Variables) بدون تعديل الكود: GLOBAL_DAY_USD, SHEETS_DAY_USD, OCR_DAY_USD, TEXT_DAY_USD, IP_SHEETS_DAY_USD, IP_LIGHT_DAY_USD
+// إذا خلصت ميزانية أداة لليوم، توقف الأداة هذي بس لين بكرة (بتوقيت UTC = 3 الفجر بالسعودية). الأرقام تقدر تغيرها من Cloudflare
+// (Settings > Variables) بدون تعديل الكود: GLOBAL_DAY_USD, SHEETS_DAY_USD, OCR_DAY_USD, TEXT_DAY_USD, IP_SHEETS_DAY_USD, IP_LIGHT_DAY_USD,
+// NET_SHARE, FAILSAFE_USD (وLIGHT_PER_HOUR تحت)
 const BUDGET_DEFAULTS = {
-  GLOBAL_DAY_USD: 5,      // سقف كل الأدوات مع بعض في اليوم: أقصى صرف يومي ممكن
+  GLOBAL_DAY_USD: 5,      // أقصى صرف يومي لكل الأدوات مع بعض (ميزانيات الأدوات تنقص بالنسبة لو مجموعها أكبر)
   SHEETS_DAY_USD: 4,      // صانع الجداول
   OCR_DAY_USD: 1.5,       // استخراج النص من الصور
   TEXT_DAY_USD: 1,        // التدقيق الإملائي والقرامر
   IP_SHEETS_DAY_USD: 1,   // صانع الجداول لكل عنوان في اليوم
-  IP_LIGHT_DAY_USD: 0.5,  // الصور والتدقيق لكل عنوان في اليوم
+  IP_LIGHT_DAY_USD: 0.5,  // الصور والتدقيق مع بعض لكل عنوان في اليوم (ميزانية وحدة مشتركة)
+  NET_SHARE: 0.25,        // أقصى حصة لشبكة وحدة (IPv4 /24 أو IPv6 /48) من ميزانية كل أداة (مو دولار: نسبة من 0 إلى 1)
   FAILSAFE_USD: 0.05,     // إذا Budget عطلان: صرف الصور والتدقيق لكل نسخة سيرفر في اليوم (0 = يوقف)
 };
 // السعر لكل مليون توكن بالدولار (= مايكرو دولار لكل توكن). إذا تغيرت أسعار Anthropic عدّلها هنا
 const PRICE = { [MODEL]: { in: 1, out: 5 }, [SHEETS_MODEL]: { in: 3, out: 15 } };
 const IMG_TOKENS = 1600;      // الصورة الواحدة تقريباً (Claude يصغّر الصور الكبيرة)
 const tok = chars => Math.ceil(chars / 2) + 50;  // تقدير عالي للتوكنز من عدد الحروف (العربي ياخذ توكنز أكثر)
-const usd = (env, k) => { const v = parseFloat(env[k]); return Math.round((v >= 0 ? v : BUDGET_DEFAULTS[k]) * 1e6); };
+const num = (env, k) => { const v = parseFloat(env[k]); return v >= 0 ? v : BUDGET_DEFAULTS[k]; };
+const usd = (env, k) => Math.round(num(env, k) * 1e6);
 const estCost = (model, inTok, maxOut) => Math.ceil(inTok * 1.25 * PRICE[model].in + maxOut * PRICE[model].out);
 const realCost = (model, u) => !u ? null : Math.ceil(((+u.input_tokens || 0) + 1.25 * (+u.cache_creation_input_tokens || 0) + 0.1 * (+u.cache_read_input_tokens || 0)) * PRICE[model].in + (+u.output_tokens || 0) * PRICE[model].out);
 
@@ -226,13 +229,26 @@ function adjust(env, ctx, list) {
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
 }
 // قواعد الصرف المشتركة: ميزانية العنوان (والشبكة)، ثم ميزانية الأداة، ثم السقف العام
-// row: صف الشبكة (b|...) لعدادات العنوان، و'g' لعدادات الأدوات
-function costRules(env, { ip, net, row, day, task, ipKey, cost }) {
-  const ipLim = usd(env, ipKey), out = [{ row, k: `$${task}|${ip}|${day}`, lim: ipLim, add: cost, ttl: DAY, tag: 'daily' }];
-  if (net) out.push({ row, k: `$${task}|${net}|${day}`, lim: ipLim * NET_X, add: cost, ttl: DAY, tag: 'daily' });
-  const tk = { sheets: 'SHEETS_DAY_USD', ocr: 'OCR_DAY_USD', text: 'TEXT_DAY_USD' }[task];
-  out.push({ row: 'g', k: `$t|${task}|${day}`, lim: usd(env, tk), add: cost, ttl: DAY, tag: 'off' });
-  out.push({ row: 'g', k: `$all|${day}`, lim: usd(env, 'GLOBAL_DAY_USD'), add: cost, ttl: DAY, tag: 'off' });
+// ميزانية كل أداة لحالها: إذا خلصت ميزانية أداة (أو أحد صرفها كلها) توقف هي بس، والباقي يشتغل.
+// السقف العام GLOBAL_DAY_USD يبقى أقصى صرف يومي: إذا مجموع ميزانيات الأدوات أكبر منه، تنقص كل وحدة بنفس النسبة
+// (مثلاً الافتراضي 4 + 1.5 + 1 = 6.5 > 5، فتصير 3.08 + 1.15 + 0.77). ارفع GLOBAL_DAY_USD لو تبي الأرقام كاملة
+const TOOL_KEYS = { sheets: 'SHEETS_DAY_USD', ocr: 'OCR_DAY_USD', text: 'TEXT_DAY_USD' };
+function toolCap(env, task) {
+  const caps = Object.fromEntries(Object.entries(TOOL_KEYS).map(([t, k]) => [t, usd(env, k)]));
+  const sum = caps.sheets + caps.ocr + caps.text, g = usd(env, 'GLOBAL_DAY_USD');
+  return sum > g ? Math.floor(caps[task] * g / sum) : caps[task];
+}
+// row: صف الشبكة (b|...) لعدادات العنوان، و'g' لعدادات الأدوات.
+// 1) ميزانية العنوان (/64 أو IPv4) والشبكة (/48 = 3 أضعاف): صانع الجداول لحاله، والصور والتدقيق مشتركة (light)
+// 2) حصة الشبكة (IPv4 /24 أو IPv6 /48) من ميزانية الأداة: NET_SHARE (افتراضي 0.25 = ربع)، فما فيه شبكة وحدة توقف أداة لحالها
+// 3) ميزانية الأداة لليوم (إذا خلصت: off للأداة هذي بس)
+function costRules(env, { ip, net, blk, row, day, task, cost }) {
+  const grp = task === 'sheets' ? 'sheets' : 'light', ipLim = usd(env, task === 'sheets' ? 'IP_SHEETS_DAY_USD' : 'IP_LIGHT_DAY_USD');
+  const cap = toolCap(env, task), share = Math.min(1, Math.max(0, num(env, 'NET_SHARE')));
+  const out = [{ row, k: `$${grp}|${ip}|${day}`, lim: ipLim, add: cost, ttl: DAY, tag: 'daily' }];
+  if (net) out.push({ row, k: `$${grp}|${net}|${day}`, lim: ipLim * NET_X, add: cost, ttl: DAY, tag: 'daily' });
+  out.push({ row, k: `$b|${task}|${blk}|${day}`, lim: Math.floor(cap * share), add: cost, ttl: DAY, tag: 'daily' });
+  out.push({ row: 'g', k: `$t|${task}|${day}`, lim: cap, add: cost, ttl: DAY, tag: 'off' });
   return out;
 }
 // بعد الرد: نرجع الفرق للعدادات الصرف (diff سالب = رجوع)
@@ -601,7 +617,7 @@ async function handle(req, env, ctx, h, rq) {
         if (net) rules.push({ row, k: `sd|${net}|${day}`, lim: SHEETS_IP_DAY * NET_X, add: 1, ttl: DAY, tag: 'daily' });
         rules.push({ row, k: `sv|${ip}|${dev}|${day}`, lim: SHEETS_PER_DAY, add: 1, ttl: DAY, tag: 'daily' });
       } else rules.push({ row, k: `r|${body.rid}`, lim: RID_ROUNDS, add: 1, ttl: RID_TTL + 60_000, tag: 'bad' });
-      rules.push(...costRules(env, { ip, net, row, day, task: 'sheets', ipKey: 'IP_SHEETS_DAY_USD', cost }));
+      rules.push(...costRules(env, { ip, net, blk, row, day, task: 'sheets', cost }));
       const no = await take(env, rules);
       if (no) return json({ error: no.error }, no.error === 'bad' ? 400 : no.status, h);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
@@ -639,7 +655,7 @@ async function handle(req, env, ctx, h, rq) {
       const maxOut = Math.min(8000, Math.ceil(text.length * (en ? 0.45 : 0.75)) + 200);
       const inTok = tok(text.length + (en ? GRAMMAR : IMLA).length);
       const cost = estCost(MODEL, inTok, maxOut);
-      const rules = [...lightRules(), ...costRules(env, { ip, net, row, day, task: 'text', ipKey: 'IP_LIGHT_DAY_USD', cost })];
+      const rules = [...lightRules(), ...costRules(env, { ip, net, blk, row, day, task: 'text', cost })];
       const no = await take(env, rules, { task: 'text', ip, cost, day, hour });
       if (no) return json({ error: no.error }, no.status, h);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
@@ -685,7 +701,7 @@ async function handle(req, env, ctx, h, rq) {
     const media = ['image/jpeg', 'image/png', 'image/webp'].includes(type) ? type : 'image/jpeg';
     if (!okImage(image, media, true)) return json({ error: 'image' }, 400, h);
     const inTok = IMG_TOKENS + tok(SYSTEM.length + 40), cost = estCost(MODEL, inTok, OCR_MAX_OUT);
-    const rules = [...lightRules(), ...costRules(env, { ip, net, row, day, task: 'ocr', ipKey: 'IP_LIGHT_DAY_USD', cost })];
+    const rules = [...lightRules(), ...costRules(env, { ip, net, blk, row, day, task: 'ocr', cost })];
     const no = await take(env, rules, { task: 'ocr', ip, cost, day, hour });
     if (no) return json({ error: no.error }, no.status, h);
     if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
