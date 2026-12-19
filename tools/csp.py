@@ -39,13 +39,23 @@ DIRECTIVES = {'jadawel': ["style-src-attr 'unsafe-inline'"],
 TURNSTILE = 'https://challenges.cloudflare.com'
 
 
+SITEKEY = re.compile(r"""export\s+const\s+TURNSTILE_SITEKEY\s*=\s*(['"`])([^'"`]*)\1""")
+SITEKEY_WARN = []
+
+
 def turnstile_on():
+    """مفتاح الموقع بأي نوع علامات تنصيص ('…' أو "…" أو `…`). إذا السطر موجود بس ما انقرا، نحذّر (--check يفشل)
+    عشان ما تنطفي سياسة Turnstile بصمت وكل طلبات الذكاء ترجع human"""
     try:
         src = open(os.path.join(ROOT, 'ai.js'), encoding='utf-8').read()
     except OSError:
         return False
-    m = re.search(r"export const TURNSTILE_SITEKEY = '([^']*)'", src)
-    return bool(m and m.group(1).strip())
+    m = SITEKEY.search(src)
+    if not m:
+        if 'TURNSTILE_SITEKEY' in src and not SITEKEY_WARN:
+            SITEKEY_WARN.append('تحذير: ما قدرت أقرأ TURNSTILE_SITEKEY في ai.js (اكتبه كذا: export const TURNSTILE_SITEKEY = \'…\';)، فسياسة Turnstile ما انضافت')
+        return False
+    return bool(m.group(2).strip())
 
 
 STYLE = re.compile(r'<style(?:\s[^>]*)?>(.*?)</style>', re.S)
@@ -89,8 +99,12 @@ def main():
             stale.append(os.path.relpath(f, ROOT))
             if not check:
                 open(f, 'w', encoding='utf-8').write(new)
+    for w in SITEKEY_WARN:
+        print(w, file=sys.stderr)
     if check and stale:
         print('CSP قديمة في:', *stale, sep='\n  ')
+        sys.exit(1)
+    if check and SITEKEY_WARN:
         sys.exit(1)
     print(('محتاجة تحديث: ' if check else 'تحدّثت: ') + str(len(stale)))
 
