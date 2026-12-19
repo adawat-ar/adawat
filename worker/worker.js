@@ -217,17 +217,20 @@ export class Budget extends DurableObject {
 }
 const DAY = 30 * 3600_000, HOUR = 2 * 3600_000;
 // احتياط إذا Budget ما رد (عطل أو خلصت حصة الخطة المجانية): الصور والتدقيق بس (الرخيصة) تكمل بحد صغير
-// داخل نسخة السيرفر نفسها: FAILSAFE_USD لكل نسخة في اليوم (0 = يوقف كل شي) و5 طلبات بالساعة لكل عنوان.
+// داخل نسخة السيرفر نفسها: FAILSAFE_USD لكل نسخة في اليوم (0 = يوقف كل شي)، و5 طلبات بالساعة لكل عنوان،
+// وFAILSAFE_PER_HOUR طلب بالساعة لكل نسخة (عدد النسخ بيد Cloudflare، فالسقف الكلي = النسخ × هالحدود).
 // صانع الجداول (الأغلى) يوقف. ما ينحسب هذا في Budget، فالحد الأخير هو حد الصرف الشهري في حساب Anthropic
-const fsafe = { day: '', spent: 0, hits: new Map() };
+const FAILSAFE_PER_HOUR = 20;
+const fsafe = { day: '', spent: 0, hits: new Map(), hour: -1, n: 0 };
 function failsafe(env, fb) {
   if (!fb || fb.task === 'sheets') return false;
   if (fsafe.day !== fb.day) { fsafe.day = fb.day; fsafe.spent = 0; fsafe.hits.clear(); }
-  if (fsafe.spent + fb.cost > usd(env, 'FAILSAFE_USD')) return false;
+  if (fsafe.hour !== fb.hour) { fsafe.hour = fb.hour; fsafe.n = 0; }
+  if (fsafe.n >= FAILSAFE_PER_HOUR || fsafe.spent + fb.cost > usd(env, 'FAILSAFE_USD')) return false;
   const k = fb.ip + '|' + fb.hour, n = fsafe.hits.get(k) || 0;
   if (n >= 5) return false;
   if (fsafe.hits.size > 5000) fsafe.hits.clear();
-  fsafe.hits.set(k, n + 1); fsafe.spent += fb.cost;
+  fsafe.hits.set(k, n + 1); fsafe.spent += fb.cost; fsafe.n++;
   return true;
 }
 // يحجز من العدادات. يرجع null إذا تمام، أو { error, status } إذا انرفض.
@@ -686,6 +689,8 @@ async function handle(req, env, ctx, h, rq) {
     // 1) حد Cloudflare لكل عنوان (قبل قراءة الطلب). الحد العام ALL ينفحص بعد ما يتأكد إن الطلب سليم ومقبول،
     //    عشان الطلبات الغلط أو المرفوضة ما تعبي الحد العام على باقي الناس
     if (env.PER_IP && !(await env.PER_IP.limit({ key: ip })).success) return json({ error: 'limit' }, 429, h);
+    //    وشبكة IPv6 كاملة (/48) لها حد بالدقيقة (PER_NET) قبل Budget، عشان ما تقدر شبكة وحدة فيها آلاف العناوين (/64) تضغط على Budget
+    if (net && env.PER_NET && !(await env.PER_NET.limit({ key: net })).success) return json({ error: 'limit' }, 429, h);
 
     let body;
     try {
