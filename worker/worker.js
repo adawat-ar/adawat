@@ -82,7 +82,7 @@ const SHEETS_PER_DAY = 40;    // طلبات جديدة لكل جهاز في ال
 const SHEETS_IP_DAY = 150;    // سقف الطلبات الجديدة لكل عنوان IP في اليوم (حتى لو غيّر رقم الجهاز)
 const SHEETS_MAX_CHARS = 200_000; // أقصى نص في أول رسالة (الجدول + السجل + الطلب)
 const SHEETS_MAX_TOTAL = 400_000; // أقصى نص في المحادثة كاملة مع نتائج الأدوات (القديم منها في الكاش، أرخص بكثير)
-const CACHE_WARM_MS = 270_000;    // كاش Claude يعيش 5 دقايق من آخر استخدام: الجولة اللي تجي قبل 4.5 دقيقة تنحجز بسعر الكاش
+const CACHE_WARM_MS = 270_000;    // كاش Claude يعيش 5 دقايق من آخر استخدام: الجولة اللي تجي قبل 4.5 دقيقة من بداية الجولة اللي قبلها تنحجز بسعر الكاش
 const SHEETS_MAX_IMGS = 4;     // أقصى صور مرفقة بالطلب
 const TOOL_RESULT_MAX = 32_000; // أقصى نتيجة أداة وحدة (الصفحة تقصها عند 30 ألف)
 const RID_TTL = 15 * 60_000;  // تذكرة الطلب: الجولات اللي بعد أول جولة لازم تجي معها خلال 15 دقيقة
@@ -331,11 +331,23 @@ async function upstreamError(r, label) {
 // رد Claude (نص + tool_use لأدوات الجداول) ثم نتائج الأدوات (tool_result لنفس الأرقام بالضبط).
 // كل حقل ثاني ينشال (cache_control، صور من رابط، أنواع ثانية)، وردود Claude لازم يكون عليها توقيع السيرفر (تحت)
 const IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const B64 = /^[A-Za-z0-9+/]*$/;
+// فحص base64 بعينات: بدل ما نمرر regex على 2.5 مليون حرف (وقت معالج يقرّب من حد الخطة المجانية 10 ms)، نفحص 33 قطعة
+// كل وحدة 256 حرف موزعة على الملف كامل + أول وآخر البايتات بـ atob. خربطة بحروف base64 سليمة تعدّي الفحص الكامل بعد،
+// فالعينات ما تنقص الحماية: الصورة الخربانة ترجع من Anthropic بخطأ وينرجع حجزها كامل
+const B64_SAMPLES = 32, B64_WIN = 256;
+function okB64(d) {
+  let end = d.length;
+  if (d[end - 1] === '=') end--;
+  if (d[end - 1] === '=') end--;
+  if (end <= B64_WIN * 2) return B64.test(d.slice(0, end));
+  for (let i = 0; i <= B64_SAMPLES; i++) { const at = Math.floor((end - B64_WIN) * i / B64_SAMPLES); if (!B64.test(d.slice(at, at + B64_WIN))) return false; }
+  return true;
+}
 const MIN_B64 = 120;          // أصغر صورة حقيقية تقريباً (~90 بايت)
-// فحص الصورة كاملة قبل أي عداد: base64 سليم من أوله لآخره، وطوله من مضاعفات 4، وأول البايتات (التوقيع) تطابق النوع.
+// فحص الصورة قبل أي عداد: base64 سليم (بعينات على طول الملف، okB64)، وطوله من مضاعفات 4، وأول البايتات (التوقيع) تطابق النوع.
 // strict (استخراج النص: الصفحة ترسل صورة من canvas دايماً): نهاية الملف لازم تكون نهاية JPEG أو PNG صحيحة.
-// كذا الطلب اللي فيه أول 200 حرف سليمة والباقي خربطة ينرفض هنا، ما يوصل Claude ولا يكتب في Budget
+// كذا أغلب الخربطة تنرفض هنا، ما توصل Claude ولا تكتب في Budget. (JPEG فيه بداية ونهاية صحيحة وخربطة بينهم يعدّي، بس ينرجع حجزه)
 const bytesAt = (data, from, chars) => { try { return Uint8Array.from(atob(data.slice(from, from + chars)), c => c.charCodeAt(0)); } catch (e) { return null; } };
 const MAGIC = {
   'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF,
@@ -344,7 +356,7 @@ const MAGIC = {
   'image/webp': b => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50,
 };
 function okImage(data, media, strict) {
-  if (typeof data !== 'string' || data.length < MIN_B64 || data.length > MAX_B64 || data.length % 4 || !MAGIC[media] || !B64.test(data)) return false;
+  if (typeof data !== 'string' || data.length < MIN_B64 || data.length > MAX_B64 || data.length % 4 || !MAGIC[media] || !okB64(data)) return false;
   const head = bytesAt(data, 0, 16);
   if (!head || !MAGIC[media](head)) return false;
   if (!strict) return true;
@@ -497,8 +509,9 @@ async function siteverify(env, token, ip) {
       body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token, ...(ip ? { remoteip: ip } : {}) }) });
     const d = await r.json();
     if (!d || d.success !== true) { console.log('turnstile refused', JSON.stringify(d && d['error-codes'] || [])); return false; }
-    if (d.hostname && !TS_HOSTS.includes(d.hostname)) { console.log('turnstile host', String(d.hostname).slice(0, 60)); return false; }
-    if (d.action && d.action !== 'ai') return false;
+    // Cloudflare يرجع الاثنين دايماً: إذا ناقصين أو غلط ننرفض
+    if (!TS_HOSTS.includes(d.hostname)) { console.log('turnstile host', String(d.hostname).slice(0, 60)); return false; }
+    if (d.action !== 'ai') { console.log('turnstile action', String(d.action).slice(0, 30)); return false; }
     return true;
   } catch (e) { console.log('turnstile error', String(e && e.message || e)); return false; }
 }
@@ -774,7 +787,9 @@ async function handle(req, env, ctx, h, rq) {
       const rid = fresh ? await makeRid(env, ip) : body.rid;
       const hx = fresh ? { ...h, 'X-Rid': rid } : h;
       // توقيع الرد: المحادثة كما وصلت + رد Claude بعد التنظيف (نفس اللي بيرجع من الصفحة في الجولة الجاية)
-      const sign = async content => { const a = cleanAssistant(content); return a ? turnSig(env, rid, [...messages, { role: 'assistant', content: a }], Date.now().toString(36)) : null; };
+      // وقت التوقيع = وقت إرسال الطلب لـ Anthropic (الكاش ينكتب أول ما يقرا الطلب، مو آخر الرد)، عشان حساب «الكاش لسا دافي» يبدأ من هناك
+      const t0 = Date.now().toString(36);
+      const sign = async content => { const a = cleanAssistant(content); return a ? turnSig(env, rid, [...messages, { role: 'assistant', content: a }], t0) : null; };
       // نوقّع إذا طلب أداة، أو إذا انقطع الرد عند حد الطول وهو يكتب استدعاء أداة (الصفحة ترد عليه بخطأ «قسّم الشغل» ويكمل)
       const wantSig = (stop, blocks) => (stop === 'tool_use' || stop === 'max_tokens') && blocks.some(b => b && b.type === 'tool_use');
       // كاش التعليمات والمحادثة: التعليمات الطويلة تنحسب بسعر قراءة الكاش (أرخص بكثير) من ثاني جولة، والجولات مع الأدوات تعيد استخدام اللي قبلها
