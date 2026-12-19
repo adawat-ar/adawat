@@ -346,15 +346,26 @@ function sseTap(body, onEnd) {
     else if (d.type === 'message_stop') msg.ok = true;
   };
   const feed = text => { buf += text; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const chunk = buf.slice(0, i); buf = buf.slice(i + 2); const data = chunk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trimStart()).join('\n'); if (data) handle(data); } };
-  return body.pipeThrough(new TransformStream({
-    transform(chunk, ctl) { ctl.enqueue(chunk); feed(dec.decode(chunk, { stream: true }).replace(/\r\n/g, '\n')); },
-    async flush(ctl) {
-      feed(dec.decode() + '\n\n');
-      for (const b of msg.blocks) if (b && b.type === 'tool_use') { try { b.input = b._json ? JSON.parse(b._json) : {}; } catch (e) { b.input = {}; } delete b._json; }
+  const finish = () => { for (const b of msg.blocks) if (b && b.type === 'tool_use') { try { b.input = b._json ? JSON.parse(b._json) : {}; } catch (e) { b.input = {}; } delete b._json; } };
+  // إذا المستخدم وقّف الطلب نص الطريق: نحسب التوكنز اللي وصلت تقريباً (output_tokens يوصل بس في آخر البث)
+  const partial = () => { if (!msg.usage || msg.usage.input_tokens == null) { msg.usage = null; return; } let n = 0; for (const b of msg.blocks) if (b) n += (b.text || '').length + (b._json || '').length; msg.usage = { ...(msg.usage || {}), output_tokens: Math.max(+(msg.usage && msg.usage.output_tokens) || 0, Math.ceil(n / 2) + 50) }; };
+  const rd = body.getReader();
+  return new ReadableStream({
+    async pull(ctl) {
+      const { value, done } = await rd.read();
+      if (!done) { ctl.enqueue(value); feed(dec.decode(value, { stream: true }).replace(/\r\n/g, '\n')); return; }
+      feed(dec.decode() + '\n\n'); finish();
+      if (!msg.ok) partial();
       const extra = await onEnd(msg);
       if (extra) ctl.enqueue(enc.encode(extra));
+      ctl.close();
     },
-  }));
+    async cancel(reason) {
+      try { await rd.cancel(reason); } catch (e) {}
+      partial(); msg.cancelled = true;
+      try { await onEnd(msg); } catch (e) {}
+    },
+  });
 }
 
 export default {
