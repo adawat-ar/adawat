@@ -355,11 +355,21 @@ function cleanAssistant(content) {
   }
   return out.length && out.length <= 40 ? out : null;
 }
-function cleanResults(m, ids) {
+// نتيجة الأداة لازم تكون بنفس شكل اللي تطلعه الصفحة: كائن JSON بمفاتيح معروفة، وحجمها على قد الأداة
+// (manage نتايجها صغيرة). هذا يصعّب استخدام خانة النتيجة كقناة دردشة حرة، بس ما يمنعه (النص داخل القيم حر)
+const RESULT_KEYS = new Set(['ok', 'sheet', 'written', 'errors', 'results', 'checks', 'charts', 'warnings', 'sorted', 'name', 'reverted', 'kept_because_edited_later', 'cells', 'error', 'truncated', 'partial']);
+const RESULT_MAX = { apply: TOOL_RESULT_MAX, read_range: TOOL_RESULT_MAX, manage: 8000 };
+function okResult(name, c) {
+  if (c.length > (RESULT_MAX[name] || 4000)) return false;
+  let o; try { o = JSON.parse(c); } catch (e) { return false; }
+  return !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).every(k => RESULT_KEYS.has(k));
+}
+function cleanResults(m, tus) {
+  const ids = tus.map(b => b.id), names = Object.fromEntries(tus.map(b => [b.id, b.name]));
   if (!m || m.role !== 'user' || !Array.isArray(m.content) || m.content.length !== ids.length) return null;
   const out = [], seen = new Set();
   for (const b of m.content) {
-    if (!b || b.type !== 'tool_result' || !ids.includes(b.tool_use_id) || seen.has(b.tool_use_id) || typeof b.content !== 'string' || b.content.length > TOOL_RESULT_MAX) return null;
+    if (!b || b.type !== 'tool_result' || !ids.includes(b.tool_use_id) || seen.has(b.tool_use_id) || typeof b.content !== 'string' || !okResult(names[b.tool_use_id], b.content)) return null;
     seen.add(b.tool_use_id);
     out.push({ type: 'tool_result', tool_use_id: b.tool_use_id, content: b.content, ...(b.is_error === true ? { is_error: true } : {}) });
   }
@@ -372,9 +382,9 @@ function cleanMsgs(list) {
   const out = [first];
   for (let i = 1; i < list.length; i += 2) {
     const a = list[i] && list[i].role === 'assistant' ? cleanAssistant(list[i].content) : null;
-    const ids = a ? a.filter(b => b.type === 'tool_use').map(b => b.id) : [];
-    if (!ids.length) return null; // كل جولة متابعة لازم تكون بعد طلب أداة
-    const r = cleanResults(list[i + 1], ids);
+    const tus = a ? a.filter(b => b.type === 'tool_use') : [];
+    if (!tus.length) return null; // كل جولة متابعة لازم تكون بعد طلب أداة
+    const r = cleanResults(list[i + 1], tus);
     if (!r) return null;
     out.push({ role: 'assistant', content: a }, r);
   }
@@ -405,7 +415,8 @@ async function checkRid(env, ip, rid) {
   const sig = await crypto.subtle.sign('HMAC', await hmacKey(env), new TextEncoder().encode(ip + '|' + t));
   return sameStr(b64u(sig).slice(0, 32), rid.slice(i + 1)); // مقارنة بوقت ثابت. عدد الجولات لكل تذكرة ينحسب في عدادات Budget
 }
-const textSize = msgs => { let n = 0; for (const m of msgs) for (const b of m.content) { if (b.type !== 'image') n += JSON.stringify(b).length; } return n; };
+// حجم النص الفعلي (بدون ترميز JSON المضاعف لنتائج الأدوات، اللي كان يكبّر الحجم مرتين أحياناً)
+const textSize = msgs => { let n = 0; for (const m of msgs) for (const b of m.content) n += b.type === 'text' ? b.text.length : b.type === 'tool_result' ? b.content.length + 40 : b.type === 'tool_use' ? JSON.stringify(b.input).length + 60 : 0; return n; };
 
 // توقيع ردود Claude: بعد كل رد فيه طلب أداة، السيرفر يوقّع المحادثة كاملة لين هالرد (مع التذكرة)،
 // والجولة اللي بعدها لازم ترجع بنفس المحادثة حرفياً + نتائج الأدوات، وإلا تنرفض. كذا ما أحد يقدر يألّف رد على لسان Claude
@@ -426,6 +437,45 @@ async function checkTurn(env, rid, msgs, sig) {
   const t = sig.slice(0, sig.indexOf('.')), age = Date.now() - parseInt(t, 36);
   if (!/^[0-9a-z]{6,12}$/.test(t) || !(age >= 0 && age < RID_TTL)) return -1;
   return sameStr(sig, await turnSig(env, rid, msgs, t)) ? age : -1;
+}
+// ---- Cloudflare Turnstile (التحقق إن اللي يستخدم الأداة إنسان من متصفح) ----
+// نايم لين يتحط Secret باسم TURNSTILE_SECRET في Cloudflare: بدونه ولا شي يتغير.
+// إذا انحط: الصفحة تحل التحدي مرة وحدة (غالباً بدون ما يحس المستخدم) وترسل الرمز لـ /session، والسيرفر يتأكد منه عند Cloudflare
+// (siteverify) ويعطيها «جلسة» موقّعة صالحة SESSION_TTL ومربوطة بالشبكة، وكل طلب ذكاء اصطناعي لازم يجي معه st = الجلسة.
+// كل جلسة لها SESSION_MAX طلب بالأكثر، فاللي يبي يستخدم السيرفر ببرنامج لازم يحل تحدي جديد كل شوي
+const SESSION_TTL = 2 * 3600_000, SESSION_MAX = 300;
+const TS_HOSTS = ['adawat-ar.com', 'www.adawat-ar.com', 'localhost'];
+let sessKey = null, sessFor = null;
+async function sessionKey(env) {
+  if (sessFor !== env.TURNSTILE_SECRET) {
+    const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('adawat-sess|' + env.TURNSTILE_SECRET));
+    sessKey = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); sessFor = env.TURNSTILE_SECRET;
+  }
+  return sessKey;
+}
+const sessMac = async (env, blk, sid) => b64u(await crypto.subtle.sign('HMAC', await sessionKey(env), new TextEncoder().encode('s1|' + blk + '|' + sid))).slice(0, 32);
+async function makeSession(env, blk) {
+  const sid = Date.now().toString(36) + '.' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+  return 's1.' + sid + '.' + await sessMac(env, blk, sid);
+}
+// يرجع رقم الجلسة إذا الرمز سليم وما انتهى، وإلا null
+async function checkSession(env, blk, st) {
+  if (typeof st !== 'string' || st.length > 80) return null;
+  const m = /^s1\.([0-9a-z]{6,12}\.[0-9a-f]{12})\.([A-Za-z0-9_-]{32})$/.exec(st); if (!m) return null;
+  const age = Date.now() - parseInt(m[1], 36);
+  if (!(age >= 0 && age < SESSION_TTL)) return null;
+  return sameStr(m[2], await sessMac(env, blk, m[1])) ? m[1] : null;
+}
+async function siteverify(env, token, ip) {
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token, ...(ip ? { remoteip: ip } : {}) }) });
+    const d = await r.json();
+    if (!d || d.success !== true) { console.log('turnstile refused', JSON.stringify(d && d['error-codes'] || [])); return false; }
+    if (d.hostname && !TS_HOSTS.includes(d.hostname)) { console.log('turnstile host', String(d.hostname).slice(0, 60)); return false; }
+    if (d.action && d.action !== 'ai') return false;
+    return true;
+  } catch (e) { console.log('turnstile error', String(e && e.message || e)); return false; }
 }
 const sameStr = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
@@ -598,6 +648,20 @@ async function handle(req, env, ctx, h, rq) {
       body = JSON.parse(new TextDecoder().decode(buf));
     } catch (e) { return json({ error: 'bad' }, 400, h); }
     if (!body || typeof body !== 'object') return json({ error: 'bad' }, 400, h);
+    // تحقق Turnstile: يعطي جلسة (ما يكلم Claude ولا يكتب في Budget)
+    if (new URL(req.url).pathname === '/session') {
+      if (!env.TURNSTILE_SECRET) return json({ error: 'none' }, 404, h);
+      if (typeof body.token !== 'string' || !body.token || body.token.length > 2048) return json({ error: 'bad' }, 400, h);
+      if (!(await siteverify(env, body.token, req.headers.get('CF-Connecting-IP') || ''))) return json({ error: 'human' }, 403, h);
+      return json({ st: await makeSession(env, blk), exp: Date.now() + SESSION_TTL - 60_000 }, 200, h);
+    }
+    // إذا Turnstile شغال: كل طلب لازم يجي بجلسة سليمة من نفس الشبكة (ينفحص بعد فحص الطلب نفسه وقبل أي عداد)
+    const human = async () => {
+      if (!env.TURNSTILE_SECRET) return [];
+      const sid = await checkSession(env, blk, body.st);
+      return sid ? [{ row, k: `ss|${sid}`, lim: SESSION_MAX, add: 1, ttl: SESSION_TTL, tag: 'human' }] : null;
+    };
+    const refuse = no => json({ error: no.error }, no.error === 'bad' ? 400 : no.error === 'human' ? 401 : no.status, h);
     const day = new Date(now).toISOString().slice(0, 10), hour = Math.floor(now / 3600_000);
     // 2) حد الساعة للصور والتدقيق مع بعض لكل عنوان (والشبكة)، محفوظ في Budget ومشترك بين كل نسخ السيرفر
     const perHour = Math.floor(num(env, 'LIGHT_PER_HOUR'));
@@ -639,8 +703,10 @@ async function handle(req, env, ctx, h, rq) {
         rules.push({ row, k: `sv|${ip}|${dev}|${day}`, lim: SHEETS_PER_DAY, add: 1, ttl: DAY, tag: 'daily' });
       } else rules.push({ row, k: `r|${body.rid}`, lim: RID_ROUNDS, add: 1, ttl: RID_TTL + 60_000, tag: 'bad' });
       rules.push(...costRules(env, { ip, net, blk, row, day, task: 'sheets', cost }));
+      const hs = await human(); if (!hs) return json({ error: 'human' }, 401, h);
+      rules.unshift(...hs);
       const no = await take(env, rules);
-      if (no) return json({ error: no.error }, no.error === 'bad' ? 400 : no.status, h);
+      if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), SHEETS_MODEL, cost, inCost);
       const rid = fresh ? await makeRid(env, ip) : body.rid;
@@ -679,8 +745,10 @@ async function handle(req, env, ctx, h, rq) {
       const inTok = tok(text.length + (en ? GRAMMAR : IMLA).length);
       const cost = estCost(MODEL, inTok, maxOut);
       const rules = [...lightRules(), ...costRules(env, { ip, net, blk, row, day, task: 'text', cost })];
+      const hs = await human(); if (!hs) return json({ error: 'human' }, 401, h);
+      rules.unshift(...hs);
       const no = await take(env, rules, { task: 'text', ip, cost, day, hour });
-      if (no) return json({ error: no.error }, no.status, h);
+      if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
       const up = await upstream(env, { model: MODEL, max_tokens: maxOut, system: en ? GRAMMAR : IMLA, messages: [{ role: 'user', content: '<text>\n' + text + '\n</text>' }] }, a, h, 'claude error');
@@ -725,8 +793,10 @@ async function handle(req, env, ctx, h, rq) {
     if (!okImage(image, media, true)) return json({ error: 'image' }, 400, h);
     const inTok = IMG_TOKENS + tok(SYSTEM.length + 40), cost = estCost(MODEL, inTok, OCR_MAX_OUT);
     const rules = [...lightRules(), ...costRules(env, { ip, net, blk, row, day, task: 'ocr', cost })];
+    const hs = await human(); if (!hs) return json({ error: 'human' }, 401, h);
+    rules.unshift(...hs);
     const no = await take(env, rules, { task: 'ocr', ip, cost, day, hour });
-    if (no) return json({ error: no.error }, no.status, h);
+    if (no) return refuse(no);
     if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
     const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
 

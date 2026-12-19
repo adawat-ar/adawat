@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xubqDCwqRwZQ0IPBFuuw0WrOps5fZug9bRAS+I8FjWw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MA/6wWj+LrO36GyJjKgkO4EpEuKuZBMoVpF2oT4AzxU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>استخراج النص من الصورة أو PDF (عربي وإنجليزي) | أدوات</title>
@@ -355,7 +355,7 @@ async function aiRead(c, base, span) {
     if (r.status === 429) { const e = await aiError(r); if (AI_STOP.has(e)) aiStop = e; return null; } // وصل الحد: نكمل بالقارئ المحلي
     if (!r.ok) { if (r.status >= 500) aiOff = true; return null; }
     const d = await r.json(); return typeof d.text === 'string' ? d.text.trim() : null;
-  } catch (e) { return null; } finally { clearInterval(tm); }
+  } catch (e) { if (e && e.message === 'human') aiOff = true; return null; } finally { clearInterval(tm); }
 }
 async function readCanvas(c, base, span) {
   prog(base, 'جاري قراءة النص…');

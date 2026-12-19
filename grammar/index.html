@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BUFHSknjn7Obz2KzcojXaEeQVSmOMxNCmxw/dFDzh1A=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UGMOcx+ZjXUzC7O8yFT7oy71FmjtY1uNjlaoaf7/T1c=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مصحح القرامر الإنجليزي بالذكاء الاصطناعي | أدوات</title>
@@ -82,7 +82,7 @@ $('go').addEventListener('click', async () => {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
     const r = await aiFetch({ task: 'grammar', text: src }, { signal: ctl.signal });
     clearTimeout(to);
-    if (r.status === 429) throw new Error(await aiError(r)); // limit / daily / off
+    if (r.status === 429 || r.status === 401) throw new Error(r.status === 401 ? 'human' : await aiError(r)); // limit / daily / off / human
     if (!r.ok) throw new Error('ai');
     const d = await r.json(), out = typeof d.text === 'string' ? d.text.replace(/\r/g, '') : '';
     const df = out && diff(src, out);

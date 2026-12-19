@@ -34,6 +34,20 @@ EXTRA = {'heic': "'unsafe-eval'",
 DIRECTIVES = {'jadawel': ["style-src-attr 'unsafe-inline'"],
               'hesabi': ["frame-src 'self' https://adawat-ed363.firebaseapp.com https://accounts.google.com"]}
 
+# Cloudflare Turnstile: إذا انحط مفتاح الموقع في ai.js (TURNSTILE_SITEKEY)، صفحات الذكاء الاصطناعي بس (اللي تستورد ai.js)
+# تسمح بسكربت التحدي وإطاره من challenges.cloudflare.com. وهو فاضي: ولا صفحة تتغير
+TURNSTILE = 'https://challenges.cloudflare.com'
+
+
+def turnstile_on():
+    try:
+        src = open(os.path.join(ROOT, 'ai.js'), encoding='utf-8').read()
+    except OSError:
+        return False
+    m = re.search(r"export const TURNSTILE_SITEKEY = '([^']*)'", src)
+    return bool(m and m.group(1).strip())
+
+
 STYLE = re.compile(r'<style(?:\s[^>]*)?>(.*?)</style>', re.S)
 INLINE = re.compile(r'<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>', re.S)
 META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">')
@@ -53,7 +67,14 @@ def build(html, page=''):
         d = base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode()
         if f"'sha256-{d}'" not in sh:
             sh.append(f"'sha256-{d}'")
-    return '; '.join(POLICY + DIRECTIVES.get(page, [])).replace('{hashes}', ' '.join(hashes)).replace('{styles}', ' '.join(sh)).replace('  ', ' ')
+    policy, extra = list(POLICY), list(DIRECTIVES.get(page, []))
+    if turnstile_on() and 'ai.js?v=' in html:
+        policy = [p.replace('{hashes}', '{hashes} ' + TURNSTILE) if p.startswith('script-src') else p for p in policy]
+        if any(d.startswith('frame-src') for d in extra):
+            extra = [d + ' ' + TURNSTILE if d.startswith('frame-src') else d for d in extra]
+        else:
+            extra.append('frame-src ' + TURNSTILE)
+    return '; '.join(policy + extra).replace('{hashes}', ' '.join(hashes)).replace('{styles}', ' '.join(sh)).replace('  ', ' ')
 
 
 def main():
