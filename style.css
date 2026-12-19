@@ -387,8 +387,10 @@ details.danger[open]{display:grid;gap:10px}
 .tt th input{width:100%;margin-top:4px;font:inherit;font-size:12px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 2px}
 .tt td{padding:0}
 .tt td.day{font-weight:700;color:var(--navy);text-align:center;font-size:14px;width:64px}
-.tt td input{width:100%;height:48px;font:inherit;font-size:14px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:2px}
-.tt td input:placeholder-shown{background:var(--bg)}
+.tt .cell{min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.25;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px;overflow-wrap:anywhere;word-break:break-word;cursor:text;outline:none}
+.tt .cell:focus{border-color:var(--sky);box-shadow:0 0 0 2px var(--sky)}
+.tt .cell.l2{font-size:12px}
+.tt .cell.l3{font-size:11px}
 .ttsub{display:none}
 .tt col.c0{width:64px}
 @page ttp{size:A4 landscape;margin:10mm}
@@ -405,5 +407,7 @@ body:has(.ttpage){background:#fff;color:#000}
 .tt th input{border:0;font-size:10pt;color:#333;background:transparent}
 .tt input::placeholder{color:transparent}
 .tt td.day{font-size:12pt;color:#000}
-.tt td input{height:20mm;font-size:12pt;border:0.3mm solid #999;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tt .cell{height:20mm;min-height:0;font-size:12pt;border:0.3mm solid #999;box-shadow:none;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tt .cell.l2{font-size:10.5pt}
+.tt .cell.l3{font-size:9pt}
 }
