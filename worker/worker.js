@@ -81,7 +81,7 @@ const SHEETS_PER_HOUR = 300;  // جولات مع Claude لكل عنوان IP ف�
 const SHEETS_PER_DAY = 40;    // طلبات جديدة لكل جهاز في اليوم
 const SHEETS_IP_DAY = 150;    // سقف الطلبات الجديدة لكل عنوان IP في اليوم (حتى لو غيّر رقم الجهاز)
 const SHEETS_MAX_CHARS = 200_000; // أقصى نص في أول رسالة (الجدول + السجل + الطلب)
-const SHEETS_MAX_TOTAL = 400_000; // أقصى نص في المحادثة كاملة مع نتائج الأدوات (القديم منها في الكاش، أرخص بعشر مرات)
+const SHEETS_MAX_TOTAL = 400_000; // أقصى نص في المحادثة كاملة مع نتائج الأدوات (القديم منها في الكاش، أرخص بكثير)
 const CACHE_WARM_MS = 270_000;    // كاش Claude يعيش 5 دقايق من آخر استخدام: الجولة اللي تجي قبل 4.5 دقيقة تنحجز بسعر الكاش
 const SHEETS_MAX_IMGS = 4;     // أقصى صور مرفقة بالطلب
 const TOOL_RESULT_MAX = 32_000; // أقصى نتيجة أداة وحدة (الصفحة تقصها عند 30 ألف)
@@ -106,14 +106,27 @@ const BUDGET_DEFAULTS = {
   FAILSAFE_USD: 0.05,     // إذا Budget عطلان: صرف الصور والتدقيق لكل نسخة سيرفر في اليوم (0 = يوقف)
   LIGHT_PER_HOUR: 30,     // طلبات الصور والتدقيق مع بعض لكل عنوان في الساعة (مو دولار)
 };
-// السعر لكل مليون توكن بالدولار (= مايكرو دولار لكل توكن). إذا تغيرت أسعار Anthropic عدّلها هنا
-const PRICE = { [MODEL]: { in: 1, out: 5 }, [SHEETS_MODEL]: { in: 3, out: 15 } };
+// السعر لكل مليون توكن بالدولار (= مايكرو دولار لكل توكن)، من صفحة أسعار Anthropic (platform.claude.com، ديسمبر 2026).
+// إذا تغيرت الأسعار عدّلها هنا. upTo: أقصى حجم للطلب (كل توكنز المدخلات مع الكاش) في هذي الشريحة:
+// Haiku 5.5 أرخص للطلبات لين 100 ألف توكن (طلباتنا كلها أصغر بكثير، بس الشريحة الثانية موجودة احتياط).
+// in: المدخلات، out: الرد، cr: قراءة الكاش. كتابة الكاش = 1.25 من سعر المدخلات (CACHE_WRITE)
+const PRICE = {
+  [MODEL]: [{ upTo: 100_000, in: 0.1, out: 0.5, cr: 0.01 }, { upTo: Infinity, in: 0.5, out: 2.5, cr: 0.05 }],
+  [SHEETS_MODEL]: [{ upTo: Infinity, in: 2, out: 10, cr: 0.1 }],
+};
+const CACHE_WRITE = 1.25;
+const tier = (model, promptTok) => PRICE[model].find(t => promptTok <= t.upTo);
 const IMG_TOKENS = 1600;      // الصورة الواحدة تقريباً (Claude يصغّر الصور الكبيرة)
 const tok = chars => Math.ceil(chars / 2) + 50;  // تقدير عالي للتوكنز من عدد الحروف (العربي ياخذ توكنز أكثر)
 const num = (env, k) => { const v = parseFloat(env[k]); return v >= 0 ? v : BUDGET_DEFAULTS[k]; };
 const usd = (env, k) => Math.round(num(env, k) * 1e6);
-const estCost = (model, inTok, maxOut) => Math.ceil(inTok * 1.25 * PRICE[model].in + maxOut * PRICE[model].out);
-const realCost = (model, u) => !u ? null : Math.ceil(((+u.input_tokens || 0) + 1.25 * (+u.cache_creation_input_tokens || 0) + 0.1 * (+u.cache_read_input_tokens || 0)) * PRICE[model].in + (+u.output_tokens || 0) * PRICE[model].out);
+// أقصى تكلفة ممكنة (كل المدخلات بسعر كتابة الكاش + أطول رد)، والتكلفة الحقيقية من usage (الشريحة حسب حجم الطلب كامل)
+const estCost = (model, inTok, maxOut) => { const p = tier(model, inTok); return Math.ceil(inTok * CACHE_WRITE * p.in + maxOut * p.out); };
+const realCost = (model, u) => {
+  if (!u) return null;
+  const inp = +u.input_tokens || 0, cw = +u.cache_creation_input_tokens || 0, cr = +u.cache_read_input_tokens || 0, p = tier(model, inp + cw + cr);
+  return Math.ceil((inp + CACHE_WRITE * cw) * p.in + cr * p.cr + (+u.output_tokens || 0) * p.out);
+};
 
 // عدادات الحد (Durable Object واحد): كل الفحص والزيادة يصير بخطوة وحدة ما يتداخل معها طلب ثاني،
 // فالطلبات اللي توصل بنفس اللحظة ما تقدر تتجاوز الحد. الطلب المرفوض ما ينحسب على أي عداد ولا يكتب شي.
@@ -287,7 +300,7 @@ function account(env, ctx, rq, ck, model, cost, inCost) {
   rq.undo = () => a.refund();
   return a;
 }
-const inCostOf = (model, inTok) => Math.ceil(inTok * PRICE[model].in);
+const inCostOf = (model, inTok) => Math.ceil(inTok * tier(model, inTok).in);
 // يكلم Claude: إذا ما وصل (انقطع النت أو Anthropic واقف) أو رجع خطأ، يرجع الحجز كامل ويرد خطأ مع ترويسات CORS
 async function upstream(env, payload, a, h, label) {
   let r;
@@ -692,11 +705,12 @@ async function handle(req, env, ctx, h, rq) {
       const dev = typeof body.dev === 'string' && /^[A-Za-z0-9-]{8,40}$/.test(body.dev) ? body.dev : 'x';
       const imgs = messages[0].content.filter(b => b.type === 'image').length;
       const inTok = tok(chars + SHEETS_RULES.length + TOOLS_CHARS) + imgs * IMG_TOKENS;
-      // جولة متابعة جات بسرعة: الجزء القديم من المحادثة في كاش Claude (يُحسب بعُشر السعر)، فنحجزه بـ 0.3 من السعر بدل 1.25،
+      // جولة متابعة جات بسرعة: الجزء القديم من المحادثة في كاش Claude (قراءة الكاش في Sonnet 5.5 = 0.05 من سعر المدخلات)، فنحجزه بـ 0.3 من السعر بدل 1.25،
       // والجديد (نتائج الأدوات) بالسعر الكامل. بعد الرد ينحسب الفرق الحقيقي من usage
       const warm = !fresh && sigAge >= 0 && sigAge < CACHE_WARM_MS;
       const oldTok = warm ? tok(textSize(messages.slice(0, -1)) + SHEETS_RULES.length + TOOLS_CHARS) + imgs * IMG_TOKENS : 0;
-      const cost = warm ? Math.ceil(oldTok * 0.3 * PRICE[SHEETS_MODEL].in + Math.max(0, inTok - oldTok) * 1.25 * PRICE[SHEETS_MODEL].in + SHEETS_MAX_OUT * PRICE[SHEETS_MODEL].out)
+      const sp = tier(SHEETS_MODEL, inTok);
+      const cost = warm ? Math.ceil(oldTok * 0.3 * sp.in + Math.max(0, inTok - oldTok) * CACHE_WRITE * sp.in + SHEETS_MAX_OUT * sp.out)
         : estCost(SHEETS_MODEL, inTok, SHEETS_MAX_OUT);
       const inCost = Math.min(cost, inCostOf(SHEETS_MODEL, inTok));
       // العدادات: الجلسة (إذا Turnstile شغال)، العنوان والشبكة والجهاز، وبعدها التذكرة، وآخر شي ميزانيات الصرف
@@ -720,7 +734,7 @@ async function handle(req, env, ctx, h, rq) {
       const sign = async content => { const a = cleanAssistant(content); return a ? turnSig(env, rid, [...messages, { role: 'assistant', content: a }], Date.now().toString(36)) : null; };
       // نوقّع إذا طلب أداة، أو إذا انقطع الرد عند حد الطول وهو يكتب استدعاء أداة (الصفحة ترد عليه بخطأ «قسّم الشغل» ويكمل)
       const wantSig = (stop, blocks) => (stop === 'tool_use' || stop === 'max_tokens') && blocks.some(b => b && b.type === 'tool_use');
-      // كاش التعليمات والمحادثة: التعليمات الطويلة تنحسب بعُشر السعر من ثاني جولة، والجولات مع الأدوات تعيد استخدام اللي قبلها
+      // كاش التعليمات والمحادثة: التعليمات الطويلة تنحسب بسعر قراءة الكاش (أرخص بكثير) من ثاني جولة، والجولات مع الأدوات تعيد استخدام اللي قبلها
       const send = messages.map((m, i) => i < messages.length - 1 ? m : { ...m, content: m.content.map((b, j) => j < m.content.length - 1 ? b : { ...b, cache_control: { type: 'ephemeral' } }) });
       const stream = body.stream === true;
       const up = await upstream(env, { model: SHEETS_MODEL, max_tokens: SHEETS_MAX_OUT, system: [{ type: 'text', text: SHEETS_RULES, cache_control: { type: 'ephemeral' } }], tools: SHEETS_TOOL_DEFS, messages: send, ...(stream ? { stream: true } : {}) }, a, h, 'sheets claude error');
