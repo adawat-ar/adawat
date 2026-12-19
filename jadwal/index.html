@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zc/fXe0B+oAZswfyfpMAvfacyQFCCnRjvFKT6pVfp5g=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-X4+9xcipWqTki/pxrkn5L9YCZQbiofVL4MJNfP1qOLU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مولّد جدول الحصص والمذاكرة للطباعة A4 | أدوات</title>
@@ -13,7 +13,7 @@
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=76">
+<link rel="stylesheet" href="../style.css?v=77">
 <!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="مولّد جدول الحصص والمذاكرة للطباعة A4 | أدوات"><meta property="og:description" content="سوّ جدول الحصص المدرسية أو جدول المذاكرة لأيام الأسبوع، واكتب المواد والأوقات بألوان، واطبعه على ورقة A4 مجاناً."><meta property="og:url" content="https://adawat-ar.com/jadwal/"><meta property="og:image" content="https://adawat-ar.com/og/jadwal.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "مولّد جدول الحصص والمذاكرة", "url": "https://adawat-ar.com/jadwal/", "description": "سوّ جدول الحصص المدرسية أو جدول المذاكرة لأيام الأسبوع، واكتب المواد والأوقات بألوان، واطبعه على ورقة A4 مجاناً.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أطبع الجدول على A4؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط «اطبع الجدول»، واختر الطابعة أو «حفظ كـ PDF». الجدول ينطبع على ورقة A4 بالعرض، ويختفي كل شي ثاني في الصفحة."}}, {"@type": "Question", "name": "هل يتحفظ الجدول لو قفلت الصفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "إي، يتحفظ في متصفحك على نفس الجهاز. ولو مسحت بيانات المتصفح يروح."}}, {"@type": "Question", "name": "أقدر أسوي جدول مذاكرة للإجازة؟", "acceptedAnswer": {"@type": "Answer", "text": "إي، اختر «جدول مذاكرة» وحدد الأيام اللي تبيها، حتى الجمعة والسبت، وعدد الفترات في اليوم."}}, {"@type": "Question", "name": "ليش كل مادة لونها مختلف؟", "acceptedAnswer": {"@type": "Answer", "text": "عشان تميّز المواد بسرعة. نفس المادة تاخذ نفس اللون في كل الجدول."}}]}</script><!--/seohead-->
 </head>
 <body>
@@ -65,9 +65,12 @@ const T = () => S[S.kind];
 const PAL = ['#fde2e4', '#dbeafe', '#dcfce7', '#fef3c7', '#ede9fe', '#ffedd5', '#cffafe', '#fce7f3', '#e0f2fe', '#ecfccb', '#f5f5f4', '#fee2e2'];
 // كل مادة لون: الألوان تتوزع بترتيب ظهور المواد، فأول 12 مادة كل وحدة لونها مختلف
 const norm = s => s.trim().replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').toLowerCase();
+// الاسم الطويل يصغر خطه ويلف على سطرين أو ثلاثة عشان يبان كامل (في الشاشة والطباعة)
+const MAXC = 40;
+const size = el => { const n = el.textContent.trim().length; el.classList.toggle('l2', n > 10 && n <= 18); el.classList.toggle('l3', n > 18); };
 const paintAll = () => {
   const seen = new Map();
-  $('tt').querySelectorAll('input[data-c]').forEach(i => { const k = norm(i.value); if (!k) { i.style.background = ''; i.style.color = ''; return; } if (!seen.has(k)) seen.set(k, PAL[seen.size % PAL.length]); i.style.background = seen.get(k); i.style.color = '#10202f'; });
+  $('tt').querySelectorAll('[data-c]').forEach(i => { const k = norm(i.textContent); if (!k) { i.style.background = ''; i.style.color = ''; return; } if (!seen.has(k)) seen.set(k, PAL[seen.size % PAL.length]); i.style.background = seen.get(k); i.style.color = '#10202f'; });
 };
 const build = () => {
   const t = T();
@@ -78,9 +81,9 @@ const build = () => {
   $('n').innerHTML = Array.from({ length: 12 }, (_, i) => '<option' + (i + 1 === t.n ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
   const cols = Array.from({ length: t.n }, (_, j) => j);
   const head = '<thead><tr><th>' + (S.kind === 's' ? 'اليوم' : '') + '</th>' + cols.map(j => '<th>' + (S.kind === 's' ? ORD[j] : 'الفترة ' + (j + 1)) + (t.times ? '<input data-t="' + j + '" placeholder="الوقت" maxlength="20">' : '') + '</th>').join('') + '</tr></thead>';
-  const body = '<tbody>' + t.days.slice().sort((a, b) => a - b).map(d => '<tr><td class="day">' + DAYS[d] + '</td>' + cols.map(j => '<td><input data-c="' + d + '-' + j + '" maxlength="30" aria-label="' + DAYS[d] + ' ' + (S.kind === 's' ? 'الحصة ' + ORD[j] : 'الفترة ' + (j + 1)) + '"></td>').join('') + '</tr>').join('') + '</tbody>';
+  const body = '<tbody>' + t.days.slice().sort((a, b) => a - b).map(d => '<tr><td class="day">' + DAYS[d] + '</td>' + cols.map(j => '<td><div class="cell" contenteditable="plaintext-only" role="textbox" data-c="' + d + '-' + j + '" aria-label="' + DAYS[d] + ' ' + (S.kind === 's' ? 'الحصة ' + ORD[j] : 'الفترة ' + (j + 1)) + '"></div></td>').join('') + '</tr>').join('') + '</tbody>';
   $('tt').innerHTML = '<colgroup><col class="c0">' + cols.map(() => '<col>').join('') + '</colgroup>' + head + body;
-  $('tt').querySelectorAll('input[data-c]').forEach(i => { i.value = t.c[i.dataset.c] || ''; });
+  $('tt').querySelectorAll('[data-c]').forEach(i => { i.textContent = t.c[i.dataset.c] || ''; size(i); });
   paintAll();
   $('tt').querySelectorAll('input[data-t]').forEach(i => { i.value = t.t[+i.dataset.t] || ''; });
   $('pt').textContent = t.title; $('pw').textContent = t.who;
@@ -94,10 +97,17 @@ $('ti').addEventListener('input', () => { T().title = $('ti').value; $('pt').tex
 $('who').addEventListener('input', () => { T().who = $('who').value; $('pw').textContent = $('who').value; save(); });
 $('tt').addEventListener('input', e => {
   const i = e.target, t = T();
-  if (i.dataset.c) { if (i.value.trim()) t.c[i.dataset.c] = i.value; else delete t.c[i.dataset.c]; paintAll(); }
+  if (i.dataset.c) {
+    let v = i.textContent.replace(/\s+/g, ' ');
+    if (v.length > MAXC) { v = v.slice(0, MAXC); i.textContent = v; say($('msg'), 'اسم المادة أطول من ' + MAXC + ' حرف، اختصره.'); }
+    if (v.trim()) t.c[i.dataset.c] = v.trim(); else { delete t.c[i.dataset.c]; if (i.innerHTML) i.textContent = ''; }
+    size(i); paintAll();
+  }
   else if (i.dataset.t) t.t[+i.dataset.t] = i.value;
   save();
 });
+$('tt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.c) e.preventDefault(); });
+$('tt').addEventListener('paste', e => { if (!e.target.closest('[data-c]')) return; e.preventDefault(); const txt = (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' '); document.execCommand('insertText', false, txt); });
 $('pr').addEventListener('click', () => { if (!T().days.length) return say($('msg'), 'اختر يوم واحد على الأقل', true); window.print(); });
 // المسح يحتاج ضغطتين عشان ما ينمسح الجدول بالغلط
 let armed = 0;
