@@ -13,7 +13,7 @@ import { TOOLS as SHEETS_TOOL_DEFS } from './sheets-tools.js';
 const ALLOWED = ['https://adawat-ar.com', 'https://www.adawat-ar.com', 'http://localhost:8765'];
 const MODEL = 'claude-haiku-5-5';
 const MAX_B64 = 2_500_000;          // أقصى حجم للصورة (تقريباً 1.8 ميقا)
-const PER_HOUR = 30;                // أقصى عدد طلبات (صور + تدقيق) لكل جهاز في الساعة
+// أقصى عدد طلبات (صور + تدقيق) لكل عنوان في الساعة: LIGHT_PER_HOUR تحت (افتراضي 30، والشبكة /48 ثلاث أضعاف)
 const SYSTEM = `أنت قارئ نصوص (OCR) دقيق جداً.
 - انسخ كل النص الظاهر في الصورة حرفياً، بنفس الترتيب ونفس تقسيم الأسطر.
 - العربي يبقى عربي، والإنجليزي يبقى إنجليزي، والأرقام مثل ما هي.
@@ -92,7 +92,7 @@ const OCR_MAX_OUT = 2500;     // أقصى نص يطلع من صورة وحدة (
 // كل طلب يحجز قبل ما يكلم Claude أقصى تكلفة ممكنة له (بالمايكرو دولار)، وبعد الرد ينحسب الفرق ويرجع.
 // إذا خلصت ميزانية أداة لليوم، توقف الأداة هذي بس لين بكرة (بتوقيت UTC = 3 الفجر بالسعودية). الأرقام تقدر تغيرها من Cloudflare
 // (Settings > Variables) بدون تعديل الكود: GLOBAL_DAY_USD, SHEETS_DAY_USD, OCR_DAY_USD, TEXT_DAY_USD, IP_SHEETS_DAY_USD, IP_LIGHT_DAY_USD,
-// NET_SHARE, FAILSAFE_USD (وLIGHT_PER_HOUR تحت)
+// NET_SHARE, FAILSAFE_USD, LIGHT_PER_HOUR
 const BUDGET_DEFAULTS = {
   GLOBAL_DAY_USD: 5,      // أقصى صرف يومي لكل الأدوات مع بعض (ميزانيات الأدوات تنقص بالنسبة لو مجموعها أكبر)
   SHEETS_DAY_USD: 4,      // صانع الجداول
@@ -102,6 +102,7 @@ const BUDGET_DEFAULTS = {
   IP_LIGHT_DAY_USD: 0.5,  // الصور والتدقيق مع بعض لكل عنوان في اليوم (ميزانية وحدة مشتركة)
   NET_SHARE: 0.25,        // أقصى حصة لشبكة وحدة (IPv4 /24 أو IPv6 /48) من ميزانية كل أداة (مو دولار: نسبة من 0 إلى 1)
   FAILSAFE_USD: 0.05,     // إذا Budget عطلان: صرف الصور والتدقيق لكل نسخة سيرفر في اليوم (0 = يوقف)
+  LIGHT_PER_HOUR: 30,     // طلبات الصور والتدقيق مع بعض لكل عنوان في الساعة (مو دولار)
 };
 // السعر لكل مليون توكن بالدولار (= مايكرو دولار لكل توكن). إذا تغيرت أسعار Anthropic عدّلها هنا
 const PRICE = { [MODEL]: { in: 1, out: 5 }, [SHEETS_MODEL]: { in: 3, out: 15 } };
@@ -589,8 +590,9 @@ async function handle(req, env, ctx, h, rq) {
     if (!body || typeof body !== 'object') return json({ error: 'bad' }, 400, h);
     const day = new Date(now).toISOString().slice(0, 10), hour = Math.floor(now / 3600_000);
     // 2) حد الساعة للصور والتدقيق مع بعض لكل عنوان (والشبكة)، محفوظ في Budget ومشترك بين كل نسخ السيرفر
-    const lightRules = () => [{ row, k: `h|${ip}|${hour}`, lim: PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
-      ...(net ? [{ row, k: `h|${net}|${hour}`, lim: PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
+    const perHour = Math.floor(num(env, 'LIGHT_PER_HOUR'));
+    const lightRules = () => [{ row, k: `h|${ip}|${hour}`, lim: perHour, add: 1, ttl: HOUR, tag: 'limit' },
+      ...(net ? [{ row, k: `h|${net}|${hour}`, lim: perHour * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
 
     // صانع الجداول
     if (body.task === 'sheets') {

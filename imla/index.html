@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NI7J5fo7Ej4F8Jhvy/VNYFTTXkr3j/D08HsPZ/X/Vm0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dPQ/rMkyoCbk5IseipcwgLuWLq5wYr473+VlkWV1WGA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مدقق إملائي عربي للأخطاء الشائعة | أدوات</title>
@@ -42,6 +42,7 @@
 
 <script type="module">
 import { $, copy } from '../common.js?v=76';
+import { aiFetch, aiError, AI_MSG, AI_STOP } from '../ai.js?v=1';
 {
 const L = '\\u0621-\\u064A\\u0660-\\u0669';
 const W = (src, to, why) => [new RegExp('(?<![' + L + '])' + src + '(?![' + L + '])', 'g'), to, why];
@@ -102,7 +103,7 @@ $('inp').addEventListener('input', () => { $('list').hidden = true; run(); });
 $('copy').addEventListener('click', () => copy(fixed, $('msg')));
 $('clear').addEventListener('click', () => { $('inp').value = ''; run(); $('inp').focus(); });
 // ---- التدقيق بالذكاء: النص يروح لسيرفر أدوات ويرجع مصحح، ونوريك كل كلمة تغيرت
-const AI_URL = 'https://adawat-ocr.saad-alshmrani.workers.dev/', MAX = 30000, PART = 4500;
+const MAX = 30000, PART = 4500;
 // النص الطويل يتقسم أجزاء (عند الفقرات ثم الجمل) وكل جزء يتدقق لحاله
 function parts(t) {
   const out = []; let cur = '';
@@ -114,8 +115,8 @@ function parts(t) {
 async function aiPart(text) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
   try {
-    const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task: 'imla', text }), signal: ctl.signal });
-    if (r.status === 429) throw new Error('limit');
+    const r = await aiFetch({ task: 'imla', text }, { signal: ctl.signal });
+    if (r.status === 429) throw new Error(await aiError(r)); // limit / daily / off: نوقف التدقيق بالذكاء للباقي
     if (!r.ok) throw new Error('ai');
     const d = await r.json(); return typeof d.text === 'string' ? d.text.replace(/\r/g, '') : '';
   } finally { clearTimeout(to); }
@@ -126,7 +127,7 @@ const nSent = t => (t.match(/[.!؟?]+/g) || []).length, nLines = t => (t.match(/
 const normW = w => w.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]/gu, '');
 async function fixOne(core, single, depth = 0) {
   let fx = '';
-  try { fx = (await aiPart(core)).trim(); } catch (e) { if (e.message === 'limit' || single) throw e; }
+  try { fx = (await aiPart(core)).trim(); } catch (e) { if (AI_STOP.has(e.message) || e.message === 'busy' || single) throw e; }
   const df = fx && diff(core, fx);
   const words = core.split(/\s+/).filter(Boolean).length;
   const changed = df ? df.pairs.reduce((k, [x, y]) => k + (normW(x) === normW(y) ? 0 : (x ? x.split(/\s+/).length : 1)), 0) : 1e9;
@@ -186,7 +187,7 @@ $('ai').addEventListener('click', async () => {
     const L = $('list'); L.innerHTML = df.pairs.slice(0, 60).map(([x, y]) => '<li>' + (x ? '<s>' + esc(x) + '</s> ← ' : 'إضافة: ') + '<b>' + esc(y || '(حذف)') + '</b></li>').join(''); L.hidden = !df.pairs.length;
   } catch (e) {
     run();
-    $('msg').textContent = e.message === 'limit' ? 'وصلت الحد بالساعة، جرب بعد شوي. هذا التصحيح العادي.' : e.message === 'odd' ? 'التدقيق بالذكاء ما ضبط مع هذا النص، هذا التصحيح العادي.' : 'ما قدرت أوصل للتدقيق بالذكاء، تأكد من الإنترنت. هذا التصحيح العادي.';
+    $('msg').textContent = AI_MSG[e.message] ? AI_MSG[e.message] + ' هذا التصحيح العادي.' : e.message === 'odd' ? 'التدقيق بالذكاء ما ضبط مع هذا النص، هذا التصحيح العادي.' : 'ما قدرت أوصل للتدقيق بالذكاء، تأكد من الإنترنت. هذا التصحيح العادي.';
   } finally { b.disabled = false; b.textContent = '✨ دقّق بالذكاء'; }
 });
 run();
