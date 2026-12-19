@@ -262,7 +262,7 @@ async function checkRid(env, ip, rid) {
   const t = rid.slice(0, i), age = Date.now() - parseInt(t.split('.')[0], 36);
   if (!(age >= 0 && age < RID_TTL)) return false;
   const sig = await crypto.subtle.sign('HMAC', await hmacKey(env), new TextEncoder().encode(ip + '|' + t));
-  return b64u(sig).slice(0, 32) === rid.slice(i + 1); // عدد الجولات لكل تذكرة ينحسب في عدادات Budget
+  return sameStr(b64u(sig).slice(0, 32), rid.slice(i + 1)); // مقارنة بوقت ثابت. عدد الجولات لكل تذكرة ينحسب في عدادات Budget
 }
 const textSize = msgs => { let n = 0; for (const m of msgs) for (const b of m.content) { if (b.type !== 'image') n += JSON.stringify(b).length; } return n; };
 
