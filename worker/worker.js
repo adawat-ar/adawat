@@ -251,6 +251,31 @@ async function claude(env, payload) {
     body: JSON.stringify(payload),
   });
 }
+// بعد الحجز: يضمن إن حجز الطلب يتسوى مرة وحدة مهما صار. settle(usage): بالتكلفة الحقيقية
+// (أو تكلفة المدخلات المتوقعة إذا ما وصل usage)، refund(): يرجع كل المحجوز (الطلب ما وصل Claude أو رفضه).
+// rq.undo: إذا طاح السيرفر باستثناء قبل التسوية، المعالج العام يرجع الحجز (يعني try/finally على كل طلب)
+function account(env, ctx, rq, ck, model, cost, inCost) {
+  let done = false;
+  const a = {
+    settle(u) { if (done) return; done = true; rq.undo = null; const real = realCost(model, u); adj(env, ctx, ck, (real != null ? real : Math.min(cost, inCost)) - cost); },
+    refund() { if (done) return; done = true; rq.undo = null; adj(env, ctx, ck, -cost); },
+  };
+  rq.undo = () => a.refund();
+  return a;
+}
+const inCostOf = (model, inTok) => Math.ceil(inTok * PRICE[model].in);
+// يكلم Claude: إذا ما وصل (انقطع النت أو Anthropic واقف) أو رجع خطأ، يرجع الحجز كامل ويرد خطأ مع ترويسات CORS
+async function upstream(env, payload, a, h, label) {
+  let r;
+  try { r = await claude(env, payload); }
+  catch (e) { console.log(label, 'fetch failed', String(e && e.message || e)); a.refund(); return { res: json({ error: 'ai' }, 502, h) }; }
+  if (!r.ok) { a.refund(); return { res: json({ error: await upstreamError(r, label) }, 502, h) }; }
+  return { r };
+}
+// يقرا رد Claude: إذا الرد خربان بعد ما قبل Claude الطلب، نحسب تكلفة المدخلات بس
+async function upJson(r, a, label) {
+  try { return await r.json(); } catch (e) { console.log(label, 'bad json', String(e && e.message || e)); a.settle(null); return null; }
+}
 async function upstreamError(r, label) {
   let detail = ''; try { const e = await r.json(); detail = (e.error && (e.error.type + ': ' + e.error.message)) || ''; } catch (e) {}
   console.log(label, r.status, detail.slice(0, 300));
@@ -457,11 +482,21 @@ function sseTap(body, onEnd) {
   const rd = body.getReader();
   return new ReadableStream({
     async pull(ctl) {
-      const { value, done } = await rd.read();
+      let value, done;
+      try { ({ value, done } = await rd.read()); }
+      catch (e) {
+        // انقطع البث من Anthropic نص الطريق: نحسب اللي وصل تقريباً، ونقول للصفحة إنه انقطع (بدل ما يعلق)
+        console.log('sse read failed', String(e && e.message || e));
+        finish(); partial(); msg.failed = true;
+        try { await onEnd(msg); } catch (x) {}
+        ctl.enqueue(enc.encode('event: error\ndata: ' + JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'stream' } }) + '\n\n'));
+        ctl.close(); return;
+      }
       if (!done) { ctl.enqueue(value); feed(dec.decode(value, { stream: true }).replace(/\r\n/g, '\n')); return; }
       feed(dec.decode() + '\n\n'); finish();
       if (!msg.ok) partial();
-      const extra = await onEnd(msg);
+      let extra = '';
+      try { extra = await onEnd(msg); } catch (e) { console.log('sse end', String(e && e.message || e)); }
       if (extra) ctl.enqueue(enc.encode(extra));
       ctl.close();
     },
@@ -474,9 +509,21 @@ function sseTap(body, onEnd) {
 }
 
 export default {
+  // أي استثناء ما انتبهنا له: نرجع الحجز (إذا فيه) ونرد خطأ مع ترويسات CORS عشان الصفحة تعرض رسالة بدل «خطأ في الشبكة»
   async fetch(req, env, ctx) {
+    const h = cors(req.headers.get('Origin') || ''), rq = { undo: null };
+    try { return await handle(req, env, ctx, h, rq); }
+    catch (e) {
+      console.log('unhandled', String(e && e.stack || e).slice(0, 500));
+      try { if (rq.undo) rq.undo(); } catch (x) {}
+      return json({ error: 'ai' }, 500, h);
+    }
+  },
+};
+
+async function handle(req, env, ctx, h, rq) {
+  {
     const origin = req.headers.get('Origin') || '';
-    const h = cors(origin);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
     // فحص المراقبة: يرد "ok" بدون ما يكلم Claude (عشان التنبيه إذا طاح السيرفر)
     if (req.method === 'GET' && new URL(req.url).pathname === '/health') return new Response('ok', { status: 200, headers: { 'content-type': 'text/plain' } });
@@ -544,7 +591,8 @@ export default {
       }
       const dev = typeof body.dev === 'string' && /^[A-Za-z0-9-]{8,40}$/.test(body.dev) ? body.dev : 'x';
       const imgs = messages[0].content.filter(b => b.type === 'image').length;
-      const cost = estCost(SHEETS_MODEL, tok(chars + SHEETS_RULES.length + TOOLS_CHARS) + imgs * IMG_TOKENS, SHEETS_MAX_OUT);
+      const inTok = tok(chars + SHEETS_RULES.length + TOOLS_CHARS) + imgs * IMG_TOKENS;
+      const cost = estCost(SHEETS_MODEL, inTok, SHEETS_MAX_OUT), inCost = inCostOf(SHEETS_MODEL, inTok);
       // العدادات: العنوان والشبكة والجهاز أول، وبعدها التذكرة، وآخر شي ميزانية الأداة والسقف العام
       const rules = [{ row, k: `sh|${ip}|${hour}`, lim: SHEETS_PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
         ...(net ? [{ row, k: `sh|${net}|${hour}`, lim: SHEETS_PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
@@ -557,7 +605,7 @@ export default {
       const no = await take(env, rules);
       if (no) return json({ error: no.error }, no.error === 'bad' ? 400 : no.status, h);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
-      const ck = costKeys(rules), settle = u => { const real = realCost(SHEETS_MODEL, u); if (real != null) adj(env, ctx, ck, real - cost); };
+      const a = account(env, ctx, rq, costKeys(rules), SHEETS_MODEL, cost, inCost);
       const rid = fresh ? await makeRid(env, ip) : body.rid;
       const hx = fresh ? { ...h, 'X-Rid': rid } : h;
       // توقيع الرد: المحادثة كما وصلت + رد Claude بعد التنظيف (نفس اللي بيرجع من الصفحة في الجولة الجاية)
@@ -565,16 +613,18 @@ export default {
       // كاش التعليمات والمحادثة: التعليمات الطويلة تنحسب بعُشر السعر من ثاني جولة، والجولات مع الأدوات تعيد استخدام اللي قبلها
       const send = messages.map((m, i) => i < messages.length - 1 ? m : { ...m, content: m.content.map((b, j) => j < m.content.length - 1 ? b : { ...b, cache_control: { type: 'ephemeral' } }) });
       const stream = body.stream === true;
-      const r = await claude(env, { model: SHEETS_MODEL, max_tokens: SHEETS_MAX_OUT, system: [{ type: 'text', text: SHEETS_RULES, cache_control: { type: 'ephemeral' } }], tools: SHEETS_TOOL_DEFS, messages: send, ...(stream ? { stream: true } : {}) });
-      if (!r.ok) { adj(env, ctx, ck, -cost); return json({ error: await upstreamError(r, 'sheets claude error') }, 502, h); }
+      const up = await upstream(env, { model: SHEETS_MODEL, max_tokens: SHEETS_MAX_OUT, system: [{ type: 'text', text: SHEETS_RULES, cache_control: { type: 'ephemeral' } }], tools: SHEETS_TOOL_DEFS, messages: send, ...(stream ? { stream: true } : {}) }, a, h, 'sheets claude error');
+      if (up.res) return up.res;
+      const r = up.r;
       // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)، وفي آخره التوقيع
-      if (stream && r.body) return new Response(sseTap(r.body, async msg => {
-        settle(msg.usage);
+      if (stream && r.body) { rq.undo = null; return new Response(sseTap(r.body, async msg => {
+        a.settle(msg.usage);
         const sig = msg.stop === 'tool_use' ? await sign(msg.blocks.filter(Boolean)) : null;
         return sig ? 'event: adawat\ndata: ' + JSON.stringify({ type: 'adawat_sig', sig }) + '\n\n' : '';
-      }), { status: 200, headers: { ...hx, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } });
-      const data = await r.json();
-      settle(data.usage);
+      }), { status: 200, headers: { ...hx, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } }); }
+      const data = await upJson(r, a, 'sheets');
+      if (!data) return json({ error: 'ai' }, 502, h);
+      a.settle(data.usage);
       const content = Array.isArray(data.content) ? data.content : [];
       const sig = data.stop_reason === 'tool_use' ? await sign(content) : null;
       return json({ content, stop_reason: data.stop_reason, ...(sig ? { sig } : {}) }, 200, hx);
@@ -587,16 +637,18 @@ export default {
       if (en && !/[A-Za-z]{2,}/.test(text)) return json({ error: 'lang' }, 400, h);
       // أقصى رد على قد النص (التصحيح بنفس طول النص تقريباً، والجملة القصيرة ممكن تطول شوي)
       const maxOut = Math.min(8000, Math.ceil(text.length * (en ? 0.45 : 0.75)) + 200);
-      const cost = estCost(MODEL, tok(text.length + (en ? GRAMMAR : IMLA).length), maxOut);
+      const inTok = tok(text.length + (en ? GRAMMAR : IMLA).length);
+      const cost = estCost(MODEL, inTok, maxOut);
       const rules = [...lightRules(), ...costRules(env, { ip, net, row, day, task: 'text', ipKey: 'IP_LIGHT_DAY_USD', cost })];
       const no = await take(env, rules, { task: 'text', ip, cost, day, hour });
       if (no) return json({ error: no.error }, no.status, h);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
-      const ck = costKeys(rules);
-      const r = await claude(env, { model: MODEL, max_tokens: maxOut, system: en ? GRAMMAR : IMLA, messages: [{ role: 'user', content: '<text>\n' + text + '\n</text>' }] });
-      if (!r.ok) { adj(env, ctx, ck, -cost); return json({ error: await upstreamError(r, 'claude error') }, 502, h); }
-      const data = await r.json();
-      { const real = realCost(MODEL, data.usage); if (real != null) adj(env, ctx, ck, real - cost); }
+      const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
+      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, system: en ? GRAMMAR : IMLA, messages: [{ role: 'user', content: '<text>\n' + text + '\n</text>' }] }, a, h, 'claude error');
+      if (up.res) return up.res;
+      const data = await upJson(up.r, a, body.task);
+      if (!data) return json({ error: 'ai' }, 502, h);
+      a.settle(data.usage);
       const all = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
       // ناخذ النص اللي بين <out> و </out> (أي كلام ثاني يتجاهل)
       // المرشحين: كل نص داخل out، والرد كامل بدون الوسوم. نختار الأقرب للنص الأصلي (التصحيح = تغيير بسيط)
@@ -632,14 +684,14 @@ export default {
     const image = body.image, type = body.type;
     const media = ['image/jpeg', 'image/png', 'image/webp'].includes(type) ? type : 'image/jpeg';
     if (!okImage(image, media, true)) return json({ error: 'image' }, 400, h);
-    const cost = estCost(MODEL, IMG_TOKENS + tok(SYSTEM.length + 40), OCR_MAX_OUT);
+    const inTok = IMG_TOKENS + tok(SYSTEM.length + 40), cost = estCost(MODEL, inTok, OCR_MAX_OUT);
     const rules = [...lightRules(), ...costRules(env, { ip, net, row, day, task: 'ocr', ipKey: 'IP_LIGHT_DAY_USD', cost })];
     const no = await take(env, rules, { task: 'ocr', ip, cost, day, hour });
     if (no) return json({ error: no.error }, no.status, h);
     if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
-    const ck = costKeys(rules);
+    const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
 
-    const r = await claude(env, {
+    const up = await upstream(env, {
       model: MODEL,
       max_tokens: OCR_MAX_OUT,
       system: SYSTEM,
@@ -647,12 +699,13 @@ export default {
         { type: 'image', source: { type: 'base64', media_type: media, data: image } },
         { type: 'text', text: 'استخرج النص من الصورة.' },
       ] }],
-    });
-    if (!r.ok) { adj(env, ctx, ck, -cost); return json({ error: await upstreamError(r, 'claude error') }, 502, h); }
-    const data = await r.json();
-    { const real = realCost(MODEL, data.usage); if (real != null) adj(env, ctx, ck, real - cost); }
+    }, a, h, 'claude error');
+    if (up.res) return up.res;
+    const data = await upJson(up.r, a, 'ocr');
+    if (!data) return json({ error: 'ai' }, 502, h);
+    a.settle(data.usage);
     let text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
     if (text === '[لا يوجد نص]') text = '';
     return json({ text }, 200, h);
-  },
-};
+  }
+}
