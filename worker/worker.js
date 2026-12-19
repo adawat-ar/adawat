@@ -231,7 +231,7 @@ function adjust(env, ctx, list) {
   const p = env.BUDGET.get(env.BUDGET.idFromName('global')).adjust(list.map(x => ({ row: x.row, k: x.k, add: x.add }))).catch(e => console.log('budget adjust', String(e && e.message || e)));
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
 }
-// قواعد الصرف المشتركة: ميزانية العنوان (والشبكة)، ثم ميزانية الأداة، ثم السقف العام
+// قواعد الصرف المشتركة: ميزانية العنوان (والشبكة)، ثم حصة الشبكة من الأداة، ثم ميزانية الأداة (السقف العام يوزَّع على الأدوات)
 // ميزانية كل أداة لحالها: إذا خلصت ميزانية أداة (أو أحد صرفها كلها) توقف هي بس، والباقي يشتغل.
 // السقف العام GLOBAL_DAY_USD يبقى أقصى صرف يومي: إذا مجموع ميزانيات الأدوات أكبر منه، تنقص كل وحدة بنفس النسبة
 // (مثلاً الافتراضي 4 + 1.5 + 1 = 6.5 > 5، فتصير 3.08 + 1.15 + 0.77). ارفع GLOBAL_DAY_USD لو تبي الأرقام كاملة
@@ -694,7 +694,7 @@ async function handle(req, env, ctx, h, rq) {
       const cost = warm ? Math.ceil(oldTok * 0.3 * PRICE[SHEETS_MODEL].in + Math.max(0, inTok - oldTok) * 1.25 * PRICE[SHEETS_MODEL].in + SHEETS_MAX_OUT * PRICE[SHEETS_MODEL].out)
         : estCost(SHEETS_MODEL, inTok, SHEETS_MAX_OUT);
       const inCost = Math.min(cost, inCostOf(SHEETS_MODEL, inTok));
-      // العدادات: العنوان والشبكة والجهاز أول، وبعدها التذكرة، وآخر شي ميزانية الأداة والسقف العام
+      // العدادات: الجلسة (إذا Turnstile شغال)، العنوان والشبكة والجهاز، وبعدها التذكرة، وآخر شي ميزانيات الصرف
       const rules = [{ row, k: `sh|${ip}|${hour}`, lim: SHEETS_PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
         ...(net ? [{ row, k: `sh|${net}|${hour}`, lim: SHEETS_PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
       if (fresh) {
