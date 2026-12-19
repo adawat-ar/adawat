@@ -80,7 +80,9 @@ const SHEETS_MAX_OUT = 8000;  // أقصى رد في الجولة الواحدة 
 const SHEETS_PER_HOUR = 300;  // جولات مع Claude لكل عنوان IP في الساعة (شبكات الجوال والدوامات فيها ناس كثير على عنوان واحد)
 const SHEETS_PER_DAY = 40;    // طلبات جديدة لكل جهاز في اليوم
 const SHEETS_IP_DAY = 150;    // سقف الطلبات الجديدة لكل عنوان IP في اليوم (حتى لو غيّر رقم الجهاز)
-const SHEETS_MAX_CHARS = 200_000; // أقصى نص في الطلب كامل (الجدول + السجل + نتائج الأدوات)
+const SHEETS_MAX_CHARS = 200_000; // أقصى نص في أول رسالة (الجدول + السجل + الطلب)
+const SHEETS_MAX_TOTAL = 400_000; // أقصى نص في المحادثة كاملة مع نتائج الأدوات (القديم منها في الكاش، أرخص بعشر مرات)
+const CACHE_WARM_MS = 270_000;    // كاش Claude يعيش 5 دقايق من آخر استخدام: الجولة اللي تجي قبل 4.5 دقيقة تنحجز بسعر الكاش
 const SHEETS_MAX_IMGS = 4;     // أقصى صور مرفقة بالطلب
 const TOOL_RESULT_MAX = 32_000; // أقصى نتيجة أداة وحدة (الصفحة تقصها عند 30 ألف)
 const RID_TTL = 15 * 60_000;  // تذكرة الطلب: الجولات اللي بعد أول جولة لازم تجي معها خلال 15 دقيقة
@@ -409,13 +411,21 @@ const textSize = msgs => { let n = 0; for (const m of msgs) for (const b of m.co
 // والجولة اللي بعدها لازم ترجع بنفس المحادثة حرفياً + نتائج الأدوات، وإلا تنرفض. كذا ما أحد يقدر يألّف رد على لسان Claude
 // أو يغير أول رسالة بعد ما انحسبت. المفتاح مشتق من مفتاح Claude (ما يطلع برا السيرفر)
 let turnKey = null;
-async function turnSig(env, rid, msgs) {
+// التوقيع فيه وقته (t): الجولة اللي تجي بسرعة بعده (قبل ما ينتهي كاش Claude بـ 5 دقايق) تنحجز بسعر الكاش للجزء القديم
+async function turnSig(env, rid, msgs, t) {
   if (!turnKey) {
     const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('adawat-turn|' + env.ANTHROPIC_API_KEY));
     turnKey = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   }
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(msgs)));
-  return b64u(await crypto.subtle.sign('HMAC', turnKey, new TextEncoder().encode('v1|' + rid + '|' + b64u(hash))));
+  return t + '.' + b64u(await crypto.subtle.sign('HMAC', turnKey, new TextEncoder().encode('v2|' + rid + '|' + t + '|' + b64u(hash))));
+}
+// يتأكد من توقيع الجولة ويرجع عمره بالمللي ثانية (أو -1 إذا غلط)
+async function checkTurn(env, rid, msgs, sig) {
+  if (typeof sig !== 'string' || sig.length > 120) return -1;
+  const t = sig.slice(0, sig.indexOf('.')), age = Date.now() - parseInt(t, 36);
+  if (!/^[0-9a-z]{6,12}$/.test(t) || !(age >= 0 && age < RID_TTL)) return -1;
+  return sameStr(sig, await turnSig(env, rid, msgs, t)) ? age : -1;
 }
 const sameStr = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
@@ -599,18 +609,27 @@ async function handle(req, env, ctx, h, rq) {
       // الأدوات والتعليمات من السيرفر بس (أي tools أو system من الصفحة يتجاهل)
       const messages = cleanMsgs(body.messages);
       if (!messages) return json({ error: 'bad' }, 400, h);
-      const chars = textSize(messages);
-      if (chars > SHEETS_MAX_CHARS) return json({ error: 'big' }, 413, h);
+      // أول رسالة (الجدول + الطلب) لين SHEETS_MAX_CHARS، والمحادثة كاملة مع نتائج الأدوات لين SHEETS_MAX_TOTAL
+      const chars = textSize(messages), firstChars = textSize(messages.slice(0, 1));
+      if (firstChars > SHEETS_MAX_CHARS || chars > SHEETS_MAX_TOTAL) return json({ error: 'big' }, 413, h);
       const fresh = messages.length === 1;
+      let sigAge = -1;
       // الجولات اللي بعد أول جولة لازم تجي بتذكرة من نفس العنوان، وبتوقيع السيرفر على المحادثة لين آخر رد من Claude
       if (!fresh) {
         if (!(await checkRid(env, ip, body.rid))) return json({ error: 'bad' }, 400, h);
-        if (!sameStr(body.sig, await turnSig(env, body.rid, messages.slice(0, -1)))) return json({ error: 'bad' }, 400, h);
+        sigAge = await checkTurn(env, body.rid, messages.slice(0, -1), body.sig);
+        if (sigAge < 0) return json({ error: 'bad' }, 400, h);
       }
       const dev = typeof body.dev === 'string' && /^[A-Za-z0-9-]{8,40}$/.test(body.dev) ? body.dev : 'x';
       const imgs = messages[0].content.filter(b => b.type === 'image').length;
       const inTok = tok(chars + SHEETS_RULES.length + TOOLS_CHARS) + imgs * IMG_TOKENS;
-      const cost = estCost(SHEETS_MODEL, inTok, SHEETS_MAX_OUT), inCost = inCostOf(SHEETS_MODEL, inTok);
+      // جولة متابعة جات بسرعة: الجزء القديم من المحادثة في كاش Claude (يُحسب بعُشر السعر)، فنحجزه بـ 0.3 من السعر بدل 1.25،
+      // والجديد (نتائج الأدوات) بالسعر الكامل. بعد الرد ينحسب الفرق الحقيقي من usage
+      const warm = !fresh && sigAge >= 0 && sigAge < CACHE_WARM_MS;
+      const oldTok = warm ? tok(textSize(messages.slice(0, -1)) + SHEETS_RULES.length + TOOLS_CHARS) + imgs * IMG_TOKENS : 0;
+      const cost = warm ? Math.ceil(oldTok * 0.3 * PRICE[SHEETS_MODEL].in + Math.max(0, inTok - oldTok) * 1.25 * PRICE[SHEETS_MODEL].in + SHEETS_MAX_OUT * PRICE[SHEETS_MODEL].out)
+        : estCost(SHEETS_MODEL, inTok, SHEETS_MAX_OUT);
+      const inCost = Math.min(cost, inCostOf(SHEETS_MODEL, inTok));
       // العدادات: العنوان والشبكة والجهاز أول، وبعدها التذكرة، وآخر شي ميزانية الأداة والسقف العام
       const rules = [{ row, k: `sh|${ip}|${hour}`, lim: SHEETS_PER_HOUR, add: 1, ttl: HOUR, tag: 'limit' },
         ...(net ? [{ row, k: `sh|${net}|${hour}`, lim: SHEETS_PER_HOUR * NET_X, add: 1, ttl: HOUR, tag: 'limit' }] : [])];
@@ -627,7 +646,9 @@ async function handle(req, env, ctx, h, rq) {
       const rid = fresh ? await makeRid(env, ip) : body.rid;
       const hx = fresh ? { ...h, 'X-Rid': rid } : h;
       // توقيع الرد: المحادثة كما وصلت + رد Claude بعد التنظيف (نفس اللي بيرجع من الصفحة في الجولة الجاية)
-      const sign = async content => { const a = cleanAssistant(content); return a ? turnSig(env, rid, [...messages, { role: 'assistant', content: a }]) : null; };
+      const sign = async content => { const a = cleanAssistant(content); return a ? turnSig(env, rid, [...messages, { role: 'assistant', content: a }], Date.now().toString(36)) : null; };
+      // نوقّع إذا طلب أداة، أو إذا انقطع الرد عند حد الطول وهو يكتب استدعاء أداة (الصفحة ترد عليه بخطأ «قسّم الشغل» ويكمل)
+      const wantSig = (stop, blocks) => (stop === 'tool_use' || stop === 'max_tokens') && blocks.some(b => b && b.type === 'tool_use');
       // كاش التعليمات والمحادثة: التعليمات الطويلة تنحسب بعُشر السعر من ثاني جولة، والجولات مع الأدوات تعيد استخدام اللي قبلها
       const send = messages.map((m, i) => i < messages.length - 1 ? m : { ...m, content: m.content.map((b, j) => j < m.content.length - 1 ? b : { ...b, cache_control: { type: 'ephemeral' } }) });
       const stream = body.stream === true;
@@ -637,14 +658,14 @@ async function handle(req, env, ctx, h, rq) {
       // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)، وفي آخره التوقيع
       if (stream && r.body) { rq.undo = null; return new Response(sseTap(r.body, async msg => {
         a.settle(msg.usage);
-        const sig = msg.stop === 'tool_use' ? await sign(msg.blocks.filter(Boolean)) : null;
+        const sig = wantSig(msg.stop, msg.blocks) && !msg.failed && !msg.cancelled ? await sign(msg.blocks.filter(Boolean)) : null;
         return sig ? 'event: adawat\ndata: ' + JSON.stringify({ type: 'adawat_sig', sig }) + '\n\n' : '';
       }), { status: 200, headers: { ...hx, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } }); }
       const data = await upJson(r, a, 'sheets');
       if (!data) return json({ error: 'ai' }, 502, h);
       a.settle(data.usage);
       const content = Array.isArray(data.content) ? data.content : [];
-      const sig = data.stop_reason === 'tool_use' ? await sign(content) : null;
+      const sig = wantSig(data.stop_reason, content) ? await sign(content) : null;
       return json({ content, stop_reason: data.stop_reason, ...(sig ? { sig } : {}) }, 200, hx);
     }
 
