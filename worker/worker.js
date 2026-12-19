@@ -248,6 +248,7 @@ function adjust(env, ctx, list) {
   if (!list.length || !env.BUDGET) return;
   const p = env.BUDGET.get(env.BUDGET.idFromName('global')).adjust(list.map(x => ({ row: x.row, k: x.k, add: x.add }))).catch(e => console.log('budget adjust', String(e && e.message || e)));
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+  return p;
 }
 // قواعد الصرف المشتركة: ميزانية العنوان (والشبكة)، ثم حصة الشبكة من الأداة، ثم ميزانية الأداة (السقف العام يوزَّع على الأدوات)
 // ميزانية كل أداة لحالها: إذا خلصت ميزانية أداة (أو أحد صرفها كلها) توقف هي بس، والباقي يشتغل.
@@ -275,7 +276,7 @@ function costRules(env, { ip, net, blk, row, day, task, cost }) {
 // بعد الرد: نرجع الفرق للعدادات الصرف (diff سالب = رجوع)
 const costKeys = rules => { const out = rules.filter(r => r.k[0] === '$'); out.fs = rules.fs; return out; };
 // يعدّل كل عدادات الصرف لطلب واحد بنفس الفرق (موجب = زيادة، سالب = رجوع)
-const adj = (env, ctx, ck, add) => { if (!ck.fs && add) adjust(env, ctx, ck.map(r => ({ row: r.row, k: r.k, add }))); };
+const adj = (env, ctx, ck, add) => !ck.fs && add ? adjust(env, ctx, ck.map(r => ({ row: r.row, k: r.k, add }))) : undefined;
 // حد Cloudflare العام (ALL) بعد ما ينقبل الطلب: لو انرفض نرجع اللي انحجز
 async function allGate(env, ctx, rules) {
   if (env.ALL && !(await env.ALL.limit({ key: 'all' })).success) { const l = rules.map(r => ({ row: r.row, k: r.k, add: -r.add })); l.fs = rules.fs; adjust(env, ctx, l); return false; }
@@ -294,8 +295,8 @@ async function claude(env, payload) {
 function account(env, ctx, rq, ck, model, cost, inCost) {
   let done = false;
   const a = {
-    settle(u) { if (done) return; done = true; rq.undo = null; const real = realCost(model, u); adj(env, ctx, ck, (real != null ? real : Math.min(cost, inCost)) - cost); },
-    refund() { if (done) return; done = true; rq.undo = null; adj(env, ctx, ck, -cost); },
+    settle(u) { if (done) return; done = true; rq.undo = null; const real = realCost(model, u); return adj(env, ctx, ck, (real != null ? real : Math.min(cost, inCost)) - cost); },
+    refund() { if (done) return; done = true; rq.undo = null; return adj(env, ctx, ck, -cost); },
   };
   rq.undo = () => a.refund();
   return a;
@@ -557,8 +558,12 @@ async function metals(h) {
 }
 
 // يمرر رد Claude المتدفق (SSE) للمستخدم كما هو، ويقرأه بنفس الوقت عشان يعرف التوكنز (والرسالة كاملة).
-// في النهاية ينادي onEnd(msg)، ولو رجعت نص ينضاف آخر البث
-function sseTap(body, onEnd) {
+// في النهاية ينادي onEnd(msg)، ولو رجعت نص ينضاف آخر البث.
+// القراءة من Anthropic شغالة لحالها داخل ctx.waitUntil (مو على حسب قراءة المستخدم)، فلو المستخدم سكّر الصفحة أو وقّف الطلب
+// (حتى قبل ما يوصله أول حرف)، نوقف البث من Anthropic ونحسب اللي وصل بدل ما يضيع الحجز. وإذا الصفحة ما قرت شي
+// لمدة STALL_MS والبيانات متكدسة، نعتبرها راحت
+const STALL_MS = 15_000;
+function sseTap(body, onEnd, ctx) {
   const dec = new TextDecoder(), enc = new TextEncoder();
   let buf = '';
   const msg = { blocks: [], usage: null, stop: null, ok: false };
@@ -575,8 +580,14 @@ function sseTap(body, onEnd) {
   // إذا المستخدم وقّف الطلب نص الطريق: نحسب التوكنز اللي وصلت تقريباً (output_tokens يوصل بس في آخر البث)
   const partial = () => { if (!msg.usage || msg.usage.input_tokens == null) { msg.usage = null; return; } let n = 0; for (const b of msg.blocks) if (b) n += (b.text || '').length + (b._json || '').length; msg.usage = { ...(msg.usage || {}), output_tokens: Math.max(+(msg.usage && msg.usage.output_tokens) || 0, Math.ceil(n / 2) + 50) }; };
   const rd = body.getReader();
-  return new ReadableStream({
-    async pull(ctl) {
+  const { readable, writable } = new TransformStream();
+  const w = writable.getWriter();
+  let gone = false, pend = 0, moved = Date.now();
+  w.closed.catch(() => { gone = true; });
+  const put = bytes => { if (gone) return; pend++; w.write(bytes).then(() => { pend--; moved = Date.now(); }, () => { gone = true; }); };
+  const stalled = () => pend > 1 && Date.now() - moved > STALL_MS;
+  const pump = (async () => {
+    for (;;) {
       let value, done;
       try { ({ value, done } = await rd.read()); }
       catch (e) {
@@ -584,35 +595,49 @@ function sseTap(body, onEnd) {
         console.log('sse read failed', String(e && e.message || e));
         finish(); partial(); msg.failed = true;
         try { await onEnd(msg); } catch (x) {}
-        ctl.enqueue(enc.encode('event: error\ndata: ' + JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'stream' } }) + '\n\n'));
-        ctl.close(); return;
+        put(enc.encode('event: error\ndata: ' + JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'stream' } }) + '\n\n'));
+        break;
       }
-      if (!done) { ctl.enqueue(value); feed(dec.decode(value, { stream: true }).replace(/\r\n/g, '\n')); return; }
-      feed(dec.decode() + '\n\n'); finish();
-      if (!msg.ok) partial();
-      let extra = '';
-      try { extra = await onEnd(msg); } catch (e) { console.log('sse end', String(e && e.message || e)); }
-      if (extra) ctl.enqueue(enc.encode(extra));
-      ctl.close();
-    },
-    async cancel(reason) {
-      try { await rd.cancel(reason); } catch (e) {}
-      partial(); msg.cancelled = true;
-      try { await onEnd(msg); } catch (e) {}
-    },
-  });
+      if (done) {
+        feed(dec.decode() + '\n\n'); finish();
+        if (!msg.ok) partial();
+        let extra = '';
+        try { extra = await onEnd(msg); } catch (e) { console.log('sse end', String(e && e.message || e)); }
+        if (extra) put(enc.encode(extra));
+        break;
+      }
+      feed(dec.decode(value, { stream: true }).replace(/\r\n/g, '\n'));
+      put(value);
+      if (gone || stalled()) {
+        // المستخدم وقّف أو راح: نوقف Anthropic (ما يكمل يكتب على حسابنا) ونحسب اللي وصل
+        try { await rd.cancel('client gone'); } catch (e) {}
+        partial(); msg.cancelled = true;
+        try { await onEnd(msg); } catch (e) {}
+        break;
+      }
+    }
+    if (!gone) w.close().catch(() => {});
+  })();
+  if (ctx && ctx.waitUntil) ctx.waitUntil(pump);
+  return readable;
 }
 
 export default {
   // أي استثناء ما انتبهنا له: نرجع الحجز (إذا فيه) ونرد خطأ مع ترويسات CORS عشان الصفحة تعرض رسالة بدل «خطأ في الشبكة»
-  async fetch(req, env, ctx) {
+  // الطلب كامل داخل ctx.waitUntil: لو المستخدم سكّر الصفحة (أو انتهت مهلة الصفحة) بعد ما انحجز المبلغ، Cloudflare يكمل
+  // الطلب (لين 30 ثانية بعد الانقطاع) فتتسوى التسوية أو الإرجاع، بدل ما يوقف الشغل والحجز يبقى محسوب على الفاضي
+  fetch(req, env, ctx) {
     const h = cors(req.headers.get('Origin') || ''), rq = { undo: null };
-    try { return await handle(req, env, ctx, h, rq); }
-    catch (e) {
-      console.log('unhandled', String(e && e.stack || e).slice(0, 500));
-      try { if (rq.undo) rq.undo(); } catch (x) {}
-      return json({ error: 'ai' }, 500, h);
-    }
+    const p = (async () => {
+      try { return await handle(req, env, ctx, h, rq); }
+      catch (e) {
+        console.log('unhandled', String(e && e.stack || e).slice(0, 500));
+        try { if (rq.undo) await rq.undo(); } catch (x) {}
+        return json({ error: 'ai' }, 500, h);
+      }
+    })();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+    return p;
   },
 };
 
@@ -740,12 +765,12 @@ async function handle(req, env, ctx, h, rq) {
       const up = await upstream(env, { model: SHEETS_MODEL, max_tokens: SHEETS_MAX_OUT, system: [{ type: 'text', text: SHEETS_RULES, cache_control: { type: 'ephemeral' } }], tools: SHEETS_TOOL_DEFS, messages: send, ...(stream ? { stream: true } : {}) }, a, h, 'sheets claude error');
       if (up.res) return up.res;
       const r = up.r;
-      // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)، وفي آخره التوقيع
+      // الرد ينكتب أول بأول عند المستخدم (يمرر البث كما هو)، وفي آخره التوقيع. التسوية داخل waitUntil (sseTap)
       if (stream && r.body) { rq.undo = null; return new Response(sseTap(r.body, async msg => {
         a.settle(msg.usage);
         const sig = wantSig(msg.stop, msg.blocks) && !msg.failed && !msg.cancelled ? await sign(msg.blocks.filter(Boolean)) : null;
         return sig ? 'event: adawat\ndata: ' + JSON.stringify({ type: 'adawat_sig', sig }) + '\n\n' : '';
-      }), { status: 200, headers: { ...hx, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } }); }
+      }, ctx), { status: 200, headers: { ...hx, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } }); }
       const data = await upJson(r, a, 'sheets');
       if (!data) return json({ error: 'ai' }, 502, h);
       a.settle(data.usage);
