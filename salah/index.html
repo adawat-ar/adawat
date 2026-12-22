@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9XbksSQcwGw8zU/XpK8CBe2zlDraaST8G70JNklFk0Y=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-XWh+aanycp1AejW0aw+bAOWLU3V4NN0oL/AUdPFdvpo=' 'sha256-3ulYhkmdM2oWf2xRkCS4FyDt8bg9ETAsEph+r3yWECc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-f4b+Gs6uvaX9QiOjZEuCs7hLSEgu00vYnqsF4Av54TQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-1yLuM+Kt8PDaMXpNLMx5ERGT8iL3pIXUtYpAUkiivNM=' 'sha256-3ulYhkmdM2oWf2xRkCS4FyDt8bg9ETAsEph+r3yWECc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مواقيت الصلاة اليوم في السعودية | أدوات</title>
@@ -24,7 +24,7 @@
 
 </div></header>
 <main>
-<style>.pt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.pt .stat{text-align:center}.pt .stat.now{outline:2px solid var(--gold,#d4a94e);background:#fff8e6}</style>
+<style>.ap{font-size:.55em;font-weight:700;margin-inline-start:3px}.pt .stat b,#mdS b,#l3S b{white-space:nowrap}.pt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.pt .stat{text-align:center}.pt .stat.now{outline:2px solid var(--gold,#d4a94e);background:#fff8e6}</style>
 <div class="row"><select id="city" class="field u-f1" aria-label="المدينة"></select><button id="loc">📍 موقعي</button></div>
 <div class="stats s2"><div class="stat"><b id="nx">—</b><span id="nxL">الصلاة الجاية</span></div><div class="stat"><b id="dt" class="u-fs18">—</b><span id="dtH"></span></div></div>
 <div class="pt" id="pt"></div>
@@ -61,6 +61,8 @@ let coords = null, tz = 'Asia/Riyadh', label = '', timer = null;
 const sel = $('city'); CITIES.forEach((c, i) => sel.append(new Option(c[0], i)));
 try { const s = JSON.parse(localStorage.getItem('salah-city') || 'null'); if (s && s.i != null && CITIES[s.i]) sel.value = s.i; } catch (e) {}
 const fmtT = d => d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: tz });
+// الوقت مع ص/م بخط أصغر في نفس السطر
+const fmtH = d => { const s = fmtT(d), m = s.match(/^(.*?)\s*([صم])$/); return m ? m[1] + '<small class="ap">' + m[2] + '</small>' : s; };
 function times(day) {
   const p = A.CalculationMethod.UmmAlQura(); p.madhab = A.Madhab.Shafi;
   const t = new A.PrayerTimes(new A.Coordinates(coords[0], coords[1]), day, p);
@@ -75,7 +77,7 @@ function show() {
   const now = new Date(), today = dayIn(now, tz), t = times(today), keys = Object.keys(NAMES);
   let next = keys.map(k => [k, t[k]]).find(([k, d]) => k !== 'sunrise' && d > now);
   if (!next) { const tm = new Date(today.getTime() + 864e5); next = ['fajr', times(tm).fajr]; }
-  $('pt').innerHTML = keys.map(k => '<div class="stat' + (k === next[0] && t[k] > now ? ' now' : '') + '"><b>' + fmtT(t[k]) + '</b><span>' + NAMES[k] + '</span></div>').join('');
+  $('pt').innerHTML = keys.map(k => '<div class="stat' + (k === next[0] && t[k] > now ? ' now' : '') + '"><b>' + fmtH(t[k]) + '</b><span>' + NAMES[k] + '</span></div>').join('');
   const ms = next[1] - now, hh = Math.floor(ms / 36e5), mm = Math.floor(ms % 36e5 / 6e4), ss = Math.floor(ms % 6e4 / 1000);
   $('nx').textContent = (hh ? hh + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0'); $('nxL').textContent = 'باقي على ' + NAMES[next[0]] + ' (' + fmtT(next[1]) + ')';
   const TD = C.toGDay(ymdOf(today)); $('dt').textContent = gTxt(TD); $('dtH').textContent = hTxt(TD);
@@ -83,7 +85,7 @@ function show() {
   const yd = new Date(today.getTime() - 864e5), tm = new Date(today.getTime() + 864e5);
   const [m0, f1] = now < t.fajr ? [times(yd).maghrib, t.fajr] : [t.maghrib, times(tm).fajr];
   const len = f1 - m0, mid = new Date(m0.getTime() + len / 2), last = new Date(m0.getTime() + len * 2 / 3);
-  $('md').textContent = fmtT(mid); $('l3').textContent = fmtT(last);
+  $('md').innerHTML = fmtH(mid); $('l3').innerHTML = fmtH(last);
   const inLast = now >= last && now < f1;
   $('l3S').classList.toggle('now', inLast); $('mdS').classList.toggle('now', now >= mid && now < last);
   $('qyH').textContent = now < t.fajr ? 'قيام الليل الحين' : 'قيام الليل الليلة';
