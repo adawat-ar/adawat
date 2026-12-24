@@ -1,7 +1,7 @@
 // يخزن صفحات الموقع عشان تفتح حتى بدون إنترنت، ويجيب الجديد أول إذا فيه نت
 // يخزن بس ملفات الموقع نفسه (adawat-ar.com): الصفحات بدون ? في الرابط، والملفات الثابتة (css/js/خطوط/صور) حتى لو فيها ?v=رقم
 // (رقم النسخة). ما يخزن صفحات الدخول (/__/)، ولا ملفات المواقع الثانية (الخطوط والنماذج والسيرفر)، ولا أي رد مكتوب عليه no-store
-const CACHE = 'adawat-v94';
+const CACHE = 'adawat-v95';
 const STATIC = /\.(?:css|js|mjs|json|wasm|woff2?|ttf|otf|png|jpe?g|webp|gif|svg|ico|webmanifest|traineddata|gz)$/i;
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
