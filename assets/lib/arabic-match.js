@@ -508,9 +508,9 @@ export function highlight(text, query, options = {}) {
   if (!src.length) return [];
   if (!q) return [{ text: src.join(''), match: false }];
 
-  // النص بعد التطبيع، ومع كل حرف مكانه في الأصل
+  // النص بعد التطبيع، ومع كل خانة مكان حرفها في الأصل
   let norm = '', map = [];
-  src.forEach((ch, i) => { for (const c of charKey(ch)) { norm += c; map.push(i); } });
+  src.forEach((ch, i) => { const key = charKey(ch); norm += key; for (let u = 0; u < key.length; u++) map.push(i); });   // الإيموجي ياخذ خانتين
 
   const spans = [];
   // 1) تطابق مباشر بعد التطبيع
