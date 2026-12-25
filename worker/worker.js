@@ -917,23 +917,43 @@ async function handle(req, env, ctx, h, rq) {
 
     // فحص الرسائل الجامعية: تحميل دليل الجامعة من رابط يلصقه الطالب (المتصفح ما يقدر يجيبه بسبب CORS)
     if (body.task === 'rasail_fetch') {
-      let u; try { u = new URL(String(body.url || '')); } catch (e) { return json({ error: 'bad' }, 400, h); }
-      if (u.protocol !== 'https:' || u.username || u.password || /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/i.test(u.hostname)) return json({ error: 'bad' }, 400, h);
+      // روابط https عامة بس: بدون عناوين IP أو أسماء داخلية أو منافذ غريبة، ونتحقق من كل تحويل (redirect) لحاله
+      const okUrl = u => {
+        const host = u.hostname.toLowerCase().replace(/\.$/, '');
+        if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return false;
+        if (!host.includes('.') || host.startsWith('[') || host.includes(':') || /^[\d.]+$/.test(host) || /^0x/i.test(host)) return false;
+        if (/(^|\.)(localhost|local|internal|intranet|lan|home|corp|arpa|test|invalid|example)$/.test(host)) return false;
+        if (host.endsWith('workers.dev') || host === 'adawat-ar.com' || host.endsWith('.adawat-ar.com')) return false;
+        return true;
+      };
+      let u; try { u = new URL(String(body.url || '').trim()); } catch (e) { return json({ error: 'bad' }, 400, h); }
+      if (!okUrl(u)) return json({ error: 'bad' }, 400, h);
       const no = await take(env, lightRules(), { task: 'rasail', ip, cost: 0, day, hour });
       if (no) return refuse(no);
-      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 40_000);
-      let r;
-      try { r = await fetch(u.href, { redirect: 'follow', signal: ac.signal, headers: { 'user-agent': 'Mozilla/5.0 (adawat-ar.com guide fetch)' } }); }
-      catch (e) { clearTimeout(tm); return json({ error: 'fetch' }, 502, h); }
-      if (!r.ok) { clearTimeout(tm); return json({ error: 'fetch', status: r.status }, 502, h); }
-      const len = +r.headers.get('content-length') || 0;
-      if (len > 25_000_000) { clearTimeout(tm); return json({ error: 'big' }, 413, h); }
-      const buf = await r.arrayBuffer().catch(() => null); clearTimeout(tm);
-      if (!buf || buf.byteLength > 25_000_000) return json({ error: buf ? 'big' : 'fetch' }, buf ? 413 : 502, h);
-      const b = new Uint8Array(buf.slice(0, 4));
-      const pdf = b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46, zip = b[0] === 0x50 && b[1] === 0x4B;
-      if (!pdf && !zip) return json({ error: 'type' }, 415, h);
-      return new Response(buf, { status: 200, headers: { ...h, 'Content-Type': pdf ? 'application/pdf' : 'application/octet-stream', 'Cache-Control': 'no-store' } });
+      const MAX = 25_000_000, ac = new AbortController(), tm = setTimeout(() => ac.abort(), 40_000);
+      try {
+        let r = null;
+        for (let hop = 0; hop <= 5; hop++) {
+          r = await fetch(u.href, { redirect: 'manual', signal: ac.signal, headers: { 'user-agent': 'Mozilla/5.0 (adawat-ar.com guide fetch)', accept: 'application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,*/*;q=0.5' } });
+          if (r.status >= 300 && r.status < 400) {
+            const loc = r.headers.get('location'); if (!loc || hop === 5) return json({ error: 'fetch' }, 502, h);
+            try { u = new URL(loc, u); } catch (e) { return json({ error: 'fetch' }, 502, h); }
+            if (!okUrl(u)) return json({ error: 'bad' }, 400, h);
+            continue;
+          }
+          break;
+        }
+        if (!r.ok || !r.body) return json({ error: 'fetch', status: r.status }, 502, h);
+        if ((+r.headers.get('content-length') || 0) > MAX) return json({ error: 'big' }, 413, h);
+        // نقرا الملف قطعة قطعة ونوقف إذا تعدى الحد (ما نعتمد على content-length)
+        const reader = r.body.getReader(), parts = []; let size = 0;
+        for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.byteLength; if (size > MAX) { try { await reader.cancel(); } catch (e) {} return json({ error: 'big' }, 413, h); } parts.push(value); }
+        const buf = new Uint8Array(size); let off = 0; for (const p of parts) { buf.set(p, off); off += p.byteLength; }
+        const pdf = buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46, zip = buf[0] === 0x50 && buf[1] === 0x4B;
+        if (!pdf && !zip) return json({ error: 'type' }, 415, h);
+        return new Response(buf, { status: 200, headers: { ...h, 'Content-Type': pdf ? 'application/pdf' : 'application/octet-stream', 'Cache-Control': 'no-store' } });
+      } catch (e) { return json({ error: 'fetch' }, 502, h); }
+      finally { clearTimeout(tm); }
     }
 
     // فحص الرسائل الجامعية: تصنيف العناوين المرشحة
