@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RFIpnsQTLzUUvQrR3pswYdiRASLf51falWgcQdf3AhI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-/tKyD5effnz66oDcijT/WgSR+Pjh0OuDai0IIVTtVPc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+hPdeoVmvcOwUK8NV4bdgmi6muf7b+ETQjSRHgR+S+0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-/tKyD5effnz66oDcijT/WgSR+Pjh0OuDai0IIVTtVPc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -141,12 +141,12 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, kb } from '../common.js?v=76';
-import * as E from './engine.js?v=8';
+import * as E from './engine.js?v=9';
 import * as G from './guide.js?v=1';
 import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
 {
-const RV = 5; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
+const RV = 6; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
 const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };

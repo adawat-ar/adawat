@@ -1,0 +1,18 @@
+{
+  "id": "squ",
+  "name": "جامعة السلطان قابوس (للرسائل الإنجليزية)",
+  "scope": "university",
+  "edition": "Formatting MSc or PhD thesis at Sultan Qaboos University (نسخة الموقع 2019)",
+  "reviewed": "2026-12-25",
+  "source": "https://www.squ.edu.om/Portals/10/DNNGalleryPro/uploads/2019/4/23/ThesisFormat3.pdf",
+  "langs": ["en"],
+  "langNote": "دليل جامعة السلطان قابوس هذا للرسائل المكتوبة بالإنجليزي.",
+  "pageOffset": 0,
+  "rules": [
+    { "id": "paper", "status": "confirmed", "value": { "w": 21, "h": 29.7 }, "page": 6, "note": "A white A4 paper" },
+    { "id": "margin_bind", "status": "confirmed", "value": 4, "side": { "en": "left" }, "acceptOther": false, "page": 5, "note": "4 cm inside margin (left side in English) to accommodate binding" },
+    { "id": "margin_other", "status": "confirmed", "sides": { "top": 2.5, "bottom": 3.75 }, "opp": 2.5, "page": 5, "note": "2.5 سم أعلى والجهة الخارجية، و3.75 سم أسفل" },
+    { "id": "page_number", "status": "confirmed", "value": "bottom-center", "page": 6, "note": "The page number is placed at the center of the bottom margin" }
+  ],
+  "notActive": ["الخط: الدليل يسمح بأي خط بشرط يكون واحد في الرسالة كلها", "التباعد: ثابت 18 نقطة في القالب (مو مضاعف أسطر)"]
+}
