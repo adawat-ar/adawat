@@ -9,9 +9,14 @@
      "ready": true
     },
     {
-     "id": null,
+     "id": "imamu",
      "name": "جامعة الإمام محمد بن سعود الإسلامية",
-     "ready": false
+     "ready": true
+    },
+    {
+     "id": "kfu_edu",
+     "name": "جامعة الملك فيصل (كلية التربية)",
+     "ready": true
     },
     {
      "id": null,
@@ -45,17 +50,12 @@
     },
     {
      "id": null,
-     "name": "جامعة الملك فيصل",
+     "name": "جامعة الأمير سطام بن عبدالعزيز (كلية التربية)",
      "ready": false
     },
     {
      "id": null,
-     "name": "جامعة الأمير سطام بن عبدالعزيز",
-     "ready": false
-    },
-    {
-     "id": null,
-     "name": "جامعة الإمام عبدالرحمن بن فيصل",
+     "name": "جامعة الإمام عبدالرحمن بن فيصل (كلية التربية)",
      "ready": false
     },
     {
@@ -139,9 +139,9 @@
    "name": "قطر",
    "unis": [
     {
-     "id": null,
+     "id": "hbku",
      "name": "جامعة حمد بن خليفة",
-     "ready": false
+     "ready": true
     }
    ]
   },
@@ -208,9 +208,9 @@
    "name": "فلسطين",
    "unis": [
     {
-     "id": null,
+     "id": "najah",
      "name": "جامعة النجاح الوطنية",
-     "ready": false
+     "ready": true
     }
    ]
   },

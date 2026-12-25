@@ -50,8 +50,8 @@ const FRONT = [
   ['basmala', /^بسم الله الرحمن الرحيم$/],
   ['approval', /^(اجازة الرسالة|الاجازة|صفحة الاجازة|نموذج اجازة الرسالة|examination committee approval|approval page)$/i],
   ['dedication', /^(الاهداء|اهداء|dedication)$/i],
-  ['thanks', /^(الشكر والتقدير|شكر وتقدير|الشكر والعرفان|شكر وعرفان|الشكر|acknowledgements?)$/i],
-  ['abs_ar', /^(المستخلص|الملخص|مستخلص الدراسة|ملخص الدراسة|مستخلص الرسالة|ملخص الرسالة|المستخلص باللغة العربية)$/],
+  ['thanks', /^(الشكر والتقدير|شكر وتقدير|الشكر والعرفان|شكر وعرفان|الشكر|acknowledge?ments?)$/i],
+  ['abs_ar', /^(المستخلص|الملخص|مستخلص الدراسة|ملخص الدراسة|مستخلص الرسالة|ملخص الرسالة|المستخلص باللغة العربية|المستخلص العربي|الملخص العربي|الملخص باللغة العربية|arabic abstract)$/i],
   ['abs_en', /^(abstract|english abstract)$/i],
   ['toc', /^(قائمة المحتويات|فهرس المحتويات|المحتويات|الفهرس|table of contents|contents)$/i],
   ['los', /^(قائمة الرموز.*|قائمة المصطلحات.*|قائمة المختصرات.*|list of (symbols|abbreviations).*)$/i],
@@ -396,7 +396,7 @@ export function analyze(m, rules, opts = {}) {
   // رقم الصفحة
   const pn = R_('page_number');
   if (pn) {
-    const want = posOf(pn.value);
+    const want = posOf(pn.value, opts.lang || 'ar');
     const r = pageNumberState(m, want);
     if (!r.any) add({ rule: 'page_number', title: 'رقم الصفحة', found: 'ما فيه أرقام صفحات', expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
     else if (r.bad.length) add({ rule: 'page_number', title: 'مكان رقم الصفحة', found: r.bad[0], expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
@@ -539,15 +539,16 @@ export function candidates(m, opts = {}) {
   const out = [];
   for (const b of m.blocks) {
     if (!b.p || b.empty || !b.key || b.tocEntry || b.tocLike) continue;
-    if (b.src === 'pattern' || b.src === 'style') continue;
+    // الأبواب اللي عرفها الكود نرسلها للنموذج عشان يشوف حدود الأبواب، بس ما ناخذ رده عليها
+    const known = b.src === 'pattern' || b.src === 'style' || !!b.h1b;
     if (/^(caption_table|caption_figure|quran|refs_sub|toc_entry|lot_entry|lof_entry)$/.test(b.role)) continue;
     if (b.region === 'cover' && b.i < 60 && !m.lost.length) continue;
     const t = b.text.trim(), n = words(t);
     if (n > 15 || t.length > 150) continue;
     const size = paraSize(m, b), bold = isBoldPara(m, b.el), center = jcOf(m, b.el) === 'center';
     const looks = bold || (size && base && size > base + 0.5) || (center && b.region !== 'cover') || (/[:：؟?][\s\-ـ()]*$/.test(t) && n <= 8);
-    if (!looks && b.role !== 'h2') continue;
-    out.push({ key: b.key, i: b.i, t: t.slice(0, 150), b: bold, s: size || 0, c: center, pb: startsPage(m, b.i), n, role: b.role });
+    if (!looks && b.role !== 'h2' && !known) continue;
+    out.push({ key: b.key, i: b.i, t: t.slice(0, 150), b: bold, s: size || 0, c: center, pb: startsPage(m, b.i), n, role: b.role, known });
   }
   return { base, lang, items: out.slice(0, 400), more: out.length > 400 };
 }
@@ -563,6 +564,7 @@ export function mergeRuns(items, runs) {
   const per = runs.filter(Boolean).map(r => { const o = {}; for (const l of r) o[l.id] = { type: MAPT(l.type), conf: l.conf }; return o; });
   const labels = {};
   items.forEach((it, id) => {
+    if (it.known) return;
     const vs = per.map(p => p[id]).filter(Boolean); if (!vs.length) return;
     const head = vs.filter(v => v.type !== 'body');
     if (head.length) {
@@ -581,6 +583,9 @@ const SENT = /^(و[\u0621-\u064A]|ف[\u0621-\u064A]{3,}|هناك|هنالك|تو
 export function promote(m, labels) {
   // إذا الرسالة فيها أبواب مسماة («الباب الأول»، «الفصل الثاني») عرفها الكود، فباقي العناوين فرعية
   m.labels = {}; classify(m);
+  // الأبواب اللي عرفها الكود من نصها أو نمطها ما نغيرها برد النموذج
+  labels = Object.assign({}, labels);
+  for (const b of m.blocks) if (b.key && (b.src === 'pattern' || b.src === 'style' || b.h1b) && labels[b.key] && labels[b.key].conf !== 1) delete labels[b.key];
   const named = m.blocks.filter(b => b.role === 'h1' && (b.src === 'pattern' || b.src === 'style') && !b.h1b).length;
   if (named >= 2) { labels = Object.assign({}, labels); for (const k in labels) if (labels[k].type === 'h1' && labels[k].conf !== 1) labels[k] = Object.assign({}, labels[k], { type: 'h2' }); }
   m.labels = labels; classify(m);
@@ -650,7 +655,7 @@ function textDiffs(m, b, pl, spec) {
     const rl = langOf(t); if (!rl || rl !== pl) continue;
     const ch = rprChain(m, r, b.el);
     const fk = pl === 'ar' ? 'cs' : 'ascii', sk = pl === 'ar' ? 'szCs' : 'sz', bk = pl === 'ar' ? 'bCs' : 'b';
-    if (spec.font) { const f = runProp(m, ch, fk); if (!f || f.trim().toLowerCase() !== spec.font.toLowerCase()) { if (!seen.has('font')) { seen.add('font'); out.push({ prop: 'font', found: 'الخط ' + (f || 'غير محدد'), expected: spec.font }); } } }
+    if (spec.font) { const f = runProp(m, ch, fk), ok = [].concat(spec.font).map(x => x.toLowerCase()); if (!f || !ok.includes(f.trim().toLowerCase())) { if (!seen.has('font')) { seen.add('font'); out.push({ prop: 'font', found: 'الخط ' + (f || 'غير محدد'), expected: [].concat(spec.font).join(' أو ') }); } } }
     if (spec.size) { const s = runProp(m, ch, sk); if (Math.abs(s - spec.size) > 0.01) { if (!seen.has('size')) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: 'حجم ' + spec.size }); } } }
     if (spec.bold != null) { const v = runProp(m, ch, bk); if (v !== spec.bold) { if (!seen.has('bold')) { seen.add('bold'); out.push({ prop: 'bold', found: v ? 'عريض' : 'مو عريض', expected: spec.bold ? 'عريض' : 'بدون عريض' }); } } }
   }
@@ -669,7 +674,7 @@ function inQuran(r, p) {
 }
 
 function pageNumberState(m, want = { kind: 'footer', align: 'center' }) {
-  const bad = []; let any = false;
+  const bad = []; let any = false; const kinds = new Set();
   const types = ['default', 'first', 'even'];
   const cur = { header: {}, footer: {} };
   const evenOn = m.settings && kid(m.settings.documentElement, 'evenAndOddHeaders');
@@ -682,16 +687,17 @@ function pageNumberState(m, want = { kind: 'footer', align: 'center' }) {
       const part = m.parts[cur[kind][t]]; if (!part) continue;
       for (const p of all(part.doc.documentElement, 'p')) {
         if (!hasPageField(p)) continue;
-        any = true;
+        any = true; kinds.add(kind);
         const al = physAlign(m, p);
-        if (kind !== want.kind || al !== want.align) bad.push(posName({ kind, align: al }));
+        if ((want.kind !== 'any' && kind !== want.kind) || al !== want.align) bad.push(posName({ kind, align: al }));
       }
     }
   }
-  return { any, bad };
+  return { any, bad, kinds };
 }
-const posOf = v => { const [a, b] = String(v || 'bottom-center').split('-'); return { kind: a === 'top' ? 'header' : 'footer', align: b || 'center' }; };
-const posName = p => (p.kind === 'header' ? 'أعلى الصفحة' : 'أسفل الصفحة') + (p.align === 'center' ? ' في الوسط' : p.align === 'left' ? ' على اليسار' : ' على اليمين');
+// المكان: «bottom-center»، أو «any-center» إذا الدليل حدد الوسط بس، أو { ar, en } إذا يختلف حسب لغة الرسالة
+const posOf = (v, lang) => { if (v && typeof v === 'object') v = v[lang] || v.ar || v.en; const [a, b] = String(v || 'bottom-center').split('-'); return { kind: a === 'top' ? 'header' : a === 'any' ? 'any' : 'footer', align: b || 'center' }; };
+const posName = p => (p.kind === 'header' ? 'أعلى الصفحة' : p.kind === 'any' ? 'في وسط الصفحة (أعلى أو أسفل)' : 'أسفل الصفحة') + (p.kind === 'any' ? '' : p.align === 'center' ? ' في الوسط' : p.align === 'left' ? ' على اليسار' : ' على اليمين');
 // المحاذاة الفعلية على الورقة (في الفقرة العربية «left» يعني بداية السطر = اليمين)
 function physAlign(m, p) {
   if (all(p, 'ptab').some(t => att(t, 'alignment') === 'center')) return 'center';
@@ -753,7 +759,12 @@ export async function fix(m, rules, opts = {}) {
   const fw = fitWide(m);
   if (fw.nt || fw.ni) done.push('صغّرنا ' + [fw.nt ? (fw.nt === 1 ? 'جدول' : fw.nt === 2 ? 'جدولين' : fw.nt + ' جداول') : '', fw.ni ? (fw.ni === 1 ? 'صورة' : fw.ni === 2 ? 'صورتين' : fw.ni + ' صور') : ''].filter(Boolean).join(' و') + ' كانت أعرض من النص، وحافظنا على نسبها');
   // 4) رقم الصفحة
-  if (R_('page_number') && has('page_number')) { const want = posOf(R_('page_number').value); fixPageNumbers(m, want); done.push('حطينا رقم الصفحة ' + posName(want)); }
+  if (R_('page_number') && has('page_number')) {
+    const want = posOf(R_('page_number').value, lang);
+    // الدليل حدد الوسط بس: نخلي الرقم في مكانه (أعلى أو أسفل) ونوسّطه
+    if (want.kind === 'any') { const st = pageNumberState(m, want); want.kind = st.kinds.size === 1 && st.kinds.has('header') ? 'header' : 'footer'; }
+    fixPageNumbers(m, want); done.push('حطينا رقم الصفحة ' + posName(want));
+  }
 
   // 5) أنماط العناوين (عشان الفهرس التلقائي ولوحة التنقل)
   if (m.needUpdate) { headingStyles(m); classify(m); }
@@ -784,6 +795,8 @@ export async function fix(m, rules, opts = {}) {
   }
   if (nf) done.push('صلحنا الخط والحجم والتباعد في ' + nf + ' فقرة');
 
+  // إعداد ناقص في بعض الملفات (zoom بدون نسبة) نكمله عشان الملف يطابق المواصفة
+  if (m.settings) for (const z of all(m.settings.documentElement, 'zoom')) if (att(z, 'percent') == null) { setAtt(z, 'percent', 100); m.files['word/settings.xml'] = m.settings; }
   // 8) حدّث الحقول عند فتح الملف
   if (m.needUpdate && m.settings) { const u = ensureSettings(m, 'updateFields'); setAtt(u, 'val', 'true'); }
 
@@ -928,7 +941,10 @@ function applyText(m, b, pl, spec) {
     const f = ensure(rp, 'rFonts', RPR_ORDER);
     for (const k of ['asciiTheme', 'hAnsiTheme', 'cstheme', 'csTheme']) if (f.hasAttributeNS(W, k)) f.removeAttributeNS(W, k);
     const setAr = pl === 'ar' || !hasLat, setLat = pl === 'en' || !hasLat;
-    if (spec.font) { if (pl === 'ar' || !hasAr) setAtt(f, 'cs', spec.font); if (setLat || pl === 'en') { setAtt(f, 'ascii', spec.font); setAtt(f, 'hAnsi', spec.font); } }
+    // إذا الدليل يقبل أكثر من خط: نخلي خطه إذا هو واحد منها، وإلا نحط أول خط
+    let font = spec.font;
+    if (Array.isArray(font)) { const cur = runProp(m, rprChain(m, r, b.el), pl === 'ar' ? 'cs' : 'ascii'); font = cur && font.map(x => x.toLowerCase()).includes(cur.trim().toLowerCase()) ? null : font[0]; }
+    if (font) { if (pl === 'ar' || !hasAr) setAtt(f, 'cs', font); if (setLat || pl === 'en') { setAtt(f, 'ascii', font); setAtt(f, 'hAnsi', font); } }
     if (spec.size) { if (pl === 'ar' || !hasAr) setAtt(ensure(rp, 'szCs', RPR_ORDER), 'val', Math.round(spec.size * 2)); if (setLat || pl === 'en') setAtt(ensure(rp, 'sz', RPR_ORDER), 'val', Math.round(spec.size * 2)); }
     if (spec.bold != null) { setAtt(ensure(rp, 'b', RPR_ORDER), 'val', spec.bold ? 1 : 0); setAtt(ensure(rp, 'bCs', RPR_ORDER), 'val', spec.bold ? 1 : 0); }
     void setAr;
