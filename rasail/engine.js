@@ -526,6 +526,33 @@ function paraSize(m, b) {
   for (const r of runsOf(b.el)) { const t = runText(r); if (!t.trim()) continue; const l = langOf(t) || 'ar'; const s = runProp(m, rprChain(m, r, b.el), l === 'ar' ? 'szCs' : 'sz'); if (t.length > len) { len = t.length; best = s; } }
   return best;
 }
+// سطر له نفس شكل عنوانين فرعيين أو أكثر في نفس الباب: نعتبره عنوان فرعي ونطلب من الطالب يتأكد
+// جمل تمهيدية (مو عناوين): تنتهي بكلمة ربط قبل النقطتين، أو تبدأ بواو أو فعل
+const INTRO = /(^|\s)(ما يلي|بما يلي|ما يأتي|ما ياتي|الآتي|الاتي|الآتية|الاتية|بالآتي|التالي|التالية|هي|هو|هما|وهي|وهما|كالآتي|كالاتي|يلي|منها|يتضمن|تتضمن|إلى|الى|في|من خلال|بياناته|بالتالي)\s*[:：\-ـ()]*\s*$/;
+const SENT = /^(و[\u0621-\u064A]|ف[\u0621-\u064A]{3,}|هناك|هنالك|توجد|يوجد|تشمل|يشمل|يمكن|تتلخص|يتأثر|تتأثر|بعد|بعدها|إما|اما|أما|ثم|كما|لذا|لذلك|حيث)/;
+export function promote(m, labels) {
+  m.labels = labels; classify(m);
+  const cnt = {};
+  for (const b of m.blocks) if (b.p && words(b.text) > 20) { const s = paraSize(m, b); if (s) cnt[s] = (cnt[s] || 0) + words(b.text); }
+  const base = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 0;
+  const sig = b => { const t = b.text.trim(); return [isBoldPara(m, b.el) ? 1 : 0, paraSize(m, b), jcOf(m, b.el) === 'center' ? 1 : 0, /[:：][\s\-ـ()]*$/.test(t) ? 1 : 0, /^\s*[(\[].*[)\]]\s*$/.test(t) ? 1 : 0].join('|'); };
+  const plain = s => { const [b, sz, , col, par] = s.split('|'); return b === '0' && +sz <= base + 0.5 && col === '0' && par === '0'; };
+  const groups = {};
+  for (const b of m.blocks) if (b.p && b.role === 'h2') { const k = b.chapter + '#' + sig(b); groups[k] = (groups[k] || 0) + 1; }
+  const out = Object.assign({}, labels);
+  let n = 0;
+  for (const b of m.blocks) {
+    if (!b.p || b.empty || !b.key || b.tocEntry || b.tocLike) continue;
+    if (!/^(body|other)$/.test(b.role)) continue;
+    if (labels[b.key] && labels[b.key].conf === 1) continue; // الطالب حدده
+    const t = b.text.trim(), w = words(t);
+    if (w > 10 || t.length > 90 || /[.!،,]\s*$/.test(t) || /[.،]\s+\S/.test(t) || INTRO.test(t) || SENT.test(norm(t))) continue;
+    const s = sig(b); if (plain(s)) continue;
+    if ((groups[b.chapter + '#' + s] || 0) >= 2) { out[b.key] = { type: 'h2', conf: 0.5, promoted: true }; n++; }
+  }
+  return { labels: out, promoted: n };
+}
+
 // قائمة العناوين اللي انعرفت، عشان الطالب يراجعها قبل الفحص
 export function outline(m, opts = {}) {
   m.labels = opts.labels || null;
