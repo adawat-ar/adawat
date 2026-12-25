@@ -775,7 +775,10 @@ export async function fix(m, rules, opts = {}) {
   // إعادة الفحص على الملف الجديد
   const m2 = await load(bytes, m.env);
   const after = analyze(m2, rules, opts);
-  return { bytes, done, before, after, tocUpdated: !!m.needUpdate };
+  // اللي باقي يحتاج يد الطالب: تعليقات داخل الملف المصلّح
+  let out = bytes;
+  if (opts.comments !== false && after.issues.length) { annotate(m2, after.issues, rules); out = await save(m2); }
+  return { bytes: out, done, before, after, tocUpdated: !!m.needUpdate };
 }
 
 function ensureSettings(m, name) {
@@ -1027,6 +1030,60 @@ function captionStyle(m) {
   m.styles.documentElement.appendChild(s);
   index(m);
   return 'AdawatTableTitle';
+}
+
+// ---------- التعليقات داخل ملف Word ----------
+// كل غلط يصير تعليق عند الفقرة نفسها (والغلط اللي يخص الصفحة كلها عند أول فقرة). النص نفسه ما يتغير
+export function annotate(m, issues, rules) {
+  if (!issues.length) return 0;
+  let cdoc = null, path = 'word/comments.xml';
+  for (const r of Array.from(m.rels.getElementsByTagNameNS(PR, 'Relationship'))) if (/\/comments$/.test(r.getAttribute('Type') || '')) { path = 'word/' + r.getAttribute('Target').replace(/^\/?word\//, ''); cdoc = m.files[path] || null; }
+  if (!cdoc) {
+    const f = m.zip.file(path);
+    if (f && m.commentsXml) cdoc = new m.env.DOMParser().parseFromString(m.commentsXml, 'application/xml');
+  }
+  if (!cdoc) {
+    cdoc = new m.env.DOMParser().parseFromString('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments xmlns:w="' + W + '"></w:comments>', 'application/xml');
+    if (!m.zip.file(path)) {
+      const rel = m.rels.createElementNS(PR, 'Relationship'); rel.setAttribute('Id', 'rIdAdawatComments'); rel.setAttribute('Type', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments'); rel.setAttribute('Target', 'comments.xml');
+      m.rels.documentElement.appendChild(rel); m.files['word/_rels/document.xml.rels'] = m.rels;
+      const ov = m.ct.createElementNS(CT, 'Override'); ov.setAttribute('PartName', '/word/comments.xml'); ov.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml');
+      m.ct.documentElement.appendChild(ov); m.files['[Content_Types].xml'] = m.ct;
+    }
+  }
+  m.files[path] = cdoc;
+  let id = 0; for (const c of all(cdoc.documentElement, 'comment')) id = Math.max(id, +att(c, 'id') + 1);
+  const first = m.blocks.find(b => b.p && !b.empty);
+  const date = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  let n = 0;
+  for (const x of issues) {
+    const b = (x.paras && x.paras.length ? m.blocks[x.paras[0]] : null) || first;
+    if (!b || !b.p) continue;
+    const kind = x.kind === 'warn' ? 'تنبيه' : x.kind === 'suggest' ? 'اقتراح' : 'مخالفة';
+    const extra = x.paras && x.paras.length > 1 ? ' (ونفس الشي في ' + (x.paras.length - 1) + ' فقرة ثانية)' : '';
+    const srcTxt = x.src && x.src.page ? ' المصدر: ' + (x.src.mine ? 'دليلك' : 'دليل الجامعة') + ' ص ' + x.src.page + '.' : '';
+    const text = kind + ' · ' + x.title + ': ' + x.found + '. المطلوب: ' + x.expected + extra + '.' + srcTxt;
+    const c = mk(cdoc, 'comment', { id, author: 'أدوات', initials: 'أ', date });
+    const cp = mk(cdoc, 'p'); const cpp = mk(cdoc, 'pPr'); cpp.appendChild(mk(cdoc, 'bidi')); cp.appendChild(cpp);
+    const cr = mk(cdoc, 'r'); const crp = mk(cdoc, 'rPr'); crp.appendChild(mk(cdoc, 'rtl')); cr.appendChild(crp);
+    const t = mk(cdoc, 't'); t.setAttribute('xml:space', 'preserve'); t.textContent = text; cr.appendChild(t); cp.appendChild(cr); c.appendChild(cp);
+    cdoc.documentElement.appendChild(c);
+    // في الفقرة: بداية التعليق ونهايته والإشارة له
+    const p = b.el, doc = p.ownerDocument;
+    const st = mk(doc, 'commentRangeStart', { id }), en = mk(doc, 'commentRangeEnd', { id });
+    const pp = kid(p, 'pPr');
+    p.insertBefore(st, pp ? pp.nextSibling : p.firstChild);
+    p.appendChild(en);
+    const rr = mk(doc, 'r'); rr.appendChild(mk(doc, 'commentReference', { id })); p.appendChild(rr);
+    id++; n++;
+  }
+  return n;
+}
+// نسخة من الملف الأصلي فيها الأغلاط كتعليقات (بدون تصليح)
+export async function commented(m, rules, opts = {}) {
+  const r = analyze(m, rules, opts);
+  const n = annotate(m, r.issues, rules);
+  return { bytes: await save(m), count: n, report: r };
 }
 
 async function save(m) {
