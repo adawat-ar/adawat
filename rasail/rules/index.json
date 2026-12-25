@@ -19,14 +19,29 @@
      "ready": true
     },
     {
-     "id": null,
-     "name": "جامعة الملك سعود",
-     "ready": false
+     "id": "tu",
+     "name": "جامعة الطائف",
+     "ready": true
     },
     {
-     "id": null,
-     "name": "جامعة الطائف",
-     "ready": false
+     "id": "uqu",
+     "name": "جامعة أم القرى (عمادة الدراسات العليا)",
+     "ready": true
+    },
+    {
+     "id": "uqu_edu",
+     "name": "جامعة أم القرى (كلية التربية، بحث التخرج للماجستير)",
+     "ready": true
+    },
+    {
+     "id": "ksu",
+     "name": "جامعة الملك سعود (عمادة الدراسات العليا، للرسائل الإنجليزية)",
+     "ready": true
+    },
+    {
+     "id": "ksu_arts",
+     "name": "جامعة الملك سعود (كلية الآداب)",
+     "ready": true
     },
     {
      "id": null,
@@ -36,11 +51,6 @@
     {
      "id": null,
      "name": "جامعة الجوف",
-     "ready": false
-    },
-    {
-     "id": null,
-     "name": "جامعة أم القرى",
      "ready": false
     },
     {
@@ -60,7 +70,7 @@
     },
     {
      "id": null,
-     "name": "جامعة نجران",
+     "name": "جامعة نجران (ماجستير أصول الفقه)",
      "ready": false
     },
     {
@@ -226,9 +236,9 @@
    "name": "مصر",
    "unis": [
     {
-     "id": null,
+     "id": "alexu",
      "name": "جامعة الإسكندرية",
-     "ready": false
+     "ready": true
     },
     {
      "id": null,
@@ -259,9 +269,9 @@
    "name": "الجزائر",
    "unis": [
     {
-     "id": null,
-     "name": "جامعة قسنطينة 3",
-     "ready": false
+     "id": "const3",
+     "name": "جامعة قسنطينة 3 (أطروحة الدكتوراه)",
+     "ready": true
     }
    ]
   },
