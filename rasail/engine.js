@@ -468,8 +468,6 @@ export function analyze(m, rules, opts = {}) {
     const diffs = Array.from(g.diffs.values());
     const inName = x => x === 'en' ? 'الكلمات الإنجليزية' : 'الكلمات العربية';
     if (g.innerWarn) { add({ kind: 'warn', rule: r.id, title: inName(g.innerWarn.ol) + ' داخل ' + r.title, found: 'حجمها ' + g.innerWarn.size + ' والنص ' + g.spec.size, expected: 'الدليل ما حدد حجمها، راجعها إذا تبيها بحجم النص', where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r) }); continue; }
-    // قاعدة صياغتها في الدليل تحتمل أكثر من معنى: ننبّه ونعطي نص الدليل، وما نصلّح تلقائي
-    if (r.warnOnly) { add({ kind: 'warn', rule: r.id, title: r.title, found: diffs.map(x => x.found).join('، '), expected: diffs.map(x => x.expected).join('، ') + ' حسب الدليل، راجعها', where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r) }); continue; }
     add({ rule: r.id, title: g.inner ? r.title + ' (' + inName(g.inner) + ' داخل النص)' : r.title, found: diffs.map(x => x.found).join('، '), expected: diffs.map(x => x.expected).join('، '), where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r), lang: g.pl });
   }
 
@@ -846,7 +844,7 @@ export async function fix(m, rules, opts = {}) {
   const fl = opts.unify ? frontLike(m, rules, lang) : null;
   if (fl) for (const b of fl.blocks) applyText(m, b, lang, fl.spec);
   if (fl) done.push('وحّدنا ' + (fl.blocks.length === 1 ? 'عنوان قسم' : fl.blocks.length === 2 ? 'عنوانين' : fl.blocks.length + ' عناوين') + ' مع تنسيق عناوين الفصول');
-  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'text' && !r.warnOnly)) for (const b of m.blocks) {
+  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'text')) for (const b of m.blocks) {
     if (!b.p || !rule.roles.includes(b.role)) continue;
     const pl = b.role === 'ref' ? b.refLang : (langOf(b.text) || lang);
     const spec = rule[pl]; if (!spec) continue;
