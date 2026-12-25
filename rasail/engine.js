@@ -797,7 +797,7 @@ export async function fix(m, rules, opts = {}) {
     if (lr === 'auto' && line != null && Math.abs(+line / 240 - rule.line) < 0.02) continue;
     const sp = ensure(pPrOf(b.el, true), 'spacing', PPR_ORDER); setAtt(sp, 'line', Math.round(rule.line * 240)); setAtt(sp, 'lineRule', 'auto'); nf++;
   }
-  if (nf) done.push('صلحنا الخط والحجم والتباعد في ' + nf + ' فقرة');
+  if (nf) done.push('صلحنا الخط والحجم والتباعد في ' + (nf === 1 ? 'فقرة وحدة' : nf === 2 ? 'فقرتين' : nf <= 10 ? nf + ' فقرات' : nf + ' فقرة'));
 
   // إعداد ناقص في بعض الملفات (zoom بدون نسبة) نكمله عشان الملف يطابق المواصفة
   if (m.settings) for (const z of all(m.settings.documentElement, 'zoom')) if (att(z, 'percent') == null) { setAtt(z, 'percent', 100); m.files['word/settings.xml'] = m.settings; }
