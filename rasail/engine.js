@@ -240,6 +240,13 @@ function classify(m) {
     }
     const pat = !lab && !b.empty && !tocLike && !b.tocEntry && words(b.text) <= 16 && (CHAPTER.test(b.n) || CHAPTER_EN.test(b.n));
     const sty = !lab && lvl && lvl[1] === '1' && !b.empty && !b.tocEntry && region !== 'cover';
+    // «الفصل الرابع» وبعده عنوان الفصل في سطر لحاله: نفس الباب
+    const prevH1 = (() => { for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (c.tbl) return false; if (c.empty) continue; return c.role === 'h1' && !c.h1b && words(c.text) <= 4; } return false; })();
+    if ((lab === 'h1' || pat || sty) && prevH1 && region === 'chapter' && words(b.text) <= 16) {
+      chapterTitle = (chapterTitle + ': ' + b.text.trim()); b.role = 'h1'; b.h1b = true; b.src = lab ? 'label' : pat ? 'pattern' : 'style'; b.region = region; b.chapter = chapter; b.chapterTitle = chapterTitle;
+      for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (!c.empty) { c.chapterTitle = chapterTitle; break; } }
+      continue;
+    }
     if (lab === 'h1' || pat || sty) {
       chapter++; region = 'chapter'; chapterTitle = b.text.trim(); sub = ''; used = 0;
       b.role = 'h1'; b.src = lab ? 'label' : pat ? 'pattern' : 'style'; b.region = region; b.chapter = chapter; b.chapterTitle = chapterTitle;
@@ -423,7 +430,7 @@ export function analyze(m, rules, opts = {}) {
 
   // بداية الباب في صفحة جديدة
   const cnp = R_('chapter_new_page');
-  if (cnp) for (const b of m.blocks) if (b.role === 'h1' && !startsPage(m, b.i)) add({ rule: 'chapter_new_page', title: 'بداية الباب', found: 'يبدأ وسط الصفحة', expected: 'يبدأ في صفحة جديدة', where: where(b), paras: [b.i], src: src(cnp) });
+  if (cnp) for (const b of m.blocks) if (b.role === 'h1' && !b.h1b && !startsPage(m, b.i)) add({ rule: 'chapter_new_page', title: 'بداية الباب', found: 'يبدأ وسط الصفحة', expected: 'يبدأ في صفحة جديدة', where: where(b), paras: [b.i], src: src(cnp) });
   // كل قائمة في صفحة مستقلة
   const lnp = R_('lists_new_page');
   if (lnp) for (const b of m.blocks) if (b.role === 'front_h' && ['toc', 'lot', 'lof', 'los'].includes(b.front) && !startsPage(m, b.i)) add({ rule: 'lists_new_page', title: NAMES[b.front], found: 'في نفس الصفحة مع اللي قبلها', expected: 'في صفحة مستقلة', where: NAMES[b.front], paras: [b.i], src: src(lnp) });
@@ -473,8 +480,8 @@ export function analyze(m, rules, opts = {}) {
   }
   const div = R_('chapter_divider');
   if (div) {
-    const no = m.blocks.filter(b => b.role === 'h1').filter(h => { for (let k = h.i + 1; k < m.blocks.length; k++) { const c = m.blocks[k]; if (c.tbl) return true; if (c.empty) continue; if (startsPage(m, k)) return false; if (c.role === 'body' || c.role === 'h2' || c.role === 'caption_table') return true; } return false; });
-    if (no.length) add({ kind: 'warn', rule: 'chapter_divider', title: 'صفحة فاصل قبل الباب', found: no.length === m.blocks.filter(b => b.role === 'h1').length ? 'ما لقينا صفحات فاصلة' : 'ناقصة قبل ' + no.map(h => '«' + snippet(h.text) + '»').join('، '), expected: 'عنوان كل باب في صفحة مستقلة قبله، وما ينكتب عليها رقم', where: 'الأبواب', src: src(div) });
+    const no = m.blocks.filter(b => b.role === 'h1' && !b.h1b).filter(h => { for (let k = h.i + 1; k < m.blocks.length; k++) { const c = m.blocks[k]; if (c.tbl) return true; if (c.empty) continue; if (startsPage(m, k)) return false; if (c.role === 'body' || c.role === 'h2' || c.role === 'caption_table') return true; } return false; });
+    if (no.length) add({ kind: 'warn', rule: 'chapter_divider', title: 'صفحة فاصل قبل الباب', found: no.length === m.blocks.filter(b => b.role === 'h1' && !b.h1b).length ? 'ما لقينا صفحات فاصلة' : 'ناقصة قبل ' + no.map(h => '«' + snippet(h.text) + '»').join('، '), expected: 'عنوان كل باب في صفحة مستقلة قبله، وما ينكتب عليها رقم', where: 'الأبواب', src: src(div) });
   }
   // اللي ما قدرنا نعرف نوعه
   for (const l of m.lost.filter(l => !l.page)) add({ kind: 'warn', rule: 'unknown', title: 'ما عرفنا وين ينتهي قسم «' + (NAMES[l.region] || l.region) + '»', found: 'من «' + snippet(m.blocks[l.i].text) + '» ما قدرنا نعرف نوع الفقرات', expected: 'ما فحصناها لين أول عنوان نعرفه (باب أو قسم). تأكد إن عناوين الأبواب مكتوبة نص عادي مثل «الفصل الأول»', where: NAMES[l.region] || '', paras: [l.i] });
@@ -486,7 +493,7 @@ export function analyze(m, rules, opts = {}) {
 
   const pos = x => x.paras && x.paras.length ? Math.min(...x.paras) + 1 : 0;
   issues.sort((a, b) => (a.kind === 'warn') - (b.kind === 'warn') || pos(a) - pos(b));
-  return { issues, blocks: m.blocks.length, chapters: m.blocks.filter(b => b.role === 'h1').length, unsure: m.blocks.filter(b => b.role === 'other').length };
+  return { issues, blocks: m.blocks.length, chapters: m.blocks.filter(b => b.role === 'h1' && !b.h1b).length, unsure: m.blocks.filter(b => b.role === 'other').length };
 }
 
 // ---------- العناوين المرشحة للنموذج ----------
@@ -508,7 +515,7 @@ export function candidates(m, opts = {}) {
     const t = b.text.trim(), n = words(t);
     if (n > 15 || t.length > 150) continue;
     const size = paraSize(m, b), bold = isBoldPara(m, b.el), center = jcOf(m, b.el) === 'center';
-    const looks = bold || (size && base && size > base + 0.5) || (center && b.region !== 'cover') || (/[:：؟?]\s*$/.test(t) && n <= 8);
+    const looks = bold || (size && base && size > base + 0.5) || (center && b.region !== 'cover') || (/[:：؟?][\s\-ـ()]*$/.test(t) && n <= 8);
     if (!looks && b.role !== 'h2') continue;
     out.push({ key: b.key, i: b.i, t: t.slice(0, 150), b: bold, s: size || 0, c: center, pb: startsPage(m, b.i), n, role: b.role });
   }
@@ -641,7 +648,7 @@ export async function fix(m, rules, opts = {}) {
   // 6) بداية الباب والقوائم في صفحة جديدة
   let pb = 0;
   for (const b of m.blocks) {
-    const need = (b.role === 'h1' && R_('chapter_new_page')) || (b.role === 'front_h' && ['toc', 'lot', 'lof', 'los'].includes(b.front) && R_('lists_new_page')) || (moved && b.role === 'front_h' && b.front === 'abs_en');
+    const need = (b.role === 'h1' && !b.h1b && R_('chapter_new_page')) || (b.role === 'front_h' && ['toc', 'lot', 'lof', 'los'].includes(b.front) && R_('lists_new_page')) || (moved && b.role === 'front_h' && b.front === 'abs_en');
     if (need && !startsPage(m, b.i)) { ensure(pPrOf(b.el, true), 'pageBreakBefore', PPR_ORDER); pb++; }
   }
   if (pb) done.push(pb === 1 ? 'خلينا عنوان يبدأ في صفحة جديدة' : pb === 2 ? 'خلينا عنوانين يبدأون في صفحة جديدة' : 'خلينا ' + pb + ' عناوين تبدأ في صفحة جديدة');
