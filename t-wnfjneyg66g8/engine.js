@@ -365,10 +365,10 @@ export function analyze(m, rules, opts = {}) {
   const sects = sectPrs(m);
   if (paper) {
     const bad = sects.filter(s => { const g = kid(s, 'pgSz'); const w = +att(g, 'w') || 12240, h = +att(g, 'h') || 15840; const a = Math.min(w, h) / TW_CM, b2 = Math.max(w, h) / TW_CM; return Math.abs(a - paper.value.w) > 0.1 || Math.abs(b2 - paper.value.h) > 0.1; });
-    if (bad.length) { const g = kid(bad[0], 'pgSz'); const w = (+att(g, 'w') / TW_CM).toFixed(1), h = (+att(g, 'h') / TW_CM).toFixed(1); add({ rule: 'paper', title: 'مقاس الورق', found: paperName(w, h) + ' (' + w + ' × ' + h + ' سم)', expected: 'A4 (21 × 29.7 سم)', where: bad.length === sects.length ? 'الرسالة كلها' : bad.length + ' من أقسام الملف', src: src(paper) }); }
+    if (bad.length) { const g = kid(bad[0], 'pgSz'); const w = (+att(g, 'w') / TW_CM).toFixed(1), h = (+att(g, 'h') / TW_CM).toFixed(1); add({ rule: 'paper', title: 'مقاس الورق', found: paperName(w, h) + ' (' + w + ' × ' + h + ' سم)', expected: paperName(paper.value.w, paper.value.h) + ' (' + paper.value.w + ' × ' + paper.value.h + ' سم)', where: bad.length === sects.length ? 'الرسالة كلها' : bad.length + ' من أقسام الملف', src: src(paper) }); }
   }
   // الهوامش: هامش التجليد (جهته حسب لغة الرسالة) وباقي الهوامش (رقم واحد أو لكل جهة رقم)
-  const mb = R_('margin_bind'), mo = R_('margin_other');
+  const mb = R_('margin_bind'), mo = oppMargin(R_('margin_other'), mb, lang);
   if (mb || mo) {
     const side = mb ? mb.side[lang] || 'right' : null;
     let badBind = null, badOther = null, otherSide = null;
@@ -706,6 +706,8 @@ function physAlign(m, p) {
   if (j === 'right' || j === 'end') return bidi ? 'left' : 'right';
   return bidi ? 'right' : 'left';
 }
+// «opp»: الدليل ذكر الجهة المقابلة للتجليد بس (مثل 3 سم للتجليد و2 للجهة الثانية)
+const oppMargin = (mo, mb, lang) => { if (!mo || mo.opp == null || !mb) return mo; const side = (mb.side && mb.side[lang]) || 'right'; return Object.assign({}, mo, { sides: Object.assign({}, mo.sides, { [side === 'right' ? 'left' : 'right']: mo.opp }) }); };
 const expMargin = (mo, k) => mo.sides && mo.sides[k] != null ? mo.sides[k] : mo.value != null ? mo.value : null;
 function marginsOf(s) {
   const g = kid(s, 'pgMar'); const gut = +att(g, 'gutter') || 0, rtlG = !!kid(s, 'rtlGutter');
@@ -739,8 +741,8 @@ export async function fix(m, rules, opts = {}) {
 
   // 3) الورق والهوامش
   const paper = R_('paper');
-  if (paper && has('paper')) { for (const s of sectPrs(m)) { const g = ensure(s, 'pgSz', SECT_ORDER); const land = att(g, 'orient') === 'landscape'; setAtt(g, 'w', land ? 16838 : 11906); setAtt(g, 'h', land ? 11906 : 16838); } done.push('غيرنا الورق إلى A4'); }
-  const mb = R_('margin_bind'), mo = R_('margin_other');
+  if (paper && has('paper')) { for (const s of sectPrs(m)) { const g = ensure(s, 'pgSz', SECT_ORDER); const land = att(g, 'orient') === 'landscape'; const pw = Math.round(paper.value.w * TW_CM), ph = Math.round(paper.value.h * TW_CM); setAtt(g, 'w', land ? ph : pw); setAtt(g, 'h', land ? pw : ph); } done.push('غيرنا الورق إلى ' + paperName(paper.value.w, paper.value.h)); }
+  const mb = R_('margin_bind'), mo = oppMargin(R_('margin_other'), mb, lang);
   if ((mb || mo) && (has('margin_bind') || has('margin_other'))) {
     const side = mb ? mb.side[lang] || 'right' : null;
     for (const s of sectPrs(m)) {
