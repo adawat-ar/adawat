@@ -375,22 +375,23 @@ export function analyze(m, rules, opts = {}) {
     for (const s of sects) {
       const g = kid(s, 'pgMar'); if (!g) continue;
       const v = marginsOf(s);
-      const ok = (x, e) => Math.abs(x - e) <= 0.05;
+      // «min»: الدليل حدد حد أدنى (مثل «2.5 سم على الأقل»)
+      const ok = (x, e, r) => r && r.min ? x >= e - 0.05 : Math.abs(x - e) <= 0.05;
       let bind = side;
       if (mb) {
         const opp = side === 'right' ? 'left' : 'right';
-        if (!ok(v[side], mb.value) && ok(v[opp], mb.value) && mb.acceptOther) { bind = opp; otherSide = v; }
-        if (!ok(v[bind], mb.value)) badBind = badBind || v;
+        if (!ok(v[side], mb.value, mb) && ok(v[opp], mb.value, mb) && mb.acceptOther) { bind = opp; otherSide = v; }
+        if (!ok(v[bind], mb.value, mb)) badBind = badBind || v;
       }
       if (mo) {
         const rest = ['top', 'bottom', 'left', 'right'].filter(k => k !== bind && expMargin(mo, k) != null);
-        const bad = rest.filter(k => !ok(v[k], expMargin(mo, k)));
+        const bad = rest.filter(k => !ok(v[k], expMargin(mo, k), mo));
         if (bad.length) badOther = badOther || { v, rest: bad };
       }
     }
     const sideAr = side === 'right' ? 'اليمين' : 'اليسار';
-    if (badBind) add({ rule: 'margin_bind', title: 'هامش التجليد', found: fmtCm(badBind[side]) + ' في ' + sideAr, expected: mb.value + ' سم في ' + sideAr, where: 'إعداد الصفحة', src: src(mb) });
-    if (badOther) add({ rule: 'margin_other', title: mb ? 'باقي الهوامش' : 'الهوامش', found: badOther.rest.map(k => SIDE[k] + ' ' + fmtCm(badOther.v[k])).join('، '), expected: badOther.rest.map(k => SIDE[k] + ' ' + expMargin(mo, k) + ' سم').join('، '), where: 'إعداد الصفحة', src: src(mo) });
+    if (badBind) add({ rule: 'margin_bind', title: 'هامش التجليد', found: fmtCm(badBind[side]) + ' في ' + sideAr, expected: (mb.min ? 'على الأقل ' : '') + mb.value + ' سم في ' + sideAr, where: 'إعداد الصفحة', src: src(mb) });
+    if (badOther) add({ rule: 'margin_other', title: mb ? 'باقي الهوامش' : 'الهوامش', found: badOther.rest.map(k => SIDE[k] + ' ' + fmtCm(badOther.v[k])).join('، '), expected: (mo.min ? 'على الأقل: ' : '') + badOther.rest.map(k => SIDE[k] + ' ' + expMargin(mo, k) + ' سم').join('، '), where: 'إعداد الصفحة', src: src(mo) });
     if (otherSide && !badBind) add({ kind: 'warn', rule: 'margin_bind_side', title: 'جهة هامش التجليد', found: 'هامش ' + mb.value + ' في ' + (side === 'right' ? 'اليسار' : 'اليمين'), expected: 'الدليل يقول ' + sideAr + '. تأكد من قسمك.', where: 'إعداد الصفحة', src: src(mb) });
   }
   // رقم الصفحة
@@ -752,8 +753,9 @@ export async function fix(m, rules, opts = {}) {
       if (mb) { const opp = side === 'right' ? 'left' : 'right'; if (Math.abs(cur[side] - mb.value) > 0.05 && mb.acceptOther && Math.abs(cur[opp] - mb.value) <= 0.05) bind = opp; }
       const gut = +att(g, 'gutter') || 0;
       if (gut) { setAtt(g, 'gutter', 0); if (kid(s, 'rtlGutter')) setAtt(g, 'right', Math.round(cur.right * TW_CM)); else setAtt(g, 'left', Math.round(cur.left * TW_CM)); }
-      if (mb) setAtt(g, bind, Math.round(mb.value * TW_CM));
-      if (mo) for (const k of ['top', 'bottom', 'left', 'right']) if (k !== bind && expMargin(mo, k) != null) setAtt(g, k, Math.round(expMargin(mo, k) * TW_CM));
+      const after = marginsOf(s);
+      if (mb && !(mb.min && after[bind] >= mb.value - 0.05)) setAtt(g, bind, Math.round(mb.value * TW_CM));
+      if (mo) for (const k of ['top', 'bottom', 'left', 'right']) if (k !== bind && expMargin(mo, k) != null && !(mo.min && after[k] >= expMargin(mo, k) - 0.05)) setAtt(g, k, Math.round(expMargin(mo, k) * TW_CM));
     }
     done.push('ضبطنا الهوامش' + (mb ? ': ' + mb.value + ' سم للتجليد' + (mo && mo.value != null ? ' و' + mo.value + ' للباقي' : '') : ''));
   }
