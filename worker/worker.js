@@ -884,7 +884,7 @@ async function handle(req, env, ctx, h, rq) {
       if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
-      const up = await upstream(env, { model: MODEL, max_tokens: RULES_MAX_OUT, temperature: 0, system: RASAIL_RULES, messages: [{ role: 'user', content: '<guide>\n' + text + '\n</guide>' }] }, a, h, 'rasail rules claude error');
+      const up = await upstream(env, { model: MODEL, max_tokens: RULES_MAX_OUT, system: RASAIL_RULES, messages: [{ role: 'user', content: '<guide>\n' + text + '\n</guide>' }] }, a, h, 'rasail rules claude error');
       if (up.res) return up.res;
       const data = await upJson(up.r, a, 'rasail rules');
       if (!data) return json({ error: 'ai' }, 502, h);
@@ -963,7 +963,7 @@ async function handle(req, env, ctx, h, rq) {
       if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
-      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, temperature: 0, system: RASAIL, messages: [{ role: 'user', content: '<items>\n' + text + '\n</items>' }] }, a, h, 'rasail claude error');
+      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, system: RASAIL, messages: [{ role: 'user', content: '<items>\n' + text + '\n</items>' }] }, a, h, 'rasail claude error');
       if (up.res) return up.res;
       const data = await upJson(up.r, a, 'rasail');
       if (!data) return json({ error: 'ai' }, 502, h);
