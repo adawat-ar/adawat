@@ -244,7 +244,10 @@ function classify(m) {
     const sty = !lab && lvl && lvl[1] === '1' && !b.empty && !b.tocEntry && region !== 'cover';
     // «الفصل الرابع» وبعده عنوان الفصل في سطر لحاله: نفس الباب
     const prevH1 = (() => { for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (c.tbl) return false; if (c.empty) continue; return c.role === 'h1' && !c.h1b && LABEL_ONLY.test(c.n.replace(/[()]/g, '').trim()); } return false; })();
-    if ((lab === 'h1' || pat || sty) && prevH1 && region === 'chapter' && words(b.text) <= 16) {
+    // السطر اللي بعد «الفصل الأول» مباشرة هو عنوانه، حتى لو النموذج سماه فرعي (إلا إذا الطالب حدد غير كذا)
+    const userSaid = b.key && labels[b.key] && labels[b.key].conf === 1 && labels[b.key].type !== 'h1';
+    const titleLike = !b.empty && !b.tocEntry && !tocLike && !/[.؟?!،]\s*$/.test(b.text.trim()) && !CAPTION.test(b.n) && !CAPTION_F.test(b.n);
+    if (prevH1 && region === 'chapter' && words(b.text) <= 16 && !userSaid && (lab === 'h1' || pat || sty || (titleLike && lab !== 'caption' && !/^front/.test(lab || '')))) {
       chapterTitle = (chapterTitle + ': ' + b.text.trim()); b.role = 'h1'; b.h1b = true; b.src = lab ? 'label' : pat ? 'pattern' : 'style'; b.region = region; b.chapter = chapter; b.chapterTitle = chapterTitle;
       for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (!c.empty) { c.chapterTitle = chapterTitle; break; } }
       continue;
@@ -458,7 +461,7 @@ export function analyze(m, rules, opts = {}) {
       const badAt = [];
       for (let k = 1; k < nums.length; k++) if (nums[k].n < nums[k - 1].n) badAt.push(k);
       if (badAt.length) { const k = badAt[0]; add({ rule: 'toc_numbers', title: 'أرقام صفحات الفهرس', found: '«' + snippet(stripNum(nums[k - 1].b.text)) + '» ' + nums[k - 1].n + ' ثم «' + snippet(stripNum(nums[k].b.text)) + '» ' + nums[k].n, expected: 'أرقام صحيحة ومرتبة. الأداة تحط فهرس Word تلقائي يحسب الأرقام بنفسه', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: toc.fallback ? { note: 'الدليل ما ذكرها، بس الفهرس الغلط يلاحظه المشرف' } : src(toc), toc: true, ...(toc.fallback ? { kind: 'warn' } : {}) }); }
-      const missing = m.blocks.filter(b => b.role === 'h1').filter(h => !ent.some(e => norm(stripNum(e.text)).startsWith(norm(h.text).slice(0, 20))));
+      const missing = m.blocks.filter(b => b.role === 'h1').filter(h => !ent.some(e => { const et = norm(stripNum(e.text)), ht = norm(h.text).slice(0, 20); return et.startsWith(ht) || (h.h1b && et.includes(ht)); }));
       if (missing.length) add({ rule: 'toc_numbers', title: 'عناوين ناقصة من الفهرس', found: missing.map(h => '«' + snippet(h.text) + '»').join('، '), expected: 'كل الأبواب في قائمة المحتويات', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: toc.fallback ? { note: 'الدليل ما ذكرها، بس الفهرس الغلط يلاحظه المشرف' } : src(toc), toc: true, ...(toc.fallback ? { kind: 'warn' } : {}) });
     }
   }
