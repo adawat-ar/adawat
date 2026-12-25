@@ -92,6 +92,18 @@
      "scope": "college"
     },
     {
+     "id": "qu",
+     "name": "جامعة القصيم",
+     "ready": true,
+     "scope": "university"
+    },
+    {
+     "name": "جامعة المجمعة (خطة البحث)",
+     "id": "mu_plan",
+     "ready": true,
+     "scope": "program"
+    },
+    {
      "id": null,
      "name": "جامعة الجوف",
      "ready": false
@@ -114,11 +126,6 @@
     {
      "id": null,
      "name": "جامعة الأميرة نورة بنت عبدالرحمن",
-     "ready": false
-    },
-    {
-     "id": null,
-     "name": "جامعة القصيم",
      "ready": false
     },
     {
@@ -154,11 +161,6 @@
     {
      "id": null,
      "name": "جامعة شقراء",
-     "ready": false
-    },
-    {
-     "name": "جامعة المجمعة (خطة البحث)",
-     "id": null,
      "ready": false
     }
    ]
