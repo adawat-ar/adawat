@@ -1,0 +1,121 @@
+{
+ "id": "mosul_adm",
+ "name": "جامعة الموصل، كلية الإدارة والاقتصاد",
+ "scope": "college",
+ "edition": "دليل المواصفات الشكلية للرسائل والأطاريح العلمية، 2021-2022",
+ "reviewed": "2026-12-25",
+ "source": "https://uomosul.edu.iq/administrationeconomic/wp-content/uploads/sites/24/2026/02/2_5242444473136355766.pdf",
+ "langs": [
+  "ar",
+  "en"
+ ],
+ "pageOffset": 0,
+ "rules": [
+  {
+   "id": "paper",
+   "status": "confirmed",
+   "value": {
+    "w": 21,
+    "h": 29.7
+   },
+   "page": 4
+  },
+  {
+   "id": "margin_bind",
+   "status": "confirmed",
+   "value": 3.5,
+   "side": {
+    "ar": "right",
+    "en": "left"
+   },
+   "acceptOther": false,
+   "page": 4
+  },
+  {
+   "id": "margin_other",
+   "status": "confirmed",
+   "value": 2.5,
+   "page": 4
+  },
+  {
+   "id": "body_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "خط المتن",
+   "roles": [
+    "body"
+   ],
+   "byRegion": true,
+   "ar": {
+    "font": "Simplified Arabic",
+    "size": 14
+   },
+   "en": {
+    "font": "Times New Roman",
+    "size": 14
+   },
+   "page": 5
+  },
+  {
+   "id": "h1_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "عنوان الفصل",
+   "roles": [
+    "h1"
+   ],
+   "byRegion": true,
+   "ar": {
+    "font": "Simplified Arabic",
+    "size": 20,
+    "bold": true
+   },
+   "en": {
+    "font": "Times New Roman",
+    "size": 20,
+    "bold": true
+   },
+   "page": 4
+  },
+  {
+   "id": "h2_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "العناوين الفرعية",
+   "roles": [
+    "h2"
+   ],
+   "byRegion": true,
+   "ar": {
+    "font": "Simplified Arabic",
+    "bold": true
+   },
+   "en": {
+    "font": "Times New Roman",
+    "bold": true
+   },
+   "page": 5,
+   "note": "الفرعي الأول 18 والثاني 16، والأداة تفحص الخط والعريض بس"
+  },
+  {
+   "id": "body_spacing",
+   "status": "confirmed",
+   "type": "spacing",
+   "title": "تباعد أسطر المتن",
+   "roles": [
+    "body"
+   ],
+   "lines": {
+    "ar": 1.15,
+    "en": 1.5
+   },
+   "page": 5
+  }
+ ],
+ "notActive": [
+  "مكان رقم الصفحة: الدليل ما ذكره",
+  "ترقيم الصفحات الأولى بالحروف",
+  "خط الجداول وعناوينها",
+  "عدد صفحات الرسالة"
+ ]
+}
