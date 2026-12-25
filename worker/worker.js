@@ -921,7 +921,7 @@ async function handle(req, env, ctx, h, rq) {
       if (u.protocol !== 'https:' || u.username || u.password || /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/i.test(u.hostname)) return json({ error: 'bad' }, 400, h);
       const no = await take(env, lightRules(), { task: 'rasail', ip, cost: 0, day, hour });
       if (no) return refuse(no);
-      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 20_000);
+      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 40_000);
       let r;
       try { r = await fetch(u.href, { redirect: 'follow', signal: ac.signal, headers: { 'user-agent': 'Mozilla/5.0 (adawat-ar.com guide fetch)' } }); }
       catch (e) { clearTimeout(tm); return json({ error: 'fetch' }, 502, h); }
