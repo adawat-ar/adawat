@@ -815,6 +815,8 @@ export async function fix(m, rules, opts = {}) {
 
   // إعداد ناقص في بعض الملفات (zoom بدون نسبة) نكمله عشان الملف يطابق المواصفة
   if (m.settings) for (const z of all(m.settings.documentElement, 'zoom')) if (att(z, 'percent') == null) { setAtt(z, 'percent', 100); m.files['word/settings.xml'] = m.settings; }
+  // 7) الفهرس التلقائي: أنماطه، واتجاه قسمه في الرسالة العربية
+  if (m.needUpdate) { classify(m); tocStyles(m, rules, lang); if (lang === 'ar') rtlListSections(m); }
   // 8) حدّث الحقول عند فتح الملف
   if (m.needUpdate && m.settings) { const u = ensureSettings(m, 'updateFields'); setAtt(u, 'val', 'true'); }
 
@@ -830,8 +832,8 @@ export async function fix(m, rules, opts = {}) {
   // اللي باقي يحتاج يد الطالب: تعليقات داخل الملف المصلّح
   let out = bytes;
   const extra = [];
-  const tocSec = m.needUpdate && m2.sections.find(x => x.key === 'toc');
-  if (tocSec) extra.push({ kind: 'warn', title: 'الفهرس تلقائي', found: 'أرقام صفحاته يحسبها Word', expected: 'لما يسألك Word عن تحديث الحقول اضغط «نعم»، وحدّث الفهرس مرة ثانية قبل الطباعة', paras: [tocSec.i] });
+  const tocSec = m.needUpdate && (m2.sections.find(x => x.key === 'toc') || m2.sections.find(x => (m.autoKinds || []).includes(x.key)));
+  if (tocSec) extra.push({ kind: 'warn', title: 'حدّث أرقام الصفحات', found: 'ممكن تطلع كلها «1» أول ما تفتح الملف', expected: 'في Word على الكمبيوتر: اضغط داخل الفهرس ثم F9 (أو Fn + F9) واختر تحديث أرقام الصفحات، وسوها لقائمة المحتويات والجداول والأشكال. أو زر يمين ← Update Field', paras: [tocSec.i] });
   if (opts.comments !== false && (after.issues.length || extra.length)) { annotate(m2, extra.concat(after.issues), rules); out = await save(m2); }
   return { bytes: out, done, before, after, tocUpdated: !!m.needUpdate };
 }
@@ -1061,7 +1063,7 @@ function autoToc(m, kind) {
   const firstRpr = runsOf(tpl).map(r => rPrOf(r)).find(Boolean);
   const mkP = (text, lvl) => {
     const p = mk(doc, 'p');
-    if (tplP) { const c = tplP.cloneNode(true); for (const x of kids(c, 'sectPr')) c.removeChild(x); for (const x of kids(c, 'pageBreakBefore')) c.removeChild(x); if (lvl === 2) { const ind = ensure(c, 'ind', PPR_ORDER); setAtt(ind, 'start', 425); } p.appendChild(c); }
+    if (tplP) { const c = tplP.cloneNode(true); for (const x of kids(c, 'sectPr')) c.removeChild(x); for (const x of kids(c, 'pageBreakBefore')) c.removeChild(x); if (lvl === 2) { const ind = ensure(c, 'ind', PPR_ORDER); setAtt(ind, 'start', 425); } const ts = tocStyleId(m, lvl); if (ts) setAtt(ensure(c, 'pStyle', PPR_ORDER), 'val', ts); p.appendChild(c); }
     if (text) { const r = mk(doc, 'r'); if (firstRpr) r.appendChild(firstRpr.cloneNode(true)); const t = mk(doc, 't'); t.setAttribute('xml:space', 'preserve'); t.textContent = text; r.appendChild(t); p.appendChild(r); }
     return p;
   };
@@ -1076,8 +1078,12 @@ function autoToc(m, kind) {
   if (keepBreak) { const r = mk(doc, 'r'); r.appendChild(mk(doc, 'br', { type: 'page' })); last.appendChild(r); }
   const anchor = ent[0].el;
   for (const p of ps) m.body.insertBefore(p, anchor);
+  // فاصل القسم (section) لو كان في سطر من الفهرس القديم: ننقله لآخر سطر في الفهرس الجديد عشان ما يضيع
+  const oldSp = ent.map(b => kid(pPrOf(b.el), 'sectPr')).filter(Boolean).pop();
+  if (oldSp) { const pp = pPrOf(last, true); pp.replaceChild(oldSp, ensure(pp, 'sectPr', PPR_ORDER)); }
   for (const b of ent) b.el.parentNode.removeChild(b.el);
   m.needUpdate = true;
+  m.autoKinds = (m.autoKinds || []).concat(kind);
   return true;
 }
 function captionStyle(m, nm = 'Table Title', sid = 'AdawatTableTitle') {
@@ -1089,6 +1095,64 @@ function captionStyle(m, nm = 'Table Title', sid = 'AdawatTableTitle') {
   m.styles.documentElement.appendChild(s);
   index(m);
   return sid;
+}
+
+// أنماط الفهرس (toc 1 وtoc 2): بدونها Word يرجع للخط الافتراضي لما يحدّث الفهرس
+const STYLE_ORDER = ['name', 'aliases', 'basedOn', 'next', 'link', 'autoRedefine', 'hidden', 'uiPriority', 'semiHidden', 'unhideWhenUsed', 'qFormat', 'locked', 'personal', 'personalCompose', 'personalReply', 'rsid', 'pPr', 'rPr', 'tblPr', 'trPr', 'tcPr', 'tblStylePr'];
+function tocStyleId(m, lvl) {
+  if (!m.styles) return null;
+  for (const id in m.st) if (m.st[id].type === 'paragraph' && m.st[id].name === 'toc ' + lvl) return id;
+  const sid = m.st['TOC' + lvl] ? 'AdawatTOC' + lvl : 'TOC' + lvl;
+  const st = mk(m.styles, 'style', { type: 'paragraph', styleId: sid });
+  st.appendChild(mk(m.styles, 'name', { val: 'toc ' + lvl }));
+  if (m.defPara) { st.appendChild(mk(m.styles, 'basedOn', { val: m.defPara })); st.appendChild(mk(m.styles, 'next', { val: m.defPara })); }
+  st.appendChild(mk(m.styles, 'uiPriority', { val: 39 })); st.appendChild(mk(m.styles, 'unhideWhenUsed'));
+  m.styles.documentElement.appendChild(st);
+  index(m);
+  return sid;
+}
+// خط المتن وحجمه حسب الدليل، واللي ما حدده الدليل ناخذه من متن الرسالة نفسها
+function tocFont(m, rules, lang) {
+  const r = rules.rules.find(x => x.id === 'body_font' && x.status === 'confirmed' && x.type === 'text');
+  const spec = (r && r[lang]) || {};
+  let font = spec.font ? [].concat(spec.font)[0] : null, size = spec.size || null;
+  if (!font || !size) {
+    const fk = lang === 'ar' ? 'cs' : 'ascii', sk = lang === 'ar' ? 'szCs' : 'sz', fc = new Map(), sc = new Map();
+    for (const b of m.blocks) if (b.p && b.role === 'body') for (const run of runsOf(b.el)) {
+      const t = runText(run); if (langOf(t) !== lang) continue;
+      const ch = rprChain(m, run, b.el), f = runProp(m, ch, fk), z = runProp(m, ch, sk);
+      if (f) fc.set(f, (fc.get(f) || 0) + t.length); if (z) sc.set(z, (sc.get(z) || 0) + t.length);
+    }
+    const top = mp => [...mp].sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || null;
+    font = font || top(fc); size = size || top(sc);
+  }
+  return { font, size };
+}
+function tocStyles(m, rules, lang) {
+  if (!m.styles) return;
+  const { font, size } = tocFont(m, rules, lang);
+  for (const lvl of [1, 2]) {
+    const id = tocStyleId(m, lvl), st = m.st[id].el;
+    const pPr = ensure(st, 'pPr', STYLE_ORDER);
+    const bd = ensure(pPr, 'bidi', PPR_ORDER); if (lang === 'ar') bd.removeAttributeNS(W, 'val'); else setAtt(bd, 'val', 0);
+    const ind = ensure(pPr, 'ind', PPR_ORDER); for (const a of ['start', 'end', 'right', 'hanging', 'firstLine', 'startChars', 'endChars', 'leftChars', 'rightChars']) ind.removeAttributeNS(W, a); setAtt(ind, 'left', lvl === 2 ? 425 : 0);
+    setAtt(ensure(pPr, 'jc', PPR_ORDER), 'val', 'left');
+    const rPr = ensure(st, 'rPr', STYLE_ORDER);
+    if (font) { const f = ensure(rPr, 'rFonts', RPR_ORDER); for (const a of ['asciiTheme', 'hAnsiTheme', 'cstheme']) f.removeAttributeNS(W, a); setAtt(f, 'ascii', font); setAtt(f, 'hAnsi', font); setAtt(f, 'cs', font); }
+    if (size) { setAtt(ensure(rPr, 'sz', RPR_ORDER), 'val', Math.round(size * 2)); setAtt(ensure(rPr, 'szCs', RPR_ORDER), 'val', Math.round(size * 2)); }
+  }
+  index(m);
+}
+// القسم (section) اللي فيه الفهرس أو القوائم: يكون من اليمين لليسار في الرسالة العربية، عشان Word ما يعكس الفهرس لما يحدّثه
+function rtlListSections(m) {
+  const done = new Set();
+  for (const sec of m.sections.filter(x => (m.autoKinds || []).includes(x.key))) {
+    let sp = null;
+    for (let k = sec.i; k < m.blocks.length && !sp; k++) { const b = m.blocks[k]; if (b.p) sp = kid(pPrOf(b.el), 'sectPr'); }
+    sp = sp || kid(m.body, 'sectPr');
+    if (!sp || done.has(sp)) continue; done.add(sp);
+    const bd = ensure(sp, 'bidi', SECT_ORDER); bd.removeAttributeNS(W, 'val');
+  }
 }
 
 // نفس الغلطة في أكثر من مكان (مثلاً في كل فصل): نطلعها مرة وحدة ومعها أماكنها
