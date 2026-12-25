@@ -368,7 +368,7 @@ export function analyze(m, rules, opts = {}) {
     if (bad.length) { const g = kid(bad[0], 'pgSz'); const w = (+att(g, 'w') / TW_CM).toFixed(1), h = (+att(g, 'h') / TW_CM).toFixed(1); add({ rule: 'paper', title: 'مقاس الورق', found: paperName(w, h) + ' (' + w + ' × ' + h + ' سم)', expected: paperName(paper.value.w, paper.value.h) + ' (' + paper.value.w + ' × ' + paper.value.h + ' سم)', where: bad.length === sects.length ? 'الرسالة كلها' : bad.length + ' من أقسام الملف', src: src(paper) }); }
   }
   // الهوامش: هامش التجليد (جهته حسب لغة الرسالة) وباقي الهوامش (رقم واحد أو لكل جهة رقم)
-  const mb = R_('margin_bind'), mo = oppMargin(R_('margin_other'), mb, lang);
+  const { mb, mo } = marginRules(m, R_, lang);
   if (mb || mo) {
     const side = mb ? mb.side[lang] || 'right' : null;
     let badBind = null, badOther = null, otherSide = null;
@@ -389,9 +389,10 @@ export function analyze(m, rules, opts = {}) {
         if (bad.length) badOther = badOther || { v, rest: bad };
       }
     }
-    const sideAr = side === 'right' ? 'اليمين' : 'اليسار';
+    const sideN = k => mb && mb.mirror && (k === 'left' || k === 'right') ? (k === 'left' ? 'الداخلي' : 'الخارجي') : SIDE[k];
+    const sideAr = mb && mb.mirror ? 'الجهة الداخلية' : side === 'right' ? 'اليمين' : 'اليسار';
     if (badBind) add({ rule: 'margin_bind', title: 'هامش التجليد', found: fmtCm(badBind[side]) + ' في ' + sideAr, expected: (mb.min ? 'على الأقل ' : '') + mb.value + ' سم في ' + sideAr, where: 'إعداد الصفحة', src: src(mb) });
-    if (badOther) add({ rule: 'margin_other', title: mb ? 'باقي الهوامش' : 'الهوامش', found: badOther.rest.map(k => SIDE[k] + ' ' + fmtCm(badOther.v[k])).join('، '), expected: (mo.min ? 'على الأقل: ' : '') + badOther.rest.map(k => SIDE[k] + ' ' + expMargin(mo, k) + ' سم').join('، '), where: 'إعداد الصفحة', src: src(mo) });
+    if (badOther) add({ rule: 'margin_other', title: mb ? 'باقي الهوامش' : 'الهوامش', found: badOther.rest.map(k => sideN(k) + ' ' + fmtCm(badOther.v[k])).join('، '), expected: (mo.min ? 'على الأقل: ' : '') + badOther.rest.map(k => sideN(k) + ' ' + expMargin(mo, k) + ' سم').join('، '), where: 'إعداد الصفحة', src: src(mo) });
     if (otherSide && !badBind) add({ kind: 'warn', rule: 'margin_bind_side', title: 'جهة هامش التجليد', found: 'هامش ' + mb.value + ' في ' + (side === 'right' ? 'اليسار' : 'اليمين'), expected: 'الدليل يقول ' + sideAr + '. تأكد من قسمك.', where: 'إعداد الصفحة', src: src(mb) });
   }
   // رقم الصفحة
@@ -420,17 +421,18 @@ export function analyze(m, rules, opts = {}) {
     }
   }
   // التباعد («lines» إذا يختلف حسب لغة الرسالة)
-  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing').map(r => r.lines ? Object.assign({}, r, { line: r.lines[lang] }) : r).filter(r => r.line != null)) {
+  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing').map(r => r.lines ? Object.assign({}, r, { line: r.lines[lang] }) : r).filter(r => r.line != null || r.exact != null)) {
     for (const b of m.blocks) {
       if (!b.p || !rule.roles.includes(b.role)) continue;
       const lr = pprProp(m, b.el, 'spacing', 'lineRule') || 'auto', line = pprProp(m, b.el, 'spacing', 'line');
       const val = line == null ? 1 : +line / 240;
-      const ok = lr === 'auto' && Math.abs(val - rule.line) < 0.02;
+      // «exact»: تباعد ثابت بالنقاط (مثل «تام 26 نقطة»)، و line ممكن تكون أكثر من قيمة مقبولة
+      const ok = rule.exact != null ? (lr === 'exact' && line != null && Math.abs(+line / 20 - rule.exact) < 0.1) : (lr === 'auto' && [].concat(rule.line).some(l => Math.abs(val - l) < 0.02));
       if (ok) continue;
       const key = rule.id + '|' + groupKey(b, rule);
       const g = note(key, { rule: rule.id, b, ruleObj: rule });
       g.paras.push(b.i);
-      if (!g.diffs.size) g.diffs.set('line', { prop: 'line', found: lr === 'auto' ? spacingName(val) : 'ثابت ' + (+line / 20) + ' نقطة', expected: spacingName(rule.line) });
+      if (!g.diffs.size) g.diffs.set('line', { prop: 'line', found: lr === 'auto' ? spacingName(val) : 'ثابت ' + (+line / 20) + ' نقطة', expected: rule.exact != null ? 'ثابت ' + rule.exact + ' نقطة' : [].concat(rule.line).map(spacingName).join(' أو ') });
     }
   }
   for (const g of groups.values()) {
@@ -496,7 +498,7 @@ export function analyze(m, rules, opts = {}) {
 
   // تنبيهات
   const abw = R_('abstract_words');
-  if (abw) for (const k of ['abs_ar', 'abs_en']) { const n = m.blocks.filter(b => b.role === k).reduce((s, b) => s + words(b.text), 0); if (n > abw.value) add({ kind: 'warn', rule: 'abstract_words', title: 'طول ' + NAMES[k], found: n + ' كلمة', expected: abw.value + ' كلمة بالكثير', where: NAMES[k], src: src(abw) }); }
+  if (abw) for (const k of ['abs_ar', 'abs_en']) { const n = m.blocks.filter(b => b.role === k).reduce((s, b) => s + words(b.text), 0); if (abw.value && n > abw.value) add({ kind: 'warn', rule: 'abstract_words', title: 'طول ' + NAMES[k], found: n + ' كلمة', expected: abw.value + ' كلمة بالكثير', where: NAMES[k], src: src(abw) }); else if (abw.min && n && n < abw.min) add({ kind: 'warn', rule: 'abstract_words', title: 'طول ' + NAMES[k], found: n + ' كلمة', expected: abw.min + ' كلمة على الأقل', where: NAMES[k], src: src(abw) }); }
   const req = R_('sections');
   if (req) {
     const have = new Set(m.sections.map(s => s.key));
@@ -690,7 +692,7 @@ function pageNumberState(m, want = { kind: 'footer', align: 'center' }) {
         if (!hasPageField(p)) continue;
         any = true; kinds.add(kind);
         const al = physAlign(m, p);
-        if ((want.kind !== 'any' && kind !== want.kind) || al !== want.align) bad.push(posName({ kind, align: al }));
+        if ((want.kind !== 'any' && kind !== want.kind) || (want.align !== 'any' && al !== want.align)) bad.push(posName({ kind, align: al }));
       }
     }
   }
@@ -698,7 +700,7 @@ function pageNumberState(m, want = { kind: 'footer', align: 'center' }) {
 }
 // المكان: «bottom-center»، أو «any-center» إذا الدليل حدد الوسط بس، أو { ar, en } إذا يختلف حسب لغة الرسالة
 const posOf = (v, lang) => { if (v && typeof v === 'object') v = v[lang] || v.ar || v.en; const [a, b] = String(v || 'bottom-center').split('-'); return { kind: a === 'top' ? 'header' : a === 'any' ? 'any' : 'footer', align: b || 'center' }; };
-const posName = p => (p.kind === 'header' ? 'أعلى الصفحة' : p.kind === 'any' ? 'في وسط الصفحة (أعلى أو أسفل)' : 'أسفل الصفحة') + (p.kind === 'any' ? '' : p.align === 'center' ? ' في الوسط' : p.align === 'left' ? ' على اليسار' : ' على اليمين');
+const posName = p => (p.kind === 'header' ? 'أعلى الصفحة' : p.kind === 'any' ? 'في وسط الصفحة (أعلى أو أسفل)' : 'أسفل الصفحة') + (p.kind === 'any' || p.align === 'any' ? '' : p.align === 'center' ? ' في الوسط' : p.align === 'left' ? ' على اليسار' : ' على اليمين');
 // المحاذاة الفعلية على الورقة (في الفقرة العربية «left» يعني بداية السطر = اليمين)
 function physAlign(m, p) {
   if (all(p, 'ptab').some(t => att(t, 'alignment') === 'center')) return 'center';
@@ -709,6 +711,13 @@ function physAlign(m, p) {
 }
 // «opp»: الدليل ذكر الجهة المقابلة للتجليد بس (مثل 3 سم للتجليد و2 للجهة الثانية)
 const oppMargin = (mo, mb, lang) => { if (!mo || mo.opp == null || !mb) return mo; const side = (mb.side && mb.side[lang]) || 'right'; return Object.assign({}, mo, { sides: Object.assign({}, mo.sides, { [side === 'right' ? 'left' : 'right']: mo.opp }) }); };
+// الطباعة على الوجهين (mirrorMargins): Word يحفظ الداخلي في left والخارجي في right، فجهة التجليد هي الداخلية
+function marginRules(m, R_, lang) {
+  let mb = R_('margin_bind'); const rawMo = R_('margin_other');
+  const mirror = mb && mb.mirrorOk && m.settings && kid(m.settings.documentElement, 'mirrorMargins');
+  if (mirror) mb = Object.assign({}, mb, { side: { ar: 'left', en: 'left' }, acceptOther: false, mirror: true });
+  return { mb, mo: oppMargin(rawMo, mb, lang) };
+}
 const expMargin = (mo, k) => mo.sides && mo.sides[k] != null ? mo.sides[k] : mo.value != null ? mo.value : null;
 function marginsOf(s) {
   const g = kid(s, 'pgMar'); const gut = +att(g, 'gutter') || 0, rtlG = !!kid(s, 'rtlGutter');
@@ -743,7 +752,7 @@ export async function fix(m, rules, opts = {}) {
   // 3) الورق والهوامش
   const paper = R_('paper');
   if (paper && has('paper')) { for (const s of sectPrs(m)) { const g = ensure(s, 'pgSz', SECT_ORDER); const land = att(g, 'orient') === 'landscape'; const pw = Math.round(paper.value.w * TW_CM), ph = Math.round(paper.value.h * TW_CM); setAtt(g, 'w', land ? ph : pw); setAtt(g, 'h', land ? pw : ph); } done.push('غيرنا الورق إلى ' + paperName(paper.value.w, paper.value.h)); }
-  const mb = R_('margin_bind'), mo = oppMargin(R_('margin_other'), mb, lang);
+  const { mb, mo } = marginRules(m, R_, lang);
   if ((mb || mo) && (has('margin_bind') || has('margin_other'))) {
     const side = mb ? mb.side[lang] || 'right' : null;
     for (const s of sectPrs(m)) {
@@ -791,11 +800,16 @@ export async function fix(m, rules, opts = {}) {
     if (!textDiffs(m, b, pl, spec).length) continue;
     applyText(m, b, pl, spec); nf++;
   }
-  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing').map(r => r.lines ? Object.assign({}, r, { line: r.lines[lang] }) : r).filter(r => r.line != null)) for (const b of m.blocks) {
+  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing').map(r => r.lines ? Object.assign({}, r, { line: r.lines[lang] }) : r).filter(r => r.line != null || r.exact != null)) for (const b of m.blocks) {
     if (!b.p || !rule.roles.includes(b.role)) continue;
     const lr = pprProp(m, b.el, 'spacing', 'lineRule') || 'auto', line = pprProp(m, b.el, 'spacing', 'line');
-    if (lr === 'auto' && line != null && Math.abs(+line / 240 - rule.line) < 0.02) continue;
-    const sp = ensure(pPrOf(b.el, true), 'spacing', PPR_ORDER); setAtt(sp, 'line', Math.round(rule.line * 240)); setAtt(sp, 'lineRule', 'auto'); nf++;
+    if (rule.exact != null) {
+      if (lr === 'exact' && line != null && Math.abs(+line / 20 - rule.exact) < 0.1) continue;
+      const sp = ensure(pPrOf(b.el, true), 'spacing', PPR_ORDER); setAtt(sp, 'line', Math.round(rule.exact * 20)); setAtt(sp, 'lineRule', 'exact'); nf++; continue;
+    }
+    const lines = [].concat(rule.line);
+    if (lr === 'auto' && lines.some(l => Math.abs((line == null ? 1 : +line / 240) - l) < 0.02)) continue;
+    const sp = ensure(pPrOf(b.el, true), 'spacing', PPR_ORDER); setAtt(sp, 'line', Math.round(lines[0] * 240)); setAtt(sp, 'lineRule', 'auto'); nf++;
   }
   if (nf) done.push('صلحنا الخط والحجم والتباعد في ' + (nf === 1 ? 'فقرة وحدة' : nf === 2 ? 'فقرتين' : nf <= 10 ? nf + ' فقرات' : nf + ' فقرة'));
 
@@ -957,7 +971,7 @@ function applyText(m, b, pl, spec) {
 
 function fixPageNumbers(m, want = { kind: 'footer', align: 'center' }) {
   const doc = m.doc, other = want.kind === 'footer' ? 'header' : 'footer';
-  const jcFor = al => al === 'center' ? 'center' : al; // نشيل bidi من فقرة الرقم، فاليسار يسار واليمين يمين
+  const jcFor = al => al === 'center' || al === 'any' ? 'center' : al; // نشيل bidi من فقرة الرقم، فاليسار يسار واليمين يمين
   // نشيل الرقم من المكان الغلط
   for (const id in m.parts) {
     const part = m.parts[id]; if (part.kind !== other) continue;
