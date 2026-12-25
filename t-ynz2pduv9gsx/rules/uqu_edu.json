@@ -1,0 +1,19 @@
+{
+  "id": "uqu_edu",
+  "name": "جامعة أم القرى، كلية التربية (بحث التخرج للماجستير)",
+  "scope": "college",
+  "edition": "دليل بحث التخرج (مرحلة الماجستير)، كلية التربية، 1446هـ - 2025م",
+  "reviewed": "2026-12-25",
+  "source": "https://drive.uqu.edu.sa/_/9e40c623-a54a-40ed-9fc1-3dcff7eccbf1.pdf",
+  "langs": ["ar"],
+  "pageOffset": 1,
+  "rules": [
+    { "id": "paper", "status": "confirmed", "value": { "w": 21, "h": 29.7 }, "page": 12, "note": "مقاس الصفحة A4" },
+    { "id": "margin_other", "status": "confirmed", "sides": { "right": 3, "left": 2.5, "top": 2.5, "bottom": 2.5 }, "page": 12, "note": "الجانب الأيمن 3 سم، وبقية الجوانب 2.5 سم" },
+    { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "ar": { "font": "Sakkal Majalla", "size": 16, "bold": false }, "page": 12, "note": "خط Sakkal Majalla عادي وحجم 16" },
+    { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "font": "Sakkal Majalla", "size": 16, "bold": true }, "page": 12, "note": "تكتب العناوين بخط Sakkal Majalla غامق وحجم 16" },
+    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Sakkal Majalla", "size": 16, "bold": true }, "page": 12 },
+    { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.5, "page": 12 }
+  ],
+  "notActive": ["مكان رقم الصفحة: أسفل الصفحة بدون تحديد الجهة", "المستخلص صفحة وحدة (الأداة تعد الكلمات، مو الصفحات)", "الفهارس في جداول بحجم 14 ومسافة مفردة"]
+}

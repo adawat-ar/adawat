@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tCjoWyp8irwlKCmqQSERO2KoCfr+hS9yy5fyiZAdKfQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-28GKx4lxnQq/ALEeGsKFZpdjmXdS7bs5MNwT6Q5tvf8=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص تنسيق الرسالة الجامعية حسب دليل جامعتك | أدوات</title>
+<meta name="description" content="ارفع رسالتك (Word) واختر جامعتك أو ارفع دليلها: تطلع لك مخالفات الهوامش والخطوط والتباعد والفهارس حسب دليل الجامعة نفسه، وتصلّحها وتنزّل ملفك مصلّح.">
+<!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="فحص تنسيق الرسالة الجامعية حسب دليل جامعتك | أدوات"><meta property="og:description" content="ارفع رسالتك (Word) واختر جامعتك أو ارفع دليلها: تطلع لك مخالفات الهوامش والخطوط والتباعد والفهارس حسب دليل الجامعة نفسه، وتصلّحها وتنزّل ملفك مصلّح."><meta property="og:image" content="https://adawat-ar.com/og/rasail.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "فحص تنسيق الرسائل الجامعية", "url": "https://adawat-ar.com/rasail/", "description": "ارفع رسالتك (Word) واختر جامعتك أو ارفع دليلها: تطلع لك مخالفات الهوامش والخطوط والتباعد والفهارس حسب دليل الجامعة نفسه، وتصلّحها وتنزّل ملفك مصلّح.", "applicationCategory": "EducationalApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><!--/seohead-->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0a2540">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css?v=75">
+<style>
+.issues{display:grid;gap:10px;margin-top:12px}
+.iss{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.iss b{display:block;font-size:17px}
+.iss .fe{margin:4px 0;font-size:15px}
+.iss .fe s{color:var(--mut)}
+.iss .wh,.iss .sr{display:block;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.iss .sr a{color:var(--navy)}
+.iss.warn{border-inline-start:4px solid var(--warn)}
+.iss.fix{border-inline-start:4px solid #dc2626}
+.iss.sug{border-inline-start:4px solid var(--navy)}
+.iss.ok{border-inline-start:4px solid #16a34a}
+.iss label{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:15px}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:1px 9px;margin-inline-start:6px;border:1px solid var(--line);color:var(--mut);vertical-align:middle}
+.sumline{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.steps{margin:6px 0 0;padding-inline-start:20px;line-height:1.9}
+.outl{display:grid;gap:8px;margin-top:12px}
+.orow{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
+.orow .ot{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.orow.h1 .ot{font-weight:700}
+.orow select{min-height:40px;font-size:14px;padding:4px 8px;max-width:9.5em}
+.orow.unsure{border-color:var(--warn)}
+.orow small{color:var(--warn);font-size:12px;white-space:nowrap}
+.outl details{border:1px dashed var(--line);border-radius:12px;padding:6px 10px}
+.outl details>summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:32px}
+.outl details .orow{margin-top:6px;margin-inline-start:14px}
+.orow.q .ot details{margin-top:4px;border:0;padding:0}
+.orow.q .ot details .ot{font-size:13px;color:var(--mut);display:block}
+.privnote{color:var(--mut);font-size:13px;margin:8px 0 0}
+.step2{margin-top:18px}
+#pick{margin-bottom:4px}
+.unilist{border:1px solid var(--line);border-radius:10px;margin:-4px 0 8px;max-height:320px;overflow:auto;background:var(--card,#fff)}
+.uopt{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 12px;text-align:start;font:inherit;cursor:pointer;border-radius:0}
+.uopt:last-child{border-bottom:0}.uopt:hover,.uopt:focus{background:light-dark(#f1f5f9,#16283a)}
+.uopt small{color:var(--mut);font-size:12px;max-width:42%;text-align:end}.uopt small.rdy{color:#15803d}
+.uopt mark{background:light-dark(#fde68a,#7c5a10);color:inherit;border-radius:3px}
+.uopt.none span{color:var(--mut)}
+.gpick{margin:4px 0 8px}.gopt{display:flex;justify-content:space-between;width:100%;margin:4px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;font:inherit;cursor:pointer;text-align:start}
+.gopt.on{border-color:var(--navy);background:light-dark(#eff6ff,#0f3a62);color:var(--ink)}.gopt small{color:var(--mut)}
+.skip ul{margin:6px 0 0;padding-inline-start:18px}.skip li{margin:3px 0}
+.iss .pl{margin-top:4px;font-size:13px}.iss .pl ul{margin:4px 0 0;padding-inline-start:18px}
+.ntc{display:block;margin-top:4px;font-size:14px;font-weight:500;color:var(--warn)}
+.tocw{border-color:#d97706;background:light-dark(#fff7ed,#3a2410)}
+.tocw b{color:light-dark(#9a3412,#fdba74)}
+.rrow.bad{border-color:#dc2626}.rerr{margin:6px 0 0;color:light-dark(#b91c1c,#fca5a5);font-size:14px}
+.langnote{margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:light-dark(#f1f5f9,#16283a);font-size:15px;line-height:1.8}.langnote p{margin:0}.langnote.warn{border-color:#d97706;background:light-dark(#fff7ed,#3a2410)}.langnote .row{margin-top:10px}
+.tocw p{margin:0;font-size:16px;line-height:1.9}
+.btn.sm{font-size:13px;padding:6px 12px;margin-top:2px}
+.cmpg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.cmpg div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.cmpg b{display:block;font-size:22px}
+.cmpg .f b{color:#15803d}.cmpg .l b{color:#b45309}.cmpg .a b{color:#b91c1c}
+.cmpl{margin:4px 0 0;padding-inline-start:18px;font-size:14px}
+.cmpl small{color:var(--mut)}
+.pvhead{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin-top:12px;color:var(--mut)}
+.pvg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pvp{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;min-height:60px}
+.pvp canvas{display:block;width:100%;height:auto}
+.pvp .wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:rgba(15,76,129,.16);font-size:22px;font-weight:700;transform:rotate(-35deg);white-space:nowrap}
+.pvp .pn{position:absolute;bottom:4px;inset-inline-start:6px;font-size:11px;color:#666;background:rgba(255,255,255,.8);padding:0 4px;border-radius:4px}
+.pvp.none{display:grid;place-items:center;color:var(--mut);font-size:13px}
+.rrow{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);display:grid;gap:6px}
+.rrow .rh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rrow .rh b{font-size:15px}
+.rrow .rv{display:flex;flex-wrap:wrap;gap:6px}
+.rrow .rv input,.rrow .rv select{min-height:40px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 8px}
+.rrow .rv input[type=number]{width:5.5em}
+.rrow .rv input.fn{flex:1;min-width:10em}
+.rrow small{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.rrow.on{border-color:#16a34a}
+.rrow label{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
+
+/* ---------- الشكل الموحد للصفحة ---------- */
+main{padding-top:16px}
+#pick.panel{margin-top:4px}
+.panel{padding:16px}
+/* الأحجام: 20 عنوان قسم، 17 عنوان بطاقة وسؤال، 16 نص، 15 اسم خانة، 14 شرح، 13 أصغر شي */
+.shead{margin:20px 0 10px;gap:4px}
+.panel>.shead:first-child,#ol>.result+.outl>.shead:first-child{margin-top:0}
+.shead b{font-size:20px;font-weight:700;line-height:1.35}
+.shead span{font-size:14px;font-weight:400}
+.result{margin:16px 0 12px;padding:16px}
+.result span,.result small{font-size:14px;font-weight:400}
+.result b{font-size:20px;font-weight:700}
+.hint,.privnote,.note,.msg{font-size:14px;font-weight:400;line-height:1.7}
+.hint{margin:6px 0 0;color:var(--mut)}
+.grp{padding:14px 16px;margin-top:12px}
+.grp>b,.iss>b,.orow.q .ot>b,.gpick p b{font-size:17px;font-weight:700;line-height:1.5}
+.grp p{font-size:16px;margin:6px 0 0}.grp .hint{font-size:14px}
+.steps{font-size:16px;line-height:1.8}
+/* أسماء الخانات */
+#pick>label,#box>label{display:grid;gap:6px;margin-top:16px;font-size:15px;font-weight:500;color:var(--ink)}
+#pick>.shead+label{margin-top:4px}
+/* الخانات والقوائم: نفس البداية، وسهم موحد بعيد عن الحافة والكلام */
+.field,#pick select,#box select,main select{font-size:16px;font-weight:400;min-height:48px;padding-block:10px;padding-inline:14px}
+main select,main select.field{appearance:none;-webkit-appearance:none;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235a6b7b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:14px;background-position:left 14px center;padding-inline-end:42px;text-overflow:ellipsis}
+main select[dir=ltr],[dir=ltr] main select{background-position:right 14px center}
+@media (prefers-color-scheme:dark){main select,main select.field{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2393a4b5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}}
+/* كل الأزرار والخانات 44 على الأقل */
+main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.linkish{min-height:44px}
+.btn.sm{font-size:14px;padding:8px 14px;margin-top:10px}
+.tab,.tab.on{font-weight:400}
+.tab.on{color:var(--navy)}
+/* بطاقات الأبواب والأسئلة: القوائم بعرض واحد وعلى خط واحد */
+.outl{gap:12px;margin-top:0}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) 12.5rem;gap:10px;align-items:center;padding:12px 14px;border-radius:14px}
+.orow .ot{font-size:16px;font-weight:400;line-height:1.6}
+.orow.h1 .ot{font-weight:700}
+.orow>small{grid-column:1;grid-row:2;margin-top:-6px}
+.orow select{grid-column:2;grid-row:1;width:100%;max-width:none;min-height:44px;font-size:16px;padding-inline-start:12px;padding-inline-end:40px}
+.orow small,.orow.q .ot small{color:var(--warn);font-size:13px;font-weight:500}
+.orow.q .ot{font-size:16px}
+.orow.q .ot details .ot{font-size:14px}
+.outl details{padding:4px 14px;border-radius:14px}
+.outl details>summary{min-height:44px;display:flex;align-items:center;gap:6px;font-size:14px}
+.outl details .orow{margin-inline-start:0;margin-top:10px}
+.outl details[open]{padding-bottom:12px}
+.orow.unsure:not(.q) select{grid-row:1/span 2}
+.outl details>summary{list-style:none}.outl details>summary::-webkit-details-marker{display:none}
+.outl details>summary::before,.iss .pl summary::before{content:"◂";font-size:12px;color:var(--mut);margin-inline-end:4px}
+.outl details[open]>summary::before,.iss .pl[open] summary::before{content:"▾"}
+.iss .pl summary{list-style:none}.iss .pl summary::-webkit-details-marker{display:none}
+@media (max-width:420px){.orow{grid-template-columns:minmax(0,1fr) 12rem;padding:12px}}
+/* قائمة الجامعات وخيارات الدليل */
+.unilist{margin:6px 0 0;border-radius:12px}
+.uopt{min-height:48px;padding:10px 14px;font-size:16px;font-weight:400}
+.uopt small{font-size:13px}
+.gpick{margin:12px 0 0}
+.gpick p{margin:0 0 8px}
+.gopt{min-height:48px;justify-content:center;align-items:center;gap:10px;margin:8px 0 0;padding:10px 14px;font-size:16px;border-radius:12px;text-align:center;flex-wrap:wrap}
+.gopt b{font-weight:400}
+.gopt small{font-size:13px}
+#unisrc{margin-top:10px}
+/* بطاقات التقرير: «الغلط ← الصحيح» أوضح شي، والمصدر أخف */
+.issues{gap:12px;margin-top:12px}
+.iss{padding:14px 16px;border-radius:14px}
+.iss .fe{margin:8px 0 6px;padding:10px 12px;background:var(--bg);border-radius:10px;font-size:17px;font-weight:500;line-height:1.6;color:var(--ink)}
+.iss .fe .nw{white-space:nowrap}
+.iss .fe s{font-weight:400;color:var(--mut);text-decoration-thickness:1px}
+.iss .wh{font-size:14px;color:var(--mut)}
+.iss .sr{font-size:13px;color:var(--mut);opacity:.85;margin-top:4px}
+.iss .pl{font-size:14px}.iss .pl summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--navy)}
+.iss label{font-size:16px;min-height:44px}
+.iss label input{width:20px;height:20px;flex:none}
+.tag{font-size:13px;font-weight:400;padding:2px 10px}
+.skip li,.cmpl{font-size:16px}
+.cmpg div{font-size:14px}
+.cmpg b{font-size:20px}
+.rrow{padding:12px 14px;border-radius:14px}
+.rrow .rh b{font-size:17px;font-weight:700}
+.rrow .rv input,.rrow .rv select{min-height:44px;font-size:16px}
+.rrow label{min-height:44px;font-size:16px}
+.rrow small{font-size:13px}
+.drop{padding:24px 16px}
+.drop small{font-size:14px}
+.pvhead{font-size:14px}
+.pvp .pn{font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" class="m0"/><rect x="9" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="9" y="21.5" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="21.5" width="9.5" height="9.5" rx="4.75" class="m2"/></svg><span>أدوات</span></a>
+<h1>فحص تنسيق الرسائل الجامعية</h1>
+<p>على شروط دليل جامعتك نفسها: الهوامش والخطوط والتباعد والترقيم والفهارس.</p>
+
+</div></header>
+<main>
+<section id="pick" class="panel">
+<div class="shead"><b>1. جامعتك</b></div>
+<label>الدولة<select id="country" class="field"></select></label>
+<label>الجامعة<input id="uniq" class="field" placeholder="ابحث باسم جامعتك" autocomplete="off" role="combobox" aria-controls="unilist" aria-expanded="false"></label>
+<div id="unilist" class="unilist hide" role="listbox"></div>
+<div id="gpick" class="gpick hide"></div>
+<p class="hint" id="unisrc"></p>
+<button type="button" class="btn sm hide" id="otherg">كليتي لها دليل ثاني، أبغى أرفعه</button>
+<a class="btn sm" id="requni" href="https://wa.me/966532530209" target="_blank" rel="noopener">اطلب إضافة جامعتك</a>
+<div class="grp hide" id="guidebox">
+<b>ارفع دليل جامعتك</b>
+<p class="hint">ملف PDF أو Word، أو الصق رابطه. نطلّع منه قواعد التنسيق، وأنت تراجعها وتأكدها قبل الفحص.</p>
+<div class="row"><label class="btn" for="gf">اختر ملف الدليل</label><input type="file" id="gf" class="hide" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><span id="gfname" class="hint"></span></div>
+<input id="gurl" class="field" type="url" inputmode="url" placeholder="أو الصق رابط الدليل (https://…)" dir="ltr">
+<div class="row"><button class="pri" id="gx">طلّع القواعد</button></div>
+<p class="msg" id="gmsg" role="alert"></p>
+<p class="privnote">نص الدليل يروح لخدمة Claude من Anthropic عشان تطلّع القواعد. التفاصيل في <a href="../privacy/">سياسة الخصوصية</a>.</p>
+</div>
+<div class="hide" id="rulesbox">
+<div class="shead"><b>القواعد اللي لقيناها في الدليل</b><span id="rcnt"></span></div>
+<p class="hint">راجع كل قاعدة مع النص اللي جت منه، وعدّلها لو فيها غلط، وأشّر على «أكد» للي تعتمدها. ما نفحص إلا على القواعد اللي أكدتها.</p>
+<div id="rtable" class="outl"></div>
+<div class="row"><button id="rall">أشّر على الكل</button><button class="pri" id="rok">اعتمد القواعد المؤكدة</button></div>
+<p class="msg" id="rmsg" role="alert"></p>
+</div>
+</section>
+<div class="shead step2"><b>2. ارفع رسالتك</b></div>
+<div class="drop" id="drop"><small>ملف Word بصيغة docx</small>
+<div class="row center"><label class="btn pri" for="f">اختر ملف</label><input type="file" id="f" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div></div>
+<section id="box" class="panel hide">
+<div class="shead"><b id="fname"></b><span id="fsize"></span></div>
+<div class="shead"><b>لغة الرسالة</b></div>
+<div class="tabs" id="lang"><button class="tab on" data-l="ar">عربي</button><button class="tab" data-l="en">إنجليزي</button></div>
+<div class="langnote hide" id="langnote" role="status"></div>
+<div class="row"><button class="pri" id="go">افحص الرسالة</button><button id="again">ملف ثاني</button></div>
+<p class="privnote">عشان نعرف عناوين رسالتك، نرسل الجمل القصيرة اللي ممكن تكون عناوين، مع حجم خطها ومكانها، لخدمة Claude من Anthropic. التفاصيل في <a href="../privacy/">سياسة الخصوصية</a>.</p>
+</section>
+<section id="ol" class="hide">
+<div class="result"><span>عناوين الرسالة</span><b id="olc">—</b><small id="ols">راجعها قبل الفحص، وغيّر نوع أي عنوان غلط.</small></div>
+<div class="outl" id="olist"></div>
+<div class="row"><button class="pri" id="go2">تمام، افحص</button></div>
+</section>
+<section id="rep" class="hide">
+<div class="result"><span id="rhead">نتيجة الفحص</span><b id="rcount">—</b><small id="rsub"></small></div>
+<p class="hint" id="rsrc"></p>
+<div id="cmp" class="hide"></div>
+<div class="issues" id="list"></div>
+<div class="row" id="fixrow"><button class="pri" id="fix">صلّحها</button><button id="cmt">نزّل ملفك مع الأغلاط كتعليقات</button></div>
+<div class="grp" id="newver"><b>عدّلت رسالتك بعد ملاحظات المشرف؟</b><p class="hint">ارفع النسخة الجديدة، ونقول لك وش انصلح ووش باقي ووش زاد. نحفظ آخر فحص في متصفحك بس، عشان تقارن حتى لو رجعت بعد أيام.</p><div class="row"><label class="btn" for="f">ارفع النسخة الجديدة</label><button id="forget">امسح الفحص السابق</button></div></div>
+</section>
+<section id="done" class="hide">
+<div class="result"><span>بعد التصليح</span><b id="dcount">—</b><small id="dsub"></small></div>
+<div class="issues" id="dlist"></div>
+<div class="row"><button class="pri" id="dl">نزّل الملف المصلّح</button><button id="pvb">معاينة قبل وبعد</button></div>
+<div class="grp tocw" id="tocnote"><p><b>آخر خطوة:</b> افتح الملف في Word على الكمبيوتر، واضغط داخل الفهرس، ثم <bdi dir="ltr">F9</bdi> (في بعض اللابتوبات <bdi dir="ltr">Fn + F9</bdi>)، واختر تحديث أرقام الصفحات. سوّها لقائمة المحتويات وقائمة الجداول والأشكال. وإذا ما كبست معك، اضغط بالزر اليمين على الفهرس واختر <bdi dir="ltr">Update Field</bdi>.</p></div>
+<p class="hint" id="cmnote"></p>
+<div id="pv" class="hide"><div class="pvhead"><b>قبل</b><b>بعد</b></div><div id="pvg" class="pvg"></div><div class="row"><button id="pvmore" class="hide">اعرض صفحات أكثر</button></div><p class="hint">المعاينة تقريبية: الخطوط اللي مو موجودة في جهازك تنرسم بخط قريب منها. الملف اللي تنزّله ما عليه علامة.</p></div>
+</section>
+<div class="msg" id="msg"></div>
+<p class="note">الأداة تفحص على القواعد اللي ذكرها دليل الجامعة بس. اللي تركه الدليل للقسم (مثل التوثيق وتنسيق الجداول) ما نحسبه مخالفة.</p>
+</main>
+<footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
+<script src="../assets/lib/jszip.min.js"></script>
+<script type="module">
+import { $, say as say0, download, kb } from '../common.js?v=76';
+// رسالة الخطأ لازم تنشاف: إذا كانت برا الشاشة ننزل لها
+const say = (el, t, w = false) => { say0(el, t, w); if (w && t) { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
+import * as E from './engine.js?v=16';
+import * as AM from '../assets/lib/arabic-match.js';
+import * as G from './guide.js?v=2';
+import { loadPdfJs } from '../common.js?v=76';
+import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
+{
+const RV = 11; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
+let docL = null, langOk = false, unt = [];
+let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
+const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
+const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// المقاسات والكلام الإنجليزي داخل نص عربي: الأرقام والإنجليزي باتجاهها (21 × 29.7 ما تنقلب)، واللي بين قوسين ما ينقسم على سطرين
+const LTR_RUN = /[A-Za-z0-9][A-Za-z0-9.,×:\/%+\- ]*[A-Za-z0-9%]|[A-Za-z0-9]/g;
+const ltrRuns = t => { let o = '', i = 0; for (const m of t.matchAll(LTR_RUN)) { o += esc(t.slice(i, m.index)) + '<bdi dir="ltr" class="nw">' + esc(m[0]) + '</bdi>'; i = m.index + m[0].length; } return o + esc(t.slice(i)); };
+const fmtM = s => { const t = String(s), re = /(?:[^\s()]+ )?\([^()]*[0-9A-Za-z][^()]*\)/g; let o = '', i = 0;
+  for (const m of t.matchAll(re)) { o += ltrRuns(t.slice(i, m.index)) + '<span class="nw">' + ltrRuns(m[0]) + '</span>'; i = m.index + m[0].length; }
+  return o + ltrRuns(t.slice(i)); };
+const n3 = (n, one, two, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + many : n + ' ' + one.replace(/ (وحدة|واحد)$/, '');
+async function loadIndex() {
+  if (index) return index;
+  const r = await fetch('rules/index.json?v=' + RV); if (!r.ok) throw { code: 'net' };
+  index = await r.json();
+  $('country').innerHTML = index.countries.map(c => '<option>' + esc(c.name) + '</option>').join('');
+  fillUnis();
+  return index;
+}
+// ---------- اختيار الجامعة: بحث وهو يكتب، والجامعة اللي لها أكثر من دليل يختار منها ----------
+let uniP = null, uniFor = null, pick = null, groups = [];
+const baseName = n => n.replace(/\s*\(.*\)\s*$/, '');
+const guideLabel = u => { const m = /\((.*)\)\s*$/.exec(u.name); return m ? m[1] : 'دليل الجامعة'; };
+// نتجاهل كلمة «جامعة» في البحث (جامعة، جامعه، الجامعة)
+const stripUni = t => t.replace(/(^|\s)(ال)?جامع[ةه](?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+const normU = t => AM.normalize(stripUni(t), { article: true });
+function natGroup() { const id = curCountry().national; return id ? groups.find(g => g.guides.some(u => u.id === id)) : null; }
+function curCountry() { return index.countries.find(x => x.name === $('country').value) || index.countries[0]; }
+function fillUnis() {
+  const c = curCountry(), map = new Map();
+  for (const u of c.unis) { const k = baseName(u.name); if (!map.has(k)) map.set(k, { name: k, guides: [] }); map.get(k).guides.push(u); }
+  groups = [...map.values()].map((g, i) => Object.assign(g, { i, ready: g.guides.some(u => u.ready) })).sort((a, b) => (b.ready - a.ready) || (a.i - b.i));
+  pick = null; $('gpick').classList.add('hide'); $('unilist').classList.add('hide');
+  $('unisrc').textContent = countryNote();
+  pickUni();
+}
+function results(q) {
+  if (!stripUni(q)) return groups;
+  const found = AM.search(stripUni(q), groups.map(g => ({ value: g.name, aliases: [stripUni(g.name), ...g.guides.flatMap(u => u.aliases || [])], g })), { limit: 8 }).map(r => r.item.g);
+  // كلمة من وسط الاسم (مثل «البترول») تكفي بعد
+  const nq = normU(q); for (const g of groups) if (!found.includes(g) && found.length < 8 && normU(g.name + ' ' + g.guides.map(u => guideLabel(u) + ' ' + (u.aliases || []).join(' ')).join(' ')).includes(nq)) found.push(g);
+  // الدولة لها دليل وزارة موحد: يطلع دايماً مع النتائج
+  const nat = natGroup(); if (nat && !found.includes(nat)) found.push(nat);
+  // كلمة كاملة تطابق اللي كتبه تطلع أول (مثل «ام» ← أم القرى قبل الإمام)
+  const tok = new Set(nq.split(' ')), hit = g => normU(g.name).split(' ').some(w => tok.has(w)) ? 0 : 1;
+  return found.map((g, i) => [g, i]).sort((a, b) => hit(a[0]) - hit(b[0]) || a[1] - b[1]).map(x => x[0]);
+}
+let shown = [];
+// نظلّل اللي كتبه في الاسم، بدون كلمة «جامعة» نفسها
+const hl = (name, q) => { if (!q) return esc(name); const m = /^((ال)?جامع[ةه]\s+)/.exec(name); const pre = m ? m[1] : ''; return esc(pre) + AM.highlightHTML(name.slice(pre.length), q); };
+function countryNote() { const c = curCountry(), rg = groups.filter(g => g.ready), rd = rg.reduce((n, g) => n + g.guides.filter(u => u.ready).length, 0); return rg.length ? 'الجاهزة في ' + c.name + ': ' + n3(rg.length, 'جامعة وحدة', 'جامعتين', 'جامعات') + (rd > rg.length ? ' (' + n3(rd, 'دليل', 'دليلين', 'أدلة') + ')' : '') + '. لو جامعتك مو منها ارفع دليلها.' : 'ما عندنا جامعات جاهزة في ' + c.name + ' للحين. ارفع دليل جامعتك ونفحص عليه.'; }
+function renderList() {
+  const q = $('uniq').value;
+  shown = results(q);
+  const hq = stripUni(q);
+  $('unilist').innerHTML = shown.map((g, k) => '<button type="button" class="uopt" data-k="' + k + '" role="option"><span>' + hl(g.name, hq) + '</span><small class="' + (g.ready ? 'rdy' : '') + '">' + (g.guides.length === 1 && /\(/.test(g.guides[0].name) ? esc(guideLabel(g.guides[0])) + ' · ' : '') + (g.ready ? (g.guides.filter(u => u.ready).length > 1 ? n3(g.guides.filter(u => u.ready).length, 'دليل', 'دليلين', 'أدلة') : 'جاهزة') : 'ارفع دليلها') + '</small></button>').join('') +
+    '<button type="button" class="uopt none" data-k="none"><span>' + (shown.length ? 'جامعتي مو في القائمة' : 'ما لقيناها') + '</span><small>ارفع دليلها</small></button>';
+  $('unilist').classList.remove('hide'); $('uniq').setAttribute('aria-expanded', 'true');
+}
+function hideList() { $('unilist').classList.add('hide'); $('uniq').setAttribute('aria-expanded', 'false'); }
+function chooseGroup(g) {
+  $('uniq').value = g.name; hideList(); reqLink();
+  const nat = natGroup();
+  if (nat && g.guides.length === 1 && (g === nat || !g.guides[0].ready)) {
+    // دليل الوزارة الموحد: نسأله إذا كليته لها دليل خاص
+    pick = null; rules = null; $('guidebox').classList.add('hide'); $('otherg').classList.add('hide');
+    const nu = nat.guides[0];
+    $('gpick').innerHTML = '<p class="hint">' + (g === nat ? 'هذا الدليل الموحد اللي أصدرته الوزارة لكل الجامعات في ' + esc(curCountry().name) + '.' : 'ما عندنا دليل خاص لـ' + esc(g.name) + '، بس عندنا دليل الوزارة الموحد لكل الجامعات في ' + esc(curCountry().name) + '.') + '</p><p><b>هل كليتك عندها دليل خاص؟</b></p><button type="button" class="gopt" data-nat="1">لا، افحص على دليل الوزارة</button><button type="button" class="gopt" data-no="1">نعم، أبغى أرفع دليل كليتي</button>';
+    $('gpick').dataset.g = groups.indexOf(nat); $('gpick').classList.remove('hide');
+    $('unisrc').textContent = 'جاوب على السؤال.';
+    return;
+  }
+  if (g.guides.length === 1) {
+    const u = g.guides[0];
+    // الدليل الجاهز لكلية أو برنامج بس: نسأله قبل ما نعتمده
+    if (u.ready && u.scope && u.scope !== 'university') {
+      pick = null; rules = null; $('guidebox').classList.add('hide'); $('otherg').classList.add('hide');
+      const q = u.scope === 'college' ? 'رسالتك في ' + guideLabel(u) + '؟' : 'الدليل الجاهز عندنا خاص بـ«' + guideLabel(u) + '». رسالتك منه؟';
+      $('gpick').innerHTML = '<p class="hint">عندنا دليل ' + esc(g.name) + ' لـ' + esc(guideLabel(u)) + ' بس.</p><p><b>' + esc(q) + '</b></p><button type="button" class="gopt" data-yes="1"><b>نعم</b></button><button type="button" class="gopt" data-no="1"><b>لا، أبغى أرفع دليل كليتي</b></button>';
+      $('gpick').dataset.g = groups.indexOf(g); $('gpick').classList.remove('hide');
+      $('unisrc').textContent = 'جاوب على السؤال.';
+      return;
+    }
+    $('gpick').classList.add('hide'); selectGuide(u); return;
+  }
+  pick = null; rules = null; $('guidebox').classList.add('hide');
+  $('gpick').innerHTML = '<p class="hint">عندنا أكثر من دليل لـ' + esc(g.name) + '. اختر اللي يخص رسالتك:</p>' + g.guides.map((u, k) => '<button type="button" class="gopt" data-k="' + k + '"><b>' + esc(guideLabel(u)) + '</b><small>' + (u.ready ? 'جاهز' : 'ارفع دليله') + '</small></button>').join('');
+  $('gpick').dataset.g = groups.indexOf(g);
+  $('gpick').classList.remove('hide');
+  $('unisrc').textContent = 'اختر الدليل.';
+}
+function selectGuide(u) { pick = u; for (const b of $('gpick').querySelectorAll('.gopt')) b.classList.toggle('on', +b.dataset.k === groups[+$('gpick').dataset.g]?.guides.indexOf(u)); pickUni(); }
+function notListed() { const t = $('uniq').value.trim(); pick = { name: t || 'جامعتي', ready: false, missing: true }; hideList(); $('gpick').classList.add('hide'); pickUni(); }
+// كتب الاسم وطلع بدون ما يضغط على نتيجة
+function commitTyped() {
+  const t = $('uniq').value.trim(); hideList();
+  // أي كتابة جديدة تمسح الاختيار وتخفي السؤال، فلو فيه اختيار أو سؤال ظاهر فهو للاسم الحالي
+  if (pick || !$('gpick').classList.contains('hide')) return;
+  if (!t) { pick = null; pickUni(); return; }
+  const r = results(t);
+  const exact = r.find(g => normU(g.name) === normU(t));
+  if (exact || r.length === 1) chooseGroup(exact || r[0]); else notListed();
+}
+$('uniq').addEventListener('focus', renderList);
+$('uniq').addEventListener('input', () => { pick = null; rules = null; $('otherg').classList.add('hide'); $('unisrc').textContent = countryNote(); $('gpick').classList.add('hide'); $('guidebox').classList.add('hide'); renderList(); });
+$('uniq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (shown.length && stripUni($('uniq').value)) chooseGroup(shown[0]); else commitTyped(); } else if (e.key === 'Escape') hideList(); });
+$('uniq').addEventListener('blur', () => setTimeout(() => { if (!$('unilist').contains(document.activeElement)) commitTyped(); }, 180));
+$('uniq').addEventListener('change', () => setTimeout(commitTyped, 0));
+$('unilist').addEventListener('mousedown', e => e.preventDefault());
+$('unilist').addEventListener('click', e => { const b = e.target.closest('.uopt'); if (!b) return; if (b.dataset.k === 'none') notListed(); else chooseGroup(shown[+b.dataset.k]); });
+$('gpick').addEventListener('click', e => {
+  const b = e.target.closest('.gopt'); if (!b) return;
+  const g = groups[+$('gpick').dataset.g];
+  if (b.dataset.no) { otherGuide(); return; }
+  if (b.dataset.nat) { for (const x of $('gpick').querySelectorAll('.gopt')) x.classList.toggle('on', x === b); selectGuide(g.guides[0]); return; }
+  if (b.dataset.yes) { for (const x of $('gpick').querySelectorAll('.gopt')) x.classList.toggle('on', x === b); selectGuide(g.guides[0]); return; }
+  selectGuide(g.guides[+b.dataset.k]);
+});
+// كليته لها دليل غير اللي عندنا: يرفعه بنفسه
+function otherGuide() { const t = $('uniq').value.trim(); pick = { name: (t || 'جامعتي') + ' (دليل كليتي)', ready: false, missing: true }; for (const x of $('gpick').querySelectorAll('.gopt')) x.classList.toggle('on', !!x.dataset.no); hideList(); pickUni(); $('guidebox').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+$('otherg').addEventListener('click', otherGuide);
+function pickUni() { return (uniP = pickUni2()); }
+async function pickUni2() {
+  const key = $('country').value + '|' + (pick ? (pick.id || 'x:' + pick.name) : '');
+  if (key === uniFor && rules) return; // نفس الجامعة، لا نعيد
+  uniFor = key;
+  rules = null; $('rulesbox').classList.add('hide');
+  $('otherg').classList.toggle('hide', !(pick && pick.ready));
+  if (pick && pick.ready) {
+    $('guidebox').classList.add('hide');
+    try { const r = await fetch('rules/' + pick.id + '.json?v=' + RV); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').innerHTML = 'حسب ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.' + (rules.notice ? '<br><b class="ntc">' + esc(rules.notice) + '</b>' : ''); }
+    catch (e) { say($('msg'), ERR.net, true); }
+  } else if (pick) $('guidebox').classList.remove('hide');
+  else $('guidebox').classList.add('hide');
+}
+async function loadRules() { if (uniP) await uniP; if (!rules) throw { code: 'norules' }; return rules; }
+// ---------- إعادة الفحص ----------
+const LAST = 'rasail_last';
+const getLast = () => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch (e) { return null; } };
+const setLast = v => { try { v ? localStorage.setItem(LAST, JSON.stringify(v)) : localStorage.removeItem(LAST); } catch (e) {} };
+const fmtDate = d => { try { return new Date(d).toLocaleDateString('ar-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+const jacc = (a, b) => { const A = new Set(a), B = new Set(b); let n = 0; for (const x of A) if (B.has(x)) n++; return A.size + B.size ? n / (A.size + B.size - n) : 0; };
+function askCompare(prev, cur) {
+  $('cmp').innerHTML = '<div class="grp"><b>هذي نسخة جديدة من نفس الرسالة؟</b><p class="hint">آخر فحص كان ' + esc(fmtDate(prev.date)) + ' على ملف «' + esc(prev.file) + '»، وعناوينه غير عن هذا الملف.</p><div class="row"><button type="button" id="cmpy">نعم، قارنهم</button><button type="button" id="cmpn">لا، رسالة ثانية</button></div></div>';
+  $('cmp').classList.remove('hide');
+  $('cmpy').onclick = () => showCompare(prev, cur);
+  $('cmpn').onclick = () => $('cmp').classList.add('hide');
+}
+function showCompare(prev, cur) {
+  const c = E.compare(prev.items, cur);
+  const li = (xs, withNote) => xs.length ? '<ul class="cmpl">' + xs.map(x => '<li>' + esc(x.title) + (x.kind === 'warn' ? ' <small>(تنبيه)</small>' : '') + (withNote && x.note ? ' <small>· ' + esc(x.note) + '</small>' : '') + '</li>').join('') + '</ul>' : '';
+  $('cmp').innerHTML = '<div class="grp"><b>مقارنة بفحصك السابق</b><p class="hint">آخر فحص كان ' + esc(fmtDate(prev.date)) + ' على ملف «' + esc(prev.file) + '».</p><div class="cmpg"><div class="f"><b>' + c.fixed.length + '</b>انصلح</div><div class="l"><b>' + c.left.length + '</b>باقي</div><div class="a"><b>' + c.added.length + '</b>زاد</div></div>' +
+    (c.fixed.length ? '<details><summary>وش انصلح</summary>' + li(c.fixed) + '</details>' : '') +
+    (c.left.length ? '<details open><summary>وش باقي</summary>' + li(c.left, true) + '</details>' : '') +
+    (c.added.length ? '<details open><summary>وش زاد (جديد ما كان في الفحص السابق)</summary>' + li(c.added) + '</details>' : '') + '</div>';
+  $('cmp').classList.remove('hide');
+}
+$('forget').addEventListener('click', () => { setLast(null); $('cmp').classList.add('hide'); say($('msg'), 'مسحنا الفحص السابق من متصفحك.'); });
+function srcLine() {
+  if (!rules) return '';
+  if (rules.id === 'custom') return 'فحصنا على القواعد اللي أكدتها من دليلك.';
+  return 'فحصنا على ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.' + (rules.notice ? '<br><b class="ntc">' + esc(rules.notice) + '</b>' : '');
+}
+function reqLink() {
+  const t = 'السلام عليكم، أبغى تضيفون جامعتي في أداة فحص تنسيق الرسائل.\nالدولة: ' + $('country').value + '\nالجامعة: ' + ($('uniq').value.trim() || '…') + '\nرابط دليل كتابة الرسائل (إذا عندك): ';
+  $('requni').href = 'https://wa.me/966532530209?text=' + encodeURIComponent(t);
+}
+function card(x, withMove) {
+  const k = x.kind === 'warn' ? 'warn' : x.kind === 'suggest' ? 'sug' : 'fix';
+  const tag = x.kind === 'warn' ? 'تنبيه' : x.kind === 'suggest' ? 'اقتراح' : 'تتصلح تلقائي';
+  const src = x.src && x.src.page ? '<span class="sr">المصدر: ' + (x.src.url ? '<a href="' + esc(x.src.url) + '" target="_blank" rel="noopener">دليل الجامعة ص ' + x.src.page + '</a>' : 'دليلك ص ' + x.src.page) + (x.src.note ? ' · ' + esc(x.src.note) : '') + '</span>' : '';
+  const mv = withMove && x.rule === 'abstract_en_after_ar' ? '<label><input type="checkbox" id="mv"> انقله بعد المستخلص العربي (ما ينحذف شي)</label>' : withMove && x.rule === 'front_like_h1' ? '<label><input type="checkbox" id="uf"> وحّدها مع عناوين الفصول</label>' : '';
+  const pl = x.places ? '<details class="pl"><summary>شوف الأماكن</summary><ul>' + x.places.map(p => '<li>' + esc(p.where) + '</li>').join('') + '</ul></details>' : '';
+  return '<div class="iss ' + k + '"><b>' + esc(x.title) + '<span class="tag">' + tag + '</span></b><div class="fe"><s>' + fmtM(x.found) + '</s> ← ' + fmtM(x.expected) + '</div><span class="wh">' + esc(x.where) + '</span>' + pl + src + mv + '</div>';
+}
+// القواعد اللي ما فحصناها (الدليل ما وضحها أو فيها تعارض) نعرضها للطالب يراجعها بنفسه
+function skipHtml(R) {
+  const items = (R.notActive || []).slice();
+  if (R.leftToDepartment && R.leftToDepartment.length) items.push('متروك لقسمك حسب الدليل: ' + R.leftToDepartment.join('، '));
+  if (R.id === 'custom') items.push('أي قاعدة في دليلك ما أكدتها في جدول القواعد');
+  if (unt.length) items.push('خط وحجم ' + unt.join('، ') + ': الدليل ما حددها، فما لمسناها');
+  if (!items.length) return '';
+  return '<div class="iss warn skip"><b>ما فحصناه، راجعه بنفسك</b><ul>' + items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
+}
+function render(r, list, withMove) {
+  list.innerHTML = (r.issues.map(x => card(x, withMove)).join('') || '<div class="iss ok"><b>ما لقينا مخالفات في اللي فحصناه ✓</b></div>') + (rules ? skipHtml(rules) : '');
+}
+$('f').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  name = f.name.replace(/\.docx?$/i, ''); buf = await f.arrayBuffer(); fixed = null;
+  $('fname').textContent = f.name; $('fsize').textContent = kb(f.size);
+  $('drop').classList.add('hide'); $('box').classList.remove('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); say($('msg'), '');
+  docL = null; langOk = false; $('langnote').classList.add('hide');
+  try { const m = await E.load(buf, env); docL = E.docLang(m); if (docL && docL !== lang) { setLang(docL); langNote('لقينا رسالتك مكتوبة ' + LN[docL] + '، فاخترنا «' + LT[docL] + '». غيّرها لو غلط.'); } } catch (e) { /* الملف يتفحص عند الضغط على افحص */ }
+});
+const LN = { ar: 'بالعربي', en: 'بالإنجليزي' }, LT = { ar: 'عربي', en: 'إنجليزي' };
+function setLang(l) { lang = l; for (const t of $('lang').children) t.classList.toggle('on', t.dataset.l === l); }
+function langNote(t, ask) { const n = $('langnote'); n.innerHTML = '<p>' + esc(t) + '</p>' + (ask ? '<div class="row"><button type="button" class="pri" data-ln="' + docL + '">افحصها ' + LN[docL] + '</button><button type="button" data-ln="keep">لا، افحصها ' + LN[lang] + '</button></div>' : ''); n.classList.toggle('warn', !!ask); n.classList.remove('hide'); }
+$('langnote').addEventListener('click', e => { const b = e.target.closest('[data-ln]'); if (!b) return; if (b.dataset.ln !== 'keep') setLang(b.dataset.ln); langOk = true; $('langnote').classList.add('hide'); $('go').click(); });
+loadIndex().then(reqLink).catch(() => say($('msg'), ERR.net, true));
+$('country').addEventListener('change', () => { $('uniq').value = ''; fillUnis(); });
+$('uniq').addEventListener('input', reqLink); $('country').addEventListener('change', reqLink);
+$('gf').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; guideBytes = await f.arrayBuffer(); $('gfname').textContent = f.name; $('gurl').value = ''; });
+const FIELD = Object.fromEntries(G.FIELDS.map(f => [f.k, f]));
+const SIDES = { right: 'يمين', left: 'يسار' }, POS = { 'bottom-center': 'أسفل الوسط', 'bottom-right': 'أسفل اليمين', 'bottom-left': 'أسفل اليسار', 'top-center': 'أعلى الوسط', 'top-right': 'أعلى اليمين', 'top-left': 'أعلى اليسار' };
+const sel = (k, o, v) => '<select data-f="' + k + '">' + Object.entries(o).map(([a, b]) => '<option value="' + a + '"' + (a === v ? ' selected' : '') + '>' + b + '</option>').join('') + '</select>';
+const num = (k, v, step) => '<input type="number" step="' + (step || '0.1') + '" data-f="' + k + '" value="' + (v ?? '') + '">';
+function ruleRow(k, r) {
+  const f = FIELD[k]; let v = '';
+  if (f.kind === 'paper') v = sel('value', { A4: 'A4', Letter: 'Letter' }, r.value);
+  else if (f.kind === 'bind') v = num('value', r.value) + ' سم، جهة التجليد للعربي ' + sel('side_ar', SIDES, r.side_ar || 'right') + ' وللإنجليزي ' + sel('side_en', SIDES, r.side_en || 'left');
+  else if (f.kind === 'margins') v = r.value != null && !r.top && !r.bottom && !r.left && !r.right ? num('value', r.value) + ' سم' : ['top', 'bottom', 'right', 'left'].map(s => ({ top: 'أعلى', bottom: 'أسفل', right: 'يمين', left: 'يسار' })[s] + ' ' + num(s, r[s] ?? r.value)).join(' ');
+  else if (f.kind === 'pos') v = sel('value', POS, r.value);
+  else if (f.kind === 'font' || f.kind === 'fontb') v = '<input class="fn" data-f="font" dir="ltr" placeholder="الخط" value="' + esc(r.font || '') + '">' + num('size', r.size, '0.5') + (f.kind === 'fontb' ? '<label><input type="checkbox" data-f="bold"' + (r.bold ? ' checked' : '') + '> عريض</label>' : '');
+  else if (f.kind === 'num') v = num('value', r.value, '0.05');
+  else if (f.kind === 'int') v = num('value', r.value, '1') + ' كلمة';
+  else v = 'نعم';
+  const src = (r.page ? 'ص ' + r.page : '') + (r.quote ? ' · «' + esc(r.quote) + '»' : '');
+  return '<div class="rrow" data-k="' + k + '"><div class="rh"><b>' + esc(f.label) + '</b><label><input type="checkbox" class="rc"> أكد</label></div><div class="rv">' + v + '</div>' + (src ? '<small>' + src + '</small>' : '') + '</div>';
+}
+function readRow(el) {
+  const k = el.dataset.k, r = Object.assign({}, extracted[k]);
+  for (const i of el.querySelectorAll('[data-f]')) { const f = i.dataset.f; r[f] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? (i.value === '' ? undefined : +i.value) : i.value.trim(); }
+  if (FIELD[k].kind === 'margins' && el.querySelector('[data-f="top"]')) delete r.value;
+  return r;
+}
+$('gx').addEventListener('click', async () => {
+  const url = $('gurl').value.trim();
+  if (!guideBytes && !url) { say($('gmsg'), 'اختر ملف الدليل أو الصق رابطه.', true); return; }
+  try {
+    let bytes = guideBytes;
+    if (url) {
+      say($('gmsg'), 'جاري تحميل الدليل…');
+      const r = await aiFetch({ task: 'rasail_fetch', url });
+      if (!r.ok) { const ai = await aiError(r); throw ai === 'type' ? { code: 'linktype' } : ai === 'big' ? { code: 'linkbig' } : ai === 'bad' ? { code: 'linkbad' } : AI_MSG[ai] ? { ai } : { code: 'fetch' }; }
+      bytes = await r.arrayBuffer();
+    }
+    say($('gmsg'), 'جاري قراءة الدليل…');
+    let pages;
+    try { pages = await G.guideText(bytes, { loadPdfJs, JSZip: window.JSZip, DOMParser }); } catch (e) { throw { code: e && e.code === 'guidetype' ? 'guidetype' : 'guide' }; }
+    const text = G.pickText(pages);
+    // ما فيه نص أبداً: صور أو تالف. فيه نص بس ما يتكلم عن التنسيق: مو دليل رسائل
+    if (!pages.map(p => p.text || '').join('').trim()) throw { code: 'guide' };
+    if (text.length < 200) throw { code: 'norule' };
+    say($('gmsg'), 'جاري استخراج القواعد… (ممكن ياخذ دقيقة)');
+    const r = await aiFetch({ task: 'rasail_rules', text });
+    if (!r.ok) throw { ai: await aiError(r) };
+    extracted = (await r.json()).rules || {};
+    const keys = G.FIELDS.map(f => f.k).filter(k => extracted[k]);
+    if (!keys.length) throw { code: 'norule' };
+    $('rtable').innerHTML = keys.map(k => ruleRow(k, extracted[k])).join('');
+    $('rcnt').textContent = n3(keys.length, 'قاعدة', 'قاعدتين', 'قواعد');
+    $('rulesbox').classList.remove('hide'); say($('gmsg'), '');
+    $('rulesbox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { say($('gmsg'), (e && e.code && e.code !== 'fetch' && ERR[e.code]) || (e && e.ai && e.ai !== 'fetch' && AI_MSG[e.ai]) || (e && e.code === 'fetch' ? ERR.fetch : 'صار خطأ، جرب مرة ثانية.'), true); }
+});
+$('rtable').addEventListener('change', e => { const row = e.target.closest('.rrow'); if (row && e.target.classList.contains('rc')) row.classList.toggle('on', e.target.checked); });
+$('rall').addEventListener('click', () => { for (const c of $('rtable').querySelectorAll('.rc')) { c.checked = true; c.closest('.rrow').classList.add('on'); } });
+$('rok').addEventListener('click', () => {
+  const ok = {};
+  const bad = [];
+  for (const row of $('rtable').querySelectorAll('.rrow')) {
+    row.classList.remove('bad'); const em = row.querySelector('.rerr'); if (em) em.remove();
+    if (!row.querySelector('.rc').checked) continue;
+    const r = readRow(row), why = G.checkRow(FIELD[row.dataset.k].kind, r);
+    if (why) { bad.push(FIELD[row.dataset.k].label); row.classList.add('bad'); row.insertAdjacentHTML('beforeend', '<p class="rerr">' + esc(why) + '</p>'); }
+    else ok[row.dataset.k] = r;
+  }
+  if (bad.length) { say($('rmsg'), 'صحّح ' + (bad.length === 1 ? 'القاعدة المؤشر عليها' : 'القواعد المؤشر عليها') + ' بالأحمر قبل الاعتماد: ' + bad.join('، ') + '.', true); $('rtable').querySelector('.rrow.bad').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (!Object.keys(ok).length) { say($('rmsg'), 'أكد قاعدة وحدة على الأقل.', true); return; }
+  rules = G.toRules(ok, $('uniq').value.trim()); uniFor = $('country').value + '|' + (pick ? (pick.id || 'x:' + pick.name) : '');
+  say($('rmsg'), 'اعتمدنا ' + n3(Object.keys(ok).length, 'قاعدة', 'قاعدتين', 'قواعد') + ' أكدتها. اضغط «افحص الرسالة».');
+});
+$('lang').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; setLang(b.dataset.l); langOk = false; $('langnote').classList.add('hide'); });
+let labels = null;
+const ROLE = { h1: 'باب', h2: 'عنوان فرعي', body: 'مو عنوان' };
+const FRONT = { thanks: 'الشكر والتقدير', dedication: 'الإهداء', approval: 'الإجازة', abs_ar: 'المستخلص العربي', abs_en: 'المستخلص الإنجليزي', toc: 'قائمة المحتويات', lot: 'قائمة الجداول', lof: 'قائمة الأشكال', los: 'قائمة الرموز', refs: 'المراجع', appendix: 'الملاحق' };
+const MAPT = t => t === 'chapter' ? 'h1' : t === 'section' ? 'h2' : t === 'caption' ? 'caption' : t;
+function opts(role) {
+  const o = Object.entries(ROLE).map(([k, v]) => '<option value="' + k + '"' + (k === role ? ' selected' : '') + '>' + v + '</option>');
+  if (role.startsWith('front:')) o.unshift('<option value="' + role + '" selected>' + esc(FRONT[role.slice(6)] || 'قسم') + '</option>');
+  return o.join('');
+}
+function row(x) {
+  const cls = (x.role === 'h1' ? 'h1 ' : '') + (x.unsure ? 'unsure' : '');
+  return '<div class="orow ' + cls + '"><span class="ot">' + esc(x.text) + '</span>' + (x.unsure ? '<small>تأكد</small>' : '') + '<select data-k="' + esc(x.key) + '" aria-label="نوع العنوان">' + opts(x.role) + '</select></div>';
+}
+let QS = null;
+function qcard(g) {
+  const n = g.items.length, ex = g.items.slice(0, 3).map(x => '«' + esc(x.text.slice(0, 60)) + '»').join('، ');
+  const head = n === 1 ? 'هذا السطر' : 'هذي ' + n3(n, 'سطر', 'سطرين', 'أسطر') + ' بنفس الشكل';
+  const more = n > 3 ? '<details><summary>شوفها كلها</summary>' + g.items.map(x => '<div class="ot">' + esc(x.text) + '</div>').join('') + '</details>' : '';
+  return '<div class="orow unsure q"><span class="ot"><b>' + head + '</b> (' + esc(g.desc) + '): ' + ex + more + '<br><small>وش ' + (n === 1 ? 'هو' : 'هي') + '؟</small></span><select data-q="' + g.id + '" aria-label="نوعها">' + opts(g.role === 'caption_figure' || g.role === 'caption_table' ? 'body' : g.role) + '</select></div>';
+}
+function renderOutline(q) {
+  QS = q;
+  const asked = new Set(q.asked.flatMap(g => g.items.map(x => x.key)));
+  const main = q.outline.filter(x => (x.role === 'h1' || x.role.startsWith('front:')) && !asked.has(x.key));
+  const subs = q.outline.filter(x => x.role !== 'body' || x.unsure);
+  let html = '<div class="shead"><b>الأبواب والأقسام</b></div>' + (main.map(row).join('') || '<div class="iss warn"><b>ما لقينا أبواب</b></div>');
+  if (q.asked.length) html += '<div class="shead"><b>' + n3(q.asked.length, 'سؤال', 'سؤالين', 'أسئلة') + ' نبي جوابك عليها</b></div>' + q.asked.map(qcard).join('');
+  const restN = q.rest.reduce((s, g) => s + g.items.length, 0);
+  if (restN) html += '<p class="hint">و' + n3(restN, 'سطر', 'سطرين', 'أسطر') + ' ثانية ما سألناك عنها عشان ما نطوّل عليك. اعتمدنا تخميننا، وبتطلع في التقرير.</p>';
+  html += '<details class="all"><summary>كل العناوين (' + subs.length + ') لو تبي تعدّل وحدة بعينها</summary>' + subs.map(x => row(Object.assign({}, x, { unsure: false }))).join('') + '</details>';
+  $('olist').innerHTML = html;
+  const ch = q.outline.filter(x => x.role === 'h1' && !x.h1b).length; // «الفصل الأول» وعنوانه تحته باب واحد
+  $('olc').textContent = n3(ch, 'باب', 'بابين', 'أبواب');
+  $('ols').textContent = q.asked.length ? 'جاوب على الأسئلة وراجع الأبواب، وبعدها افحص.' : 'راجع الأبواب، وبعدها افحص.';
+}
+$('go').addEventListener('click', async () => {
+  if (!buf) return;
+  $('rep').classList.add('hide'); $('done').classList.add('hide'); $('ol').classList.add('hide');
+  say($('msg'), 'جاري قراءة الرسالة…');
+  // كتب اسم الجامعة وضغط «افحص» على طول بدون ما يختار من القائمة
+  commitTyped();
+  try {
+    const R0 = await loadRules();
+    // بعض الأدلة مكتوبة للغة وحدة (مثل دليل للرسائل الإنجليزية بس)
+    if (R0.langs && !R0.langs.includes(lang)) { say($('msg'), R0.langNote || ('دليل ' + R0.name + ' ما يغطي الرسائل المكتوبة ' + (lang === 'ar' ? 'بالعربي' : 'بالإنجليزي') + '. اختر لغة الرسالة الصحيحة، أو ارفع دليل قسمك.'), true); return; }
+    const m = await E.load(buf, env);
+    if (E.wordCount(m) < 30) { say($('msg'), 'الملف فاضي أو ما فيه نص كفاية نفحصه. تأكد إنك رفعت ملف الرسالة.', true); return; }
+    // اللغة المختارة غير لغة الرسالة: هامش التجليد ورقم الصفحة يختلفون، فنسأل قبل ما نكمل
+    if (docL && docL !== lang && !langOk) { say($('msg'), ''); langNote('رسالتك مكتوبة ' + LN[docL] + '، واخترت «' + LT[lang] + '». لغة الرسالة تغيّر جهة هامش التجليد ورقم الصفحة.', true); $('langnote').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const c = E.candidates(m, { lang });
+    labels = {};
+    let aiNote = '';
+    if (c.items.length) {
+      say($('msg'), 'جاري التعرف على العناوين…');
+      // نسأل النموذج مرتين مع بعض ونجمع الردين (رده يختلف شوي من مرة لمرة)
+      const ask = async () => { const r = await aiFetch({ task: 'rasail', base: c.base, items: c.items.map(x => ({ t: x.t, b: x.b, s: x.s, c: x.c, pb: x.pb, n: x.n })) }); if (!r.ok) throw { ai: await aiError(r) }; return (await r.json()).labels || []; };
+      const got = await Promise.allSettled([ask(), ask()]);
+      const runs = got.filter(g => g.status === 'fulfilled').map(g => g.value);
+      if (runs.length) labels = E.mergeRuns(c.items, runs);
+      else { const e = got[0].reason; aiNote = ((e && e.ai && AI_MSG[e.ai]) || 'ما قدرنا نوصل لخدمة التعرف على العناوين.') + ' اعتمدنا على التنسيق بس، فراجع العناوين زين.'; }
+    }
+    labels = E.promote(m, labels).labels;
+    // أجوبته في الفحص السابق على نفس العناوين ما نسأله عنها مرة ثانية
+    const last = getLast();
+    if (last && last.answers) for (const k in last.answers) if (m.blocks.some(b => b.key === k)) labels[k] = { type: last.answers[k], conf: 1 };
+    renderOutline(E.questions(m, labels));
+    $('ol').classList.remove('hide');
+    say($('msg'), aiNote, !!aiNote);
+    $('ol').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) { say($('msg'), ERR[err && err.code] || 'صار خطأ، جرب مرة ثانية.', true); }
+});
+$('olist').addEventListener('change', e => {
+  const sel = e.target.closest('select'); if (!sel) return;
+  sel.dataset.ed = '1';
+  const r = sel.closest('.orow'); r.classList.remove('unsure');
+  if (sel.dataset.k) r.classList.toggle('h1', sel.value === 'h1');
+});
+$('go2').addEventListener('click', async () => {
+  if (!buf) return;
+  say($('msg'), 'جاري الفحص…'); $('done').classList.add('hide');
+  // الأبواب والأسئلة: اللي اختاره الطالب (أو اللي تركه زي ما هو) يصير مؤكد، وبعدها تعديلات «كل العناوين»
+  const L = Object.assign({}, labels);
+  for (const sel of $('olist').querySelectorAll(':scope > .orow select[data-k]')) L[sel.dataset.k] = { type: sel.value, conf: 1 };
+  for (const sel of $('olist').querySelectorAll('select[data-q]')) for (const it of QS.asked[+sel.dataset.q].items) L[it.key] = { type: sel.value, conf: 1 };
+  for (const sel of $('olist').querySelectorAll('details.all select[data-k][data-ed]')) L[sel.dataset.k] = { type: sel.value, conf: 1 };
+  labels = L;
+  const unconfirmed = QS.rest.flatMap(g => g.items.map(x => x.key));
+  try {
+    const R = await loadRules();
+    const m = await E.load(buf, env);
+    const r = E.analyze(m, R, { lang, labels, unconfirmed });
+    const nf = r.issues.filter(x => x.kind === 'fix').length, ns = r.issues.filter(x => x.kind === 'suggest').length, nw = r.issues.filter(x => x.kind === 'warn').length;
+    unt = E.untouched(m, R); if (r.issues.some(x => x.rule === 'front_like_h1')) unt = unt.filter(x => !x.startsWith('عناوين الأقسام'));
+    $('rcount').textContent = nf ? n3(nf, 'مخالفة', 'مخالفتين', 'مخالفات') : 'ما لقينا مخالفات في اللي فحصناه ✓';
+    $('rsub').textContent = (ns ? n3(ns, 'اقتراح', 'اقتراحين', 'اقتراحات') + ' · ' : '') + (nw ? n3(nw, 'تنبيه', 'تنبيهين', 'تنبيهات') + ' للمراجعة · ' : '') + n3(r.chapters, 'باب', 'بابين', 'أبواب');
+    render(r, $('list'), true);
+    $('rsrc').innerHTML = srcLine();
+    const cur = E.summary(m, r), prev = getLast(), uniKey = uniFor || '';
+    const heads = m.blocks.filter(b => ['h1', 'h2', 'front_h'].includes(b.role) && b.text.trim()).map(b => b.text.trim().slice(0, 60));
+    if (prev && prev.uni === uniKey && prev.items) {
+      // رسالة ما لها علاقة بالفحص السابق: نسأل قبل ما نقارن
+      const same = prev.heads && prev.heads.length ? jacc(prev.heads, heads) >= 0.3 : prev.file === name;
+      if (same) showCompare(prev, cur); else askCompare(prev, cur);
+    } else $('cmp').classList.add('hide');
+    const answers = {}; for (const k in labels) if (labels[k] && labels[k].conf === 1) answers[k] = labels[k].type;
+    setLast({ date: new Date().toISOString(), uni: uniKey, file: name, items: cur, answers, heads });
+    $('fixrow').classList.toggle('hide', !r.issues.some(x => x.kind !== 'warn'));
+    $('rep').classList.remove('hide'); say($('msg'), '');
+    $('rep').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) { say($('msg'), ERR[err && err.code] || 'صار خطأ، جرب مرة ثانية.', true); }
+});
+$('fix').addEventListener('click', async () => {
+  say($('msg'), 'جاري التصليح…');
+  try {
+    const R = await loadRules();
+    const m = await E.load(buf, env);
+    const r = await E.fix(m, R, { lang, labels, unconfirmed: QS ? QS.rest.flatMap(g => g.items.map(x => x.key)) : [], move: !!($('mv') && $('mv').checked), unify: !!($('uf') && $('uf').checked) });
+    if ($('uf') && $('uf').checked) unt = unt.filter(x => !x.startsWith('عناوين الأقسام'));
+    PV = null; $('pv').classList.add('hide');
+    fixed = new Blob([r.bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const left = r.after.issues.filter(x => x.kind === 'fix'), sug = r.after.issues.filter(x => x.kind === 'suggest');
+    $('dcount').textContent = left.length ? 'باقي ' + n3(left.length, 'مخالفة', 'مخالفتين', 'مخالفات') : sug.length || unt.length ? 'انصلحت المخالفات ✓' : 'انصلح كل اللي فحصناه ✓';
+    $('dsub').textContent = 'النص ما تغير فيه حرف · ' + kb(fixed.size);
+    $('dlist').innerHTML = '<div class="iss ok"><b>وش انصلح</b><ol class="steps">' + r.done.map(d => '<li>' + esc(d) + '</li>').join('') + '</ol></div>' + (r.after.issues.length ? '<div class="shead"><b>يحتاج يدك</b></div>' : '') + r.after.issues.map(x => card(x, false)).join('') + skipHtml(R);
+    $('tocnote').classList.toggle('hide', !r.tocUpdated);
+    $('cmnote').textContent = r.after.issues.length ? 'اللي يحتاج يدك تلقاه كتعليقات داخل الملف المصلّح، عند الفقرات نفسها.' : '';
+    $('done').classList.remove('hide'); say($('msg'), '');
+    $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) { say($('msg'), ERR[err && err.code] || 'صار خطأ، جرب مرة ثانية.', true); }
+});
+// الأغلاط كتعليقات داخل ملفه الأصلي (بدون تصليح)
+$('cmt').addEventListener('click', async () => {
+  say($('msg'), 'جاري تجهيز الملف…');
+  try {
+    const R = await loadRules(); const m = await E.load(buf, env);
+    const r = await E.commented(m, R, { lang, labels, unconfirmed: QS ? QS.rest.flatMap(g => g.items.map(x => x.key)) : [] });
+    download(new Blob([r.bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name + ' - تعليقات.docx');
+    say($('msg'), 'نزل الملف وفيه ' + n3(r.count, 'تعليق', 'تعليقين', 'تعليقات') + ' عند الفقرات نفسها. افتحه في Word وشوف «المراجعة» ← «التعليقات».');
+  } catch (err) { say($('msg'), ERR[err && err.code] || 'صار خطأ، جرب مرة ثانية.', true); }
+});
+// معاينة قبل وبعد: نحوّل الملفين لصفحات (نفس أداة Word إلى PDF) ونعرضها جنب بعض بعلامة مائية
+const PVLIBS = { jszip: '../assets/lib/jszip.min.js', docx: '../word-pdf/docx-preview.js?v=75', pdflib: '../assets/lib/pdf-lib.min.js', fontkit: '../assets/lib/fontkit.umd.min.js', font: 'https://fonts.gstatic.com/s/almarai/v19/tsstApxBaigK_hnnc1o.ttf' };
+let PV = null;
+const loadScript = src => new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = bad; document.head.append(sc); });
+async function pvDocs() {
+  if (!window.adawatDocxToPdf) await loadScript('../word-pdf/w2p.js?v=73');
+  const pdfjs = await loadPdfJs();
+  const conv = async (bytes, label) => { const r = await window.adawatDocxToPdf(bytes.slice(0), { name, libs: PVLIBS, progress: (i, n) => say($('msg'), 'جاري تجهيز المعاينة (' + label + ')… صفحة ' + i + ' من ' + n) }); return pdfjs.getDocument({ data: r.bytes }).promise; };
+  const a = await conv(buf, 'قبل');
+  const b = await conv(await fixed.arrayBuffer(), 'بعد');
+  return { a, b, shown: 0, total: Math.max(a.numPages, b.numPages) };
+}
+async function pvPage(doc, n) {
+  const d = document.createElement('div'); d.className = 'pvp';
+  if (n > doc.numPages) { d.classList.add('none'); d.textContent = 'ما فيه صفحة'; return d; }
+  const pg = await doc.getPage(n), w = ($('pvg').clientWidth / 2 - 6) * Math.min(2, devicePixelRatio || 1);
+  const vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: w / vp0.width });
+  const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+  const wm = document.createElement('div'); wm.className = 'wm'; wm.textContent = 'معاينة · أدوات';
+  const pn = document.createElement('span'); pn.className = 'pn'; pn.textContent = n;
+  d.append(cv, wm, pn); return d;
+}
+async function pvMore() {
+  const to = Math.min(PV.total, PV.shown + 6);
+  for (let n = PV.shown + 1; n <= to; n++) { $('pvg').append(await pvPage(PV.a, n), await pvPage(PV.b, n)); }
+  PV.shown = to; $('pvmore').classList.toggle('hide', PV.shown >= PV.total);
+  if (PV.shown < PV.total) $('pvmore').textContent = 'اعرض صفحات أكثر (باقي ' + (PV.total - PV.shown) + ')';
+}
+$('pvb').addEventListener('click', async () => {
+  if (!fixed) return;
+  try {
+    if (!PV) { $('pv').classList.remove('hide'); $('pvg').textContent = ''; PV = await pvDocs(); await pvMore(); say($('msg'), ''); }
+    $('pv').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { PV = null; say($('msg'), 'ما قدرت أجهز المعاينة، بس الملف المصلّح جاهز تنزّله.', true); }
+});
+$('pvmore').addEventListener('click', () => PV && pvMore());
+$('dl').addEventListener('click', () => fixed && download(fixed, name + ' - مصلّح.docx'));
+$('again').addEventListener('click', () => { buf = null; labels = null; guideBytes = null; extracted = null; $('box').classList.add('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); $('drop').classList.remove('hide'); say($('msg'), ''); });
+}
+</script>
+</body>
+</html>
