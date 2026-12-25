@@ -491,6 +491,11 @@ export function analyze(m, rules, opts = {}) {
     const no = m.blocks.filter(b => b.role === 'h1' && !b.h1b).filter(h => { for (let k = h.i + 1; k < m.blocks.length; k++) { const c = m.blocks[k]; if (c.tbl) return true; if (c.empty) continue; if (startsPage(m, k)) return false; if (c.role === 'body' || c.role === 'h2' || c.role === 'caption_table') return true; } return false; });
     if (no.length) add({ kind: 'warn', rule: 'chapter_divider', title: 'صفحة فاصل قبل الباب', found: no.length === m.blocks.filter(b => b.role === 'h1' && !b.h1b).length ? 'ما لقينا صفحات فاصلة' : 'ناقصة قبل ' + no.map(h => '«' + snippet(h.text) + '»').join('، '), expected: 'عنوان كل باب في صفحة مستقلة قبله، وما ينكتب عليها رقم', where: 'الأبواب', src: src(div) });
   }
+  // عناوين خمّنا نوعها وما سألنا الطالب عنها
+  if (opts.unconfirmed && opts.unconfirmed.length) {
+    const set = new Set(opts.unconfirmed), bs = m.blocks.filter(b => b.key && set.has(b.key));
+    if (bs.length) add({ kind: 'warn', rule: 'unconfirmed', title: 'عناوين ما تأكدنا منها', found: bs.length + ' سطر خمّنا نوعه وما سألناك عنه، مثل: ' + bs.slice(0, 4).map(b => '«' + snippet(b.text) + '» (' + (b.role === 'h1' ? 'باب' : b.role === 'h2' ? 'عنوان فرعي' : 'متن') + ')').join('، '), expected: 'راجعها في الملف. لو فيها غلط ارجع وغيّرها من «كل العناوين»', where: 'الرسالة', paras: bs.map(b => b.i) });
+  }
   // اللي ما قدرنا نعرف نوعه
   for (const l of m.lost.filter(l => !l.page)) add({ kind: 'warn', rule: 'unknown', title: 'ما عرفنا وين ينتهي قسم «' + (NAMES[l.region] || l.region) + '»', found: 'من «' + snippet(m.blocks[l.i].text) + '» ما قدرنا نعرف نوع الفقرات', expected: 'ما فحصناها لين أول عنوان نعرفه (باب أو قسم). تأكد إن عناوين الأبواب مكتوبة نص عادي مثل «الفصل الأول»', where: NAMES[l.region] || '', paras: [l.i] });
   const unk = m.blocks.filter(b => b.role === 'other').length;
@@ -581,6 +586,25 @@ export function promote(m, labels) {
     if ((groups[b.chapter + '#' + s] || 0) >= 2) { out[b.key] = { type: 'h2', conf: 0.5, promoted: true }; n++; }
   }
   return { labels: out, promoted: n };
+}
+
+// الأسئلة للطالب: الأبواب اللي مو متأكدين منها كل واحد لحاله، والباقي نجمعه حسب الشكل (سؤال واحد لكل شكل)
+export function questions(m, labels, max = 15) {
+  const ol = outline(m, { labels });
+  const cnt = {};
+  for (const b of m.blocks) if (b.p && words(b.text) > 20) { const s = paraSize(m, b); if (s) cnt[s] = (cnt[s] || 0) + words(b.text); }
+  const base = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 0;
+  const byI = new Map(m.blocks.map(b => [b.i, b]));
+  const desc = b => { const t = b.text.trim(), sz = paraSize(m, b), parts = []; parts.push(isBoldPara(m, b.el) ? 'عريض' : 'مو عريض'); if (sz) parts.push('حجم ' + sz + (base && sz > base + 0.5 ? ' (أكبر من المتن)' : base && Math.abs(sz - base) <= 0.5 ? ' (نفس المتن)' : '')); if (jcOf(m, b.el) === 'center') parts.push('في الوسط'); if (/[:：][\s\-ـ()]*$/.test(t)) parts.push('آخره نقطتين'); if (/^\s*[(\[].*[)\]]\s*$/.test(t)) parts.push('بين قوسين'); return parts.join('، '); };
+  const unsure = ol.filter(o => o.unsure);
+  const qs = [];
+  for (const o of unsure.filter(o => o.role === 'h1')) qs.push({ role: 'h1', desc: desc(byI.get(o.i)), items: [o] });
+  const groups = new Map();
+  for (const o of unsure.filter(o => o.role !== 'h1')) { const b = byI.get(o.i), k = o.role + '|' + desc(b); if (!groups.has(k)) groups.set(k, { role: o.role, desc: desc(b), items: [] }); groups.get(k).items.push(o); }
+  const order = r => r.startsWith('front') ? 0 : r === 'h2' ? 1 : 2;
+  qs.push(...[...groups.values()].sort((a, b) => order(a.role) - order(b.role) || b.items.length - a.items.length));
+  qs.forEach((q, i) => { q.id = i; });
+  return { asked: qs.slice(0, max), rest: qs.slice(max), outline: ol };
 }
 
 // قائمة العناوين اللي انعرفت، عشان الطالب يراجعها قبل الفحص

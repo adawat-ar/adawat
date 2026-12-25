@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+x2LmHzVn8sy7QQlR92jUtOkTrniGnqSfLwGNXGAPGg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-t/bxWOrY/y6jpV2h6C4bKdb7yJ4saergej1osIO8zGo=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LZPPxvX5ZyeCwVg8oPeiKSZAzKWusu0BjXTIjPuuT1s=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-nGJmK/hGa6RST1YvC3t/ABcSHzlgfCKRM5yN7uXquAU=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -41,6 +41,8 @@
 .outl details{border:1px dashed var(--line);border-radius:12px;padding:6px 10px}
 .outl details>summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:32px}
 .outl details .orow{margin-top:6px;margin-inline-start:14px}
+.orow.q .ot details{margin-top:4px;border:0;padding:0}
+.orow.q .ot details .ot{font-size:13px;color:var(--mut);display:block}
 .privnote{color:var(--mut);font-size:13px;margin:8px 0 0}
 .rrow{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);display:grid;gap:6px}
 .rrow .rh{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -247,15 +249,27 @@ function row(x) {
   const cls = (x.role === 'h1' ? 'h1 ' : '') + (x.unsure ? 'unsure' : '');
   return '<div class="orow ' + cls + '"><span class="ot">' + esc(x.text) + '</span>' + (x.unsure ? '<small>تأكد</small>' : '') + '<select data-k="' + esc(x.key) + '" aria-label="نوع العنوان">' + opts(x.role) + '</select></div>';
 }
-function renderOutline(list) {
-  let html = '', subs = [], subUnsure = false;
-  const flush = () => { if (subs.length) html += '<details' + (subUnsure ? ' open' : '') + '><summary>' + n3(subs.length, 'عنوان فرعي', 'عنوانين فرعيين', 'عناوين فرعية') + '</summary>' + subs.map(row).join('') + '</details>'; subs = []; subUnsure = false; };
-  for (const x of list) { if (x.role === 'h2') { subs.push(x); if (x.unsure) subUnsure = true; } else { flush(); html += row(x); } }
-  flush();
-  $('olist').innerHTML = html || '<div class="iss warn"><b>ما لقينا عناوين</b><span class="wh">الفحص بيشمل إعداد الصفحة بس.</span></div>';
-  const ch = list.filter(x => x.role === 'h1').length, un = list.filter(x => x.unsure).length;
+let QS = null;
+function qcard(g) {
+  const n = g.items.length, ex = g.items.slice(0, 3).map(x => '«' + esc(x.text.slice(0, 60)) + '»').join('، ');
+  const head = n === 1 ? 'هذا السطر' : 'هذي ' + n3(n, 'سطر', 'سطرين', 'أسطر') + ' بنفس الشكل';
+  const more = n > 3 ? '<details><summary>شوفها كلها</summary>' + g.items.map(x => '<div class="ot">' + esc(x.text) + '</div>').join('') + '</details>' : '';
+  return '<div class="orow unsure q"><span class="ot"><b>' + head + '</b> (' + esc(g.desc) + '): ' + ex + more + '<br><small>وش ' + (n === 1 ? 'هو' : 'هي') + '؟</small></span><select data-q="' + g.id + '" aria-label="نوعها">' + opts(g.role === 'caption_figure' || g.role === 'caption_table' ? 'body' : g.role) + '</select></div>';
+}
+function renderOutline(q) {
+  QS = q;
+  const asked = new Set(q.asked.flatMap(g => g.items.map(x => x.key)));
+  const main = q.outline.filter(x => (x.role === 'h1' || x.role.startsWith('front:')) && !asked.has(x.key));
+  const subs = q.outline.filter(x => x.role !== 'body' || x.unsure);
+  let html = '<div class="shead"><b>الأبواب والأقسام</b></div>' + (main.map(row).join('') || '<div class="iss warn"><b>ما لقينا أبواب</b></div>');
+  if (q.asked.length) html += '<div class="shead"><b>' + n3(q.asked.length, 'سؤال', 'سؤالين', 'أسئلة') + ' نبي جوابك عليها</b></div>' + q.asked.map(qcard).join('');
+  const restN = q.rest.reduce((s, g) => s + g.items.length, 0);
+  if (restN) html += '<p class="hint">و' + n3(restN, 'سطر', 'سطرين', 'أسطر') + ' ثانية ما سألناك عنها عشان ما نطوّل عليك. اعتمدنا تخميننا، وبتطلع في التقرير.</p>';
+  html += '<details class="all"><summary>كل العناوين (' + subs.length + ') لو تبي تعدّل وحدة بعينها</summary>' + subs.map(x => row(Object.assign({}, x, { unsure: false }))).join('') + '</details>';
+  $('olist').innerHTML = html;
+  const ch = q.outline.filter(x => x.role === 'h1').length;
   $('olc').textContent = n3(ch, 'باب', 'بابين', 'أبواب');
-  $('ols').textContent = (un ? n3(un, 'عنوان', 'عنوانين', 'عناوين') + ' نبيك تتأكد منها. ' : '') + 'راجعها قبل الفحص، وغيّر نوع أي عنوان غلط.';
+  $('ols').textContent = q.asked.length ? 'جاوب على الأسئلة وراجع الأبواب، وبعدها افحص.' : 'راجع الأبواب، وبعدها افحص.';
 }
 $('go').addEventListener('click', async () => {
   if (!buf) return;
@@ -277,7 +291,7 @@ $('go').addEventListener('click', async () => {
       else { const e = got[0].reason; aiNote = ((e && e.ai && AI_MSG[e.ai]) || 'ما قدرنا نوصل لخدمة التعرف على العناوين.') + ' اعتمدنا على التنسيق بس، فراجع العناوين زين.'; }
     }
     labels = E.promote(m, labels).labels;
-    renderOutline(E.outline(m, { labels }));
+    renderOutline(E.questions(m, labels));
     $('ol').classList.remove('hide');
     say($('msg'), aiNote, !!aiNote);
     $('ol').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -285,22 +299,27 @@ $('go').addEventListener('click', async () => {
 });
 $('olist').addEventListener('change', e => {
   const sel = e.target.closest('select'); if (!sel) return;
-  labels[sel.dataset.k] = { type: sel.value, conf: 1 };
-  const r = sel.closest('.orow'); r.classList.remove('unsure'); const sm = r.querySelector('small'); if (sm) sm.remove();
-  r.classList.toggle('h1', sel.value === 'h1');
+  sel.dataset.ed = '1';
+  const r = sel.closest('.orow'); r.classList.remove('unsure');
+  if (sel.dataset.k) r.classList.toggle('h1', sel.value === 'h1');
 });
 $('go2').addEventListener('click', async () => {
   if (!buf) return;
   say($('msg'), 'جاري الفحص…'); $('done').classList.add('hide');
-  // اللي ما غيّره الطالب يبقى مثل ما طلع (كل عنوان في القائمة يعتبر مؤكد)
-  for (const sel of $('olist').querySelectorAll('select')) if (!labels[sel.dataset.k] || labels[sel.dataset.k].conf !== 1) labels[sel.dataset.k] = { type: sel.value, conf: 1 };
+  // الأبواب والأسئلة: اللي اختاره الطالب (أو اللي تركه زي ما هو) يصير مؤكد، وبعدها تعديلات «كل العناوين»
+  const L = Object.assign({}, labels);
+  for (const sel of $('olist').querySelectorAll(':scope > .orow select[data-k]')) L[sel.dataset.k] = { type: sel.value, conf: 1 };
+  for (const sel of $('olist').querySelectorAll('select[data-q]')) for (const it of QS.asked[+sel.dataset.q].items) L[it.key] = { type: sel.value, conf: 1 };
+  for (const sel of $('olist').querySelectorAll('details.all select[data-k][data-ed]')) L[sel.dataset.k] = { type: sel.value, conf: 1 };
+  labels = L;
+  const unconfirmed = QS.rest.flatMap(g => g.items.map(x => x.key));
   try {
     const R = await loadRules();
     const m = await E.load(buf, env);
-    const r = E.analyze(m, R, { lang, labels });
+    const r = E.analyze(m, R, { lang, labels, unconfirmed });
     const nf = r.issues.filter(x => x.kind !== 'warn').length, nw = r.issues.length - nf;
     $('rcount').textContent = nf ? n3(nf, 'مخالفة', 'مخالفتين', 'مخالفات') : 'ما فيه مخالفات ✓';
-    $('rsub').textContent = (nw ? n3(nw, 'تنبيه', 'تنبيهين', 'تنبيهات') + ' تحتاج تشوفها بنفسك · ' : '') + n3(r.chapters, 'باب', 'بابين', 'أبواب');
+    $('rsub').textContent = (nw ? n3(nw, 'تنبيه', 'تنبيهين', 'تنبيهات') + ' للمراجعة · ' : '') + n3(r.chapters, 'باب', 'بابين', 'أبواب');
     render(r, $('list'), true);
     $('fixrow').classList.toggle('hide', !r.issues.some(x => x.kind !== 'warn'));
     $('rep').classList.remove('hide'); say($('msg'), '');
@@ -312,7 +331,7 @@ $('fix').addEventListener('click', async () => {
   try {
     const R = await loadRules();
     const m = await E.load(buf, env);
-    const r = await E.fix(m, R, { lang, labels, move: !!($('mv') && $('mv').checked) });
+    const r = await E.fix(m, R, { lang, labels, unconfirmed: QS ? QS.rest.flatMap(g => g.items.map(x => x.key)) : [], move: !!($('mv') && $('mv').checked) });
     fixed = new Blob([r.bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const left = r.after.issues.filter(x => x.kind !== 'warn');
     $('dcount').textContent = left.length ? 'باقي ' + n3(left.length, 'مخالفة', 'مخالفتين', 'مخالفات') : 'انصلحت كل المخالفات ✓';
