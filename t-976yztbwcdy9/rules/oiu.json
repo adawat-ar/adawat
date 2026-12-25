@@ -1,0 +1,77 @@
+{
+ "id": "oiu",
+ "name": "جامعة أم درمان الإسلامية",
+ "scope": "university",
+ "edition": "صفحة «مواصفات كتابة رسالة علمية»، كلية الدراسات العليا",
+ "reviewed": "2026-12-25",
+ "source": "https://fgs.oiu.edu.sd/site/pages?id=79",
+ "langs": [
+  "ar",
+  "en"
+ ],
+ "pageOffset": 0,
+ "rules": [
+  {
+   "id": "paper",
+   "status": "confirmed",
+   "value": {
+    "w": 21,
+    "h": 29.7
+   },
+   "note": "بحجم A4"
+  },
+  {
+   "id": "margin_bind",
+   "status": "confirmed",
+   "value": 4,
+   "side": {
+    "ar": "right",
+    "en": "left"
+   },
+   "acceptOther": false,
+   "note": "الهامش الأيمن في العربي (والأيسر في الإنجليزي) 40 ملم"
+  },
+  {
+   "id": "margin_other",
+   "status": "confirmed",
+   "value": 2.5,
+   "note": "باقي الهوامش 25 ملم"
+  },
+  {
+   "id": "page_number",
+   "status": "confirmed",
+   "value": "bottom-center",
+   "note": "في الهامش السفلي في منتصف الصفحة"
+  },
+  {
+   "id": "body_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "خط المتن",
+   "roles": [
+    "body"
+   ],
+   "byRegion": true,
+   "ar": {
+    "font": [
+     "Times New Roman",
+     "Arial"
+    ],
+    "size": 16
+   },
+   "en": {
+    "font": [
+     "Times New Roman",
+     "Arial"
+    ],
+    "size": 14
+   },
+   "note": "البنط 16 للعربي و14 للإنجليزي، والخط Times New Roman (المفضل) أو Arial"
+  }
+ ],
+ "notActive": [
+  "تباعد الأسطر: الصفحة كتبت «مزدوجة» وجنبها «1½ space»، فراجع قسمك",
+  "خط الجداول من 8 إلى 10",
+  "ترقيم الصفحات الأولى بالحروف"
+ ]
+}
