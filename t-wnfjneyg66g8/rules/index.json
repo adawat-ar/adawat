@@ -64,6 +64,34 @@
      "scope": "university"
     },
     {
+     "id": "iu",
+     "name": "الجامعة الإسلامية بالمدينة المنورة",
+     "ready": true,
+     "scope": "university"
+    },
+    {
+     "name": "جامعة الملك عبدالله للعلوم والتقنية (للرسائل الإنجليزية)",
+     "id": "kaust",
+     "ready": true,
+     "scope": "university",
+     "aliases": [
+      "كاوست",
+      "KAUST"
+     ]
+    },
+    {
+     "name": "جامعة الملك سعود (كلية الهندسة، للرسائل الإنجليزية)",
+     "id": "ksu_eng",
+     "ready": true,
+     "scope": "college"
+    },
+    {
+     "name": "جامعة الملك سعود (كلية طب الأسنان، للرسائل الإنجليزية)",
+     "id": "ksu_dent",
+     "ready": true,
+     "scope": "college"
+    },
+    {
      "id": null,
      "name": "جامعة الجوف",
      "ready": false
@@ -91,11 +119,6 @@
     {
      "id": null,
      "name": "جامعة القصيم",
-     "ready": false
-    },
-    {
-     "id": null,
-     "name": "الجامعة الإسلامية بالمدينة المنورة",
      "ready": false
     },
     {
@@ -132,12 +155,23 @@
      "id": null,
      "name": "جامعة شقراء",
      "ready": false
+    },
+    {
+     "name": "جامعة المجمعة (خطة البحث)",
+     "id": null,
+     "ready": false
     }
    ]
   },
   {
    "name": "الإمارات",
    "unis": [
+    {
+     "name": "جامعة الشارقة (للرسائل الإنجليزية)",
+     "id": "sharjah",
+     "ready": true,
+     "scope": "university"
+    },
     {
      "id": null,
      "name": "جامعة الإمارات العربية المتحدة",
@@ -164,6 +198,11 @@
      "name": "جامعة حمد بن خليفة",
      "ready": true,
      "scope": "university"
+    },
+    {
+     "name": "جامعة قطر",
+     "id": null,
+     "ready": false
     }
    ]
   },
@@ -207,6 +246,18 @@
      "name": "جامعة الكوفة",
      "ready": true,
      "scope": "university"
+    },
+    {
+     "name": "جامعة الموصل (كلية الإدارة والاقتصاد)",
+     "id": "mosul_adm",
+     "ready": true,
+     "scope": "college"
+    },
+    {
+     "name": "جامعة الموصل (كلية الصيدلة، للرسائل الإنجليزية)",
+     "id": "mosul_ph",
+     "ready": true,
+     "scope": "college"
     }
    ]
   },
@@ -232,6 +283,18 @@
      "scope": "university"
     },
     {
+     "name": "جامعة عمان العربية",
+     "id": "aau",
+     "ready": true,
+     "scope": "university"
+    },
+    {
+     "name": "الجامعة الهاشمية",
+     "id": "hu",
+     "ready": true,
+     "scope": "university"
+    },
+    {
      "id": null,
      "name": "جامعة العلوم والتكنولوجيا الأردنية",
      "ready": false
@@ -246,16 +309,35 @@
      "name": "جامعة النجاح الوطنية",
      "ready": true,
      "scope": "university"
+    },
+    {
+     "name": "جامعة القدس المفتوحة (ماجستير اللغة العربية وآدابها)",
+     "id": "qou_ar",
+     "ready": true,
+     "scope": "program"
     }
    ]
   },
   {
    "name": "سوريا",
-   "unis": []
+   "unis": [
+    {
+     "name": "جامعة دمشق",
+     "id": null,
+     "ready": false
+    }
+   ]
   },
   {
    "name": "لبنان",
-   "unis": []
+   "unis": [
+    {
+     "name": "الجامعة اللبنانية (أطروحة الدكتوراه في الآداب والعلوم الإنسانية والاجتماعية)",
+     "id": "ul",
+     "ready": true,
+     "scope": "program"
+    }
+   ]
   },
   {
    "name": "مصر",
@@ -267,25 +349,79 @@
      "scope": "university"
     },
     {
+     "name": "جامعة أسيوط",
+     "id": "aun",
+     "ready": true,
+     "scope": "university"
+    },
+    {
      "id": null,
      "name": "جامعة القاهرة",
+     "ready": false
+    },
+    {
+     "name": "جامعة عين شمس",
+     "id": null,
      "ready": false
     }
    ]
   },
   {
    "name": "السودان",
-   "unis": []
+   "unis": [
+    {
+     "name": "جامعة أم درمان الإسلامية",
+     "id": "oiu",
+     "ready": true,
+     "scope": "university"
+    }
+   ]
   },
   {
    "name": "ليبيا",
    "unis": [
     {
+     "name": "الجامعات الليبية (دليل الوزارة الموحد)",
+     "id": "ly_moe",
+     "ready": true,
+     "scope": "university",
+     "aliases": [
+      "ليبيا",
+      "الوزارة"
+     ]
+    },
+    {
      "id": null,
      "name": "جامعة طرابلس",
      "ready": false
+    },
+    {
+     "name": "جامعة بنغازي",
+     "id": null,
+     "ready": false
+    },
+    {
+     "name": "جامعة مصراتة",
+     "id": null,
+     "ready": false
+    },
+    {
+     "name": "الجامعة الأسمرية",
+     "id": null,
+     "ready": false
+    },
+    {
+     "name": "جامعة سبها",
+     "id": null,
+     "ready": false
+    },
+    {
+     "name": "جامعة عمر المختار",
+     "id": null,
+     "ready": false
     }
-   ]
+   ],
+   "national": "ly_moe"
   },
   {
    "name": "تونس",
