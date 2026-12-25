@@ -118,7 +118,7 @@ import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
 {
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
-const ERR = { linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
+const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n3 = (n, one, two, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + many : n + ' ' + one;
 async function loadIndex() {
@@ -204,7 +204,7 @@ $('gx').addEventListener('click', async () => {
     if (url) {
       say($('msg'), 'جاري تحميل الدليل…');
       const r = await aiFetch({ task: 'rasail_fetch', url });
-      if (!r.ok) { const ai = await aiError(r); throw ai === 'type' ? { code: 'linktype' } : ai === 'big' ? { code: 'linkbig' } : AI_MSG[ai] ? { ai } : { code: 'fetch' }; }
+      if (!r.ok) { const ai = await aiError(r); throw ai === 'type' ? { code: 'linktype' } : ai === 'big' ? { code: 'linkbig' } : ai === 'bad' ? { code: 'linkbad' } : AI_MSG[ai] ? { ai } : { code: 'fetch' }; }
       bytes = await r.arrayBuffer();
     }
     say($('msg'), 'جاري قراءة الدليل…');

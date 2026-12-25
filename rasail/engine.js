@@ -448,7 +448,8 @@ export function analyze(m, rules, opts = {}) {
     if (ar >= 0 && en >= 0 && en !== ar + 1) add({ kind: 'suggest', rule: 'abstract_en_after_ar', title: 'مكان المستخلص الإنجليزي', found: en > ar ? 'بعد ' + secName(m.sections[en - 1]) : 'قبل المستخلص العربي', expected: 'بعد المستخلص العربي مباشرة', where: 'المستخلص الإنجليزي', paras: [m.sections[en].i], src: src(aea), move: { from: en, after: ar } });
   }
   // الفهرس
-  const toc = R_('toc_numbers');
+  // الفهرس وقائمة الجداول نفحصها دايماً: إذا الدليل ذكرها مخالفة، وإذا ما ذكرها تنبيه
+  const toc = R_('toc_numbers') || { fallback: true };
   if (toc) {
     const ent = m.blocks.filter(b => b.role === 'toc_entry' && !b.tocEntryField && b.tocLike);
     const fieldToc = m.blocks.some(b => b.tocField);
@@ -456,12 +457,12 @@ export function analyze(m, rules, opts = {}) {
       const nums = ent.map(b => ({ b, n: tailNum(b.text) }));
       const badAt = [];
       for (let k = 1; k < nums.length; k++) if (nums[k].n < nums[k - 1].n) badAt.push(k);
-      if (badAt.length) { const k = badAt[0]; add({ rule: 'toc_numbers', title: 'أرقام صفحات الفهرس', found: '«' + snippet(stripNum(nums[k - 1].b.text)) + '» ' + nums[k - 1].n + ' ثم «' + snippet(stripNum(nums[k].b.text)) + '» ' + nums[k].n, expected: 'أرقام صحيحة ومرتبة. الأداة تحط فهرس Word تلقائي يحسب الأرقام بنفسه', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: src(toc), toc: true }); }
+      if (badAt.length) { const k = badAt[0]; add({ rule: 'toc_numbers', title: 'أرقام صفحات الفهرس', found: '«' + snippet(stripNum(nums[k - 1].b.text)) + '» ' + nums[k - 1].n + ' ثم «' + snippet(stripNum(nums[k].b.text)) + '» ' + nums[k].n, expected: 'أرقام صحيحة ومرتبة. الأداة تحط فهرس Word تلقائي يحسب الأرقام بنفسه', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: toc.fallback ? { note: 'الدليل ما ذكرها، بس الفهرس الغلط يلاحظه المشرف' } : src(toc), toc: true, ...(toc.fallback ? { kind: 'warn' } : {}) }); }
       const missing = m.blocks.filter(b => b.role === 'h1').filter(h => !ent.some(e => norm(stripNum(e.text)).startsWith(norm(h.text).slice(0, 20))));
-      if (missing.length) add({ rule: 'toc_numbers', title: 'عناوين ناقصة من الفهرس', found: missing.map(h => '«' + snippet(h.text) + '»').join('، '), expected: 'كل الأبواب في قائمة المحتويات', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: src(toc), toc: true });
+      if (missing.length) add({ rule: 'toc_numbers', title: 'عناوين ناقصة من الفهرس', found: missing.map(h => '«' + snippet(h.text) + '»').join('، '), expected: 'كل الأبواب في قائمة المحتويات', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: toc.fallback ? { note: 'الدليل ما ذكرها، بس الفهرس الغلط يلاحظه المشرف' } : src(toc), toc: true, ...(toc.fallback ? { kind: 'warn' } : {}) });
     }
   }
-  const lot = R_('lot_complete');
+  const lot = R_('lot_complete') || { fallback: true };
   if (lot) {
     const ent = m.blocks.filter(b => b.role === 'lot_entry');
     const caps = m.blocks.filter(b => b.role === 'caption_table');
@@ -470,8 +471,8 @@ export function analyze(m, rules, opts = {}) {
       const num = s => { const x = /[(\[]?\s*([\d٠-٩]+(?:\s*[-.]\s*[\d٠-٩]+)?)/.exec(s.replace(/^(جدول|الجدول|table)\s*(رقم)?/i, '')); return x ? x[1].replace(/\s/g, '') : null; };
       const have = new Set(ent.map(e => num(norm(e.text))));
       const miss = caps.filter(c => !have.has(num(c.n)));
-      if (miss.length) add({ rule: 'lot_complete', title: 'جداول ناقصة من قائمة الجداول', found: miss.map(c => '«' + snippet(c.text) + '»').join('، '), expected: 'كل جداول الرسالة في القائمة', where: 'قائمة الجداول', paras: ent.map(b => b.i), src: src(lot), lot: true });
-      const nums = ent.map(b => tailNum(b.text)); if (nums.some((n, k) => k && n < nums[k - 1])) add({ rule: 'lot_complete', title: 'أرقام صفحات قائمة الجداول', found: 'الأرقام مو مرتبة', expected: 'أرقام صحيحة ومرتبة', where: 'قائمة الجداول', paras: ent.map(b => b.i), src: src(lot), lot: true });
+      if (miss.length) add({ rule: 'lot_complete', title: 'جداول ناقصة من قائمة الجداول', found: miss.map(c => '«' + snippet(c.text) + '»').join('، '), expected: 'كل جداول الرسالة في القائمة', where: 'قائمة الجداول', paras: ent.map(b => b.i), src: lot.fallback ? { note: 'الدليل ما ذكرها، بس القائمة الناقصة يلاحظها المشرف' } : src(lot), lot: true, ...(lot.fallback ? { kind: 'warn' } : {}) });
+      const nums = ent.map(b => tailNum(b.text)); if (nums.some((n, k) => k && n < nums[k - 1])) add({ rule: 'lot_complete', title: 'أرقام صفحات قائمة الجداول', found: 'الأرقام مو مرتبة', expected: 'أرقام صحيحة ومرتبة', where: 'قائمة الجداول', paras: ent.map(b => b.i), src: lot.fallback ? { note: 'الدليل ما ذكرها، بس القائمة الناقصة يلاحظها المشرف' } : src(lot), lot: true, ...(lot.fallback ? { kind: 'warn' } : {}) });
     }
   }
 
