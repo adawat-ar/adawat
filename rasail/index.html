@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-H+EDn0OElbQoWWJGxqnKgBvssT16WAzr5lscftoHjaE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-HaL08QYpN0+HSNupmH295jhV6pzmv2TGCZjkkc9qHn0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+x2LmHzVn8sy7QQlR92jUtOkTrniGnqSfLwGNXGAPGg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-t/bxWOrY/y6jpV2h6C4bKdb7yJ4saergej1osIO8zGo=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -42,6 +42,16 @@
 .outl details>summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:32px}
 .outl details .orow{margin-top:6px;margin-inline-start:14px}
 .privnote{color:var(--mut);font-size:13px;margin:8px 0 0}
+.rrow{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);display:grid;gap:6px}
+.rrow .rh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rrow .rh b{font-size:15px}
+.rrow .rv{display:flex;flex-wrap:wrap;gap:6px}
+.rrow .rv input,.rrow .rv select{min-height:40px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 8px}
+.rrow .rv input[type=number]{width:5.5em}
+.rrow .rv input.fn{flex:1;min-width:10em}
+.rrow small{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.rrow.on{border-color:#16a34a}
+.rrow label{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -56,8 +66,23 @@
 <div class="row center"><label class="btn pri" for="f">اختر ملف</label><input type="file" id="f" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div></div>
 <section id="box" class="panel hide">
 <div class="shead"><b id="fname"></b><span id="fsize"></span></div>
-<label>الجامعة<select id="uni" class="field"><option value="kku">جامعة الملك خالد</option></select></label>
+<label>الدولة<select id="country" class="field"></select></label>
+<label>الجامعة<input id="uniq" class="field" list="unis" placeholder="اكتب اسم جامعتك" autocomplete="off"><datalist id="unis"></datalist></label>
 <p class="hint" id="unisrc"></p>
+<div class="grp hide" id="guidebox">
+<b>ارفع دليل جامعتك</b>
+<p class="hint">ملف PDF أو Word، أو الصق رابطه. نطلّع منه قواعد التنسيق، وأنت تراجعها وتأكدها قبل الفحص.</p>
+<div class="row"><label class="btn" for="gf">اختر ملف الدليل</label><input type="file" id="gf" class="hide" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><span id="gfname" class="hint"></span></div>
+<input id="gurl" class="field" type="url" inputmode="url" placeholder="أو الصق رابط الدليل (https://…)" dir="ltr">
+<div class="row"><button class="pri" id="gx">طلّع القواعد</button></div>
+<p class="privnote">نص الدليل يروح لخدمة Claude من Anthropic عشان تطلّع القواعد. التفاصيل في <a href="../privacy/">سياسة الخصوصية</a>.</p>
+</div>
+<div class="hide" id="rulesbox">
+<div class="shead"><b>القواعد اللي لقيناها في الدليل</b><span id="rcnt"></span></div>
+<p class="hint">راجع كل قاعدة مع النص اللي جت منه، وعدّلها لو فيها غلط، وأشّر على «أكد» للي تعتمدها. ما نفحص إلا على القواعد اللي أكدتها.</p>
+<div id="rtable" class="outl"></div>
+<div class="row"><button id="rall">أشّر على الكل</button><button class="pri" id="rok">اعتمد القواعد المؤكدة</button></div>
+</div>
 <div class="shead"><b>لغة الرسالة</b></div>
 <div class="tabs" id="lang"><button class="tab on" data-l="ar">عربي</button><button class="tab" data-l="en">إنجليزي</button></div>
 <div class="row"><button class="pri" id="go">افحص الرسالة</button><button id="again">ملف ثاني</button></div>
@@ -86,25 +111,52 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, kb } from '../common.js?v=76';
-import * as E from './engine.js?v=3';
+import * as E from './engine.js?v=4';
+import * as G from './guide.js?v=1';
+import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
 {
-let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null;
+let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
-const ERR = { pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
+const ERR = { linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n3 = (n, one, two, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + many : n + ' ' + one;
-async function loadRules() {
-  if (rules) return rules;
-  const r = await fetch('rules/' + $('uni').value + '.json?v=2');
-  if (!r.ok) throw { code: 'net' };
-  rules = await r.json();
-  return rules;
+async function loadIndex() {
+  if (index) return index;
+  const r = await fetch('rules/index.json?v=1'); if (!r.ok) throw { code: 'net' };
+  index = await r.json();
+  $('country').innerHTML = index.countries.map(c => '<option>' + esc(c.name) + '</option>').join('');
+  fillUnis();
+  return index;
 }
+function fillUnis() {
+  const c = index.countries.find(x => x.name === $('country').value) || index.countries[0];
+  $('unis').innerHTML = c.unis.map(u => '<option value="' + esc(u.name) + '">' + (u.ready ? 'جاهزة' : 'ارفع دليلها') + '</option>').join('') + '<option value="جامعتي مو موجودة">ارفع دليل جامعتك</option>';
+  const ready = c.unis.filter(u => u.ready).length;
+  $('unisrc').textContent = ready ? 'الجاهزة في ' + c.name + ': ' + n3(ready, 'جامعة وحدة', 'جامعتين', 'جامعات') + '. لو جامعتك مو منها ارفع دليلها.' : 'ما عندنا جامعات جاهزة في ' + c.name + ' للحين. ارفع دليل جامعتك ونفحص عليه.';
+  pickUni();
+}
+let uniP = null, uniFor = null;
+function pickUni() { return (uniP = pickUni2()); }
+async function pickUni2() {
+  const c = index.countries.find(x => x.name === $('country').value);
+  const key = $('country').value + '|' + $('uniq').value.trim();
+  if (key === uniFor && rules) return; // نفس الجامعة، لا نعيد
+  uniFor = key;
+  const u = c && c.unis.find(x => x.name === $('uniq').value.trim());
+  rules = null; $('rulesbox').classList.add('hide');
+  if (u && u.ready) {
+    $('guidebox').classList.add('hide');
+    try { const r = await fetch('rules/' + u.id + '.json?v=2'); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').textContent = 'حسب ' + rules.edition + (rules.reviewed ? '، وآخر مراجعة لنا ' + rules.reviewed : '') + '.'; }
+    catch (e) { say($('msg'), ERR.net, true); }
+  } else if ($('uniq').value.trim()) $('guidebox').classList.remove('hide');
+  else $('guidebox').classList.add('hide');
+}
+async function loadRules() { if (uniP) await uniP; if (!rules) throw { code: 'norules' }; return rules; }
 function card(x, withMove) {
   const k = x.kind === 'warn' ? 'warn' : x.kind === 'suggest' ? 'sug' : 'fix';
   const tag = x.kind === 'warn' ? 'تنبيه' : x.kind === 'suggest' ? 'اقتراح' : 'تتصلح تلقائي';
-  const src = x.src && x.src.page ? '<span class="sr">المصدر: <a href="' + esc(x.src.url) + '" target="_blank" rel="noopener">دليل الجامعة ص ' + x.src.page + '</a>' + (x.src.note ? ' · ' + esc(x.src.note) : '') + '</span>' : '';
+  const src = x.src && x.src.page ? '<span class="sr">المصدر: ' + (x.src.url ? '<a href="' + esc(x.src.url) + '" target="_blank" rel="noopener">دليل الجامعة ص ' + x.src.page + '</a>' : 'دليلك ص ' + x.src.page) + (x.src.note ? ' · ' + esc(x.src.note) : '') + '</span>' : '';
   const mv = withMove && x.kind === 'suggest' ? '<label><input type="checkbox" id="mv"> انقله بعد المستخلص العربي (ما ينحذف شي)</label>' : '';
   return '<div class="iss ' + k + '"><b>' + esc(x.title) + '<span class="tag">' + tag + '</span></b><div class="fe"><s>' + esc(x.found) + '</s> ← ' + esc(x.expected) + '</div><span class="wh">' + esc(x.where) + '</span>' + src + mv + '</div>';
 }
@@ -116,7 +168,70 @@ $('f').addEventListener('change', async e => {
   name = f.name.replace(/\.docx?$/i, ''); buf = await f.arrayBuffer(); fixed = null;
   $('fname').textContent = f.name; $('fsize').textContent = kb(f.size);
   $('drop').classList.add('hide'); $('box').classList.remove('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); say($('msg'), '');
-  try { const r = await loadRules(); $('unisrc').textContent = 'حسب ' + r.edition + '.'; } catch (err) { say($('msg'), ERR.net, true); }
+  try { await loadIndex(); } catch (err) { say($('msg'), ERR.net, true); }
+});
+$('country').addEventListener('change', () => { $('uniq').value = ''; fillUnis(); });
+$('uniq').addEventListener('change', pickUni);
+$('gf').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; guideBytes = await f.arrayBuffer(); $('gfname').textContent = f.name; $('gurl').value = ''; });
+const FIELD = Object.fromEntries(G.FIELDS.map(f => [f.k, f]));
+const SIDES = { right: 'يمين', left: 'يسار' }, POS = { 'bottom-center': 'أسفل الوسط', 'bottom-right': 'أسفل اليمين', 'bottom-left': 'أسفل اليسار', 'top-center': 'أعلى الوسط', 'top-right': 'أعلى اليمين', 'top-left': 'أعلى اليسار' };
+const sel = (k, o, v) => '<select data-f="' + k + '">' + Object.entries(o).map(([a, b]) => '<option value="' + a + '"' + (a === v ? ' selected' : '') + '>' + b + '</option>').join('') + '</select>';
+const num = (k, v, step) => '<input type="number" step="' + (step || '0.1') + '" data-f="' + k + '" value="' + (v ?? '') + '">';
+function ruleRow(k, r) {
+  const f = FIELD[k]; let v = '';
+  if (f.kind === 'paper') v = sel('value', { A4: 'A4', Letter: 'Letter' }, r.value);
+  else if (f.kind === 'bind') v = num('value', r.value) + ' سم، جهة التجليد للعربي ' + sel('side_ar', SIDES, r.side_ar || 'right') + ' وللإنجليزي ' + sel('side_en', SIDES, r.side_en || 'left');
+  else if (f.kind === 'margins') v = r.value != null && !r.top && !r.bottom && !r.left && !r.right ? num('value', r.value) + ' سم' : ['top', 'bottom', 'right', 'left'].map(s => ({ top: 'أعلى', bottom: 'أسفل', right: 'يمين', left: 'يسار' })[s] + ' ' + num(s, r[s] ?? r.value)).join(' ');
+  else if (f.kind === 'pos') v = sel('value', POS, r.value);
+  else if (f.kind === 'font' || f.kind === 'fontb') v = '<input class="fn" data-f="font" dir="ltr" placeholder="الخط" value="' + esc(r.font || '') + '">' + num('size', r.size, '0.5') + (f.kind === 'fontb' ? '<label><input type="checkbox" data-f="bold"' + (r.bold ? ' checked' : '') + '> عريض</label>' : '');
+  else if (f.kind === 'num') v = num('value', r.value, '0.05');
+  else if (f.kind === 'int') v = num('value', r.value, '1') + ' كلمة';
+  else v = 'نعم';
+  const src = (r.page ? 'ص ' + r.page : '') + (r.quote ? ' · «' + esc(r.quote) + '»' : '');
+  return '<div class="rrow" data-k="' + k + '"><div class="rh"><b>' + esc(f.label) + '</b><label><input type="checkbox" class="rc"> أكد</label></div><div class="rv">' + v + '</div>' + (src ? '<small>' + src + '</small>' : '') + '</div>';
+}
+function readRow(el) {
+  const k = el.dataset.k, r = Object.assign({}, extracted[k]);
+  for (const i of el.querySelectorAll('[data-f]')) { const f = i.dataset.f; r[f] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? (i.value === '' ? undefined : +i.value) : i.value.trim(); }
+  if (FIELD[k].kind === 'margins' && el.querySelector('[data-f="top"]')) delete r.value;
+  return r;
+}
+$('gx').addEventListener('click', async () => {
+  const url = $('gurl').value.trim();
+  if (!guideBytes && !url) { say($('msg'), 'اختر ملف الدليل أو الصق رابطه.', true); return; }
+  try {
+    let bytes = guideBytes;
+    if (url) {
+      say($('msg'), 'جاري تحميل الدليل…');
+      const r = await aiFetch({ task: 'rasail_fetch', url });
+      if (!r.ok) { const ai = await aiError(r); throw ai === 'type' ? { code: 'linktype' } : ai === 'big' ? { code: 'linkbig' } : AI_MSG[ai] ? { ai } : { code: 'fetch' }; }
+      bytes = await r.arrayBuffer();
+    }
+    say($('msg'), 'جاري قراءة الدليل…');
+    let pages;
+    try { pages = await G.guideText(bytes, { loadPdfJs, JSZip: window.JSZip, DOMParser }); } catch (e) { throw { code: e && e.code === 'guidetype' ? 'guidetype' : 'guide' }; }
+    const text = G.pickText(pages);
+    if (text.length < 200) throw { code: 'guide' };
+    say($('msg'), 'جاري استخراج القواعد… (ممكن ياخذ دقيقة)');
+    const r = await aiFetch({ task: 'rasail_rules', text });
+    if (!r.ok) throw { ai: await aiError(r) };
+    extracted = (await r.json()).rules || {};
+    const keys = G.FIELDS.map(f => f.k).filter(k => extracted[k]);
+    if (!keys.length) throw { code: 'norule' };
+    $('rtable').innerHTML = keys.map(k => ruleRow(k, extracted[k])).join('');
+    $('rcnt').textContent = n3(keys.length, 'قاعدة', 'قاعدتين', 'قواعد');
+    $('rulesbox').classList.remove('hide'); say($('msg'), '');
+    $('rulesbox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { say($('msg'), (e && e.code && e.code !== 'fetch' && ERR[e.code]) || (e && e.ai && e.ai !== 'fetch' && AI_MSG[e.ai]) || (e && e.code === 'fetch' ? ERR.fetch : 'صار خطأ، جرب مرة ثانية.'), true); }
+});
+$('rtable').addEventListener('change', e => { const row = e.target.closest('.rrow'); if (row && e.target.classList.contains('rc')) row.classList.toggle('on', e.target.checked); });
+$('rall').addEventListener('click', () => { for (const c of $('rtable').querySelectorAll('.rc')) { c.checked = true; c.closest('.rrow').classList.add('on'); } });
+$('rok').addEventListener('click', () => {
+  const ok = {};
+  for (const row of $('rtable').querySelectorAll('.rrow')) if (row.querySelector('.rc').checked) ok[row.dataset.k] = readRow(row);
+  if (!Object.keys(ok).length) { say($('msg'), 'أكد قاعدة وحدة على الأقل.', true); return; }
+  rules = G.toRules(ok, $('uniq').value.trim()); uniFor = $('country').value + '|' + $('uniq').value.trim();
+  say($('msg'), 'اعتمدنا ' + n3(rules.rules.length, 'قاعدة', 'قاعدتين', 'قواعد') + '. اضغط «افحص الرسالة».');
 });
 $('lang').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; lang = b.dataset.l; for (const t of $('lang').children) t.classList.toggle('on', t === b); });
 let labels = null;
@@ -154,13 +269,14 @@ $('go').addEventListener('click', async () => {
     let aiNote = '';
     if (c.items.length) {
       say($('msg'), 'جاري التعرف على العناوين…');
-      try {
-        const r = await aiFetch({ task: 'rasail', base: c.base, items: c.items.map(x => ({ t: x.t, b: x.b, s: x.s, c: x.c, pb: x.pb, n: x.n })) });
-        if (!r.ok) throw { ai: await aiError(r) };
-        const d = await r.json();
-        for (const l of d.labels || []) { const it = c.items[l.id]; if (it) labels[it.key] = { type: MAPT(l.type), conf: l.conf }; }
-      } catch (e) { aiNote = (e && e.ai && AI_MSG[e.ai]) || 'ما قدرنا نوصل لخدمة التعرف على العناوين.'; aiNote += ' اعتمدنا على التنسيق بس، فراجع العناوين زين.'; }
+      // نسأل النموذج مرتين مع بعض ونجمع الردين (رده يختلف شوي من مرة لمرة)
+      const ask = async () => { const r = await aiFetch({ task: 'rasail', base: c.base, items: c.items.map(x => ({ t: x.t, b: x.b, s: x.s, c: x.c, pb: x.pb, n: x.n })) }); if (!r.ok) throw { ai: await aiError(r) }; return (await r.json()).labels || []; };
+      const got = await Promise.allSettled([ask(), ask()]);
+      const runs = got.filter(g => g.status === 'fulfilled').map(g => g.value);
+      if (runs.length) labels = E.mergeRuns(c.items, runs);
+      else { const e = got[0].reason; aiNote = ((e && e.ai && AI_MSG[e.ai]) || 'ما قدرنا نوصل لخدمة التعرف على العناوين.') + ' اعتمدنا على التنسيق بس، فراجع العناوين زين.'; }
     }
+    labels = E.promote(m, labels).labels;
     renderOutline(E.outline(m, { labels }));
     $('ol').classList.remove('hide');
     say($('msg'), aiNote, !!aiNote);
@@ -208,7 +324,7 @@ $('fix').addEventListener('click', async () => {
   } catch (err) { say($('msg'), ERR[err && err.code] || 'صار خطأ، جرب مرة ثانية.', true); }
 });
 $('dl').addEventListener('click', () => fixed && download(fixed, name + ' - مصلّح.docx'));
-$('again').addEventListener('click', () => { buf = null; labels = null; $('box').classList.add('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); $('drop').classList.remove('hide'); say($('msg'), ''); });
+$('again').addEventListener('click', () => { buf = null; labels = null; guideBytes = null; extracted = null; $('box').classList.add('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); $('drop').classList.remove('hide'); say($('msg'), ''); });
 }
 </script>
 </body>

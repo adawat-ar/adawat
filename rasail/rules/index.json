@@ -1,0 +1,289 @@
+{
+ "countries": [
+  {
+   "name": "السعودية",
+   "unis": [
+    {
+     "id": "kku",
+     "name": "جامعة الملك خالد",
+     "ready": true
+    },
+    {
+     "id": null,
+     "name": "جامعة الإمام محمد بن سعود الإسلامية",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الملك سعود",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الطائف",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة تبوك",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الجوف",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة أم القرى",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الملك فهد للبترول والمعادن",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الملك فيصل",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الأمير سطام بن عبدالعزيز",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الإمام عبدالرحمن بن فيصل",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة نجران",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الأميرة نورة بنت عبدالرحمن",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة القصيم",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "الجامعة الإسلامية بالمدينة المنورة",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الملك عبدالعزيز",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة طيبة",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة جازان",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة حائل",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الباحة",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة جدة",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة شقراء",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "الإمارات",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة الإمارات العربية المتحدة",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "الكويت",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة الكويت",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "قطر",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة حمد بن خليفة",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "البحرين",
+   "unis": [
+    {
+     "id": null,
+     "name": "الجامعة الأهلية",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "عمان",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة السلطان قابوس",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "اليمن",
+   "unis": []
+  },
+  {
+   "name": "العراق",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة الكوفة",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "الأردن",
+   "unis": [
+    {
+     "id": null,
+     "name": "الجامعة الأردنية",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة البلقاء التطبيقية",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة الزرقاء",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة العلوم والتكنولوجيا الأردنية",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "فلسطين",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة النجاح الوطنية",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "سوريا",
+   "unis": []
+  },
+  {
+   "name": "لبنان",
+   "unis": []
+  },
+  {
+   "name": "مصر",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة الإسكندرية",
+     "ready": false
+    },
+    {
+     "id": null,
+     "name": "جامعة القاهرة",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "السودان",
+   "unis": []
+  },
+  {
+   "name": "ليبيا",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة طرابلس",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "تونس",
+   "unis": []
+  },
+  {
+   "name": "الجزائر",
+   "unis": [
+    {
+     "id": null,
+     "name": "جامعة قسنطينة 3",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "name": "المغرب",
+   "unis": []
+  },
+  {
+   "name": "موريتانيا",
+   "unis": []
+  },
+  {
+   "name": "الصومال",
+   "unis": []
+  },
+  {
+   "name": "جيبوتي",
+   "unis": []
+  },
+  {
+   "name": "جزر القمر",
+   "unis": []
+  }
+ ]
+}

@@ -64,6 +64,8 @@ const FRONT = [
 ];
 const ORD = 'الاول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر|الحادي عشر|الثاني عشر';
 const CHAPTER = new RegExp('^(الباب|الفصل)\\s+(' + ORD + '|\\d+|[٠-٩]+)(\\s|:|$)');
+// سطر فيه اسم الباب بس بدون عنوانه (مثل «الفصل الرابع»)
+const LABEL_ONLY = new RegExp('^(الباب|الفصل)\\s+(' + ORD + '|\\d+|[٠-٩]+)\\s*(يتضمن|ويتضمن)?\\s*[:：]?$');
 const CHAPTER_EN = /^chapter\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/i;
 const CAPTION = /^(جدول|الجدول|table)\s*(رقم\s*)?[(\[]?\s*[\d٠-٩]+/i;
 const CAPTION_F = /^(شكل|الشكل|figure)\s*(رقم\s*)?[(\[]?\s*[\d٠-٩]+/i;
@@ -241,7 +243,7 @@ function classify(m) {
     const pat = !lab && !b.empty && !tocLike && !b.tocEntry && words(b.text) <= 16 && (CHAPTER.test(b.n) || CHAPTER_EN.test(b.n));
     const sty = !lab && lvl && lvl[1] === '1' && !b.empty && !b.tocEntry && region !== 'cover';
     // «الفصل الرابع» وبعده عنوان الفصل في سطر لحاله: نفس الباب
-    const prevH1 = (() => { for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (c.tbl) return false; if (c.empty) continue; return c.role === 'h1' && !c.h1b && words(c.text) <= 4; } return false; })();
+    const prevH1 = (() => { for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (c.tbl) return false; if (c.empty) continue; return c.role === 'h1' && !c.h1b && LABEL_ONLY.test(c.n.replace(/[()]/g, '').trim()); } return false; })();
     if ((lab === 'h1' || pat || sty) && prevH1 && region === 'chapter' && words(b.text) <= 16) {
       chapterTitle = (chapterTitle + ': ' + b.text.trim()); b.role = 'h1'; b.h1b = true; b.src = lab ? 'label' : pat ? 'pattern' : 'style'; b.region = region; b.chapter = chapter; b.chapterTitle = chapterTitle;
       for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (!c.empty) { c.chapterTitle = chapterTitle; break; } }
@@ -353,7 +355,7 @@ export function analyze(m, rules, opts = {}) {
   const issues = [];
   const R_ = id => rules.rules.find(r => r.id === id && r.status === 'confirmed');
   const add = (o) => issues.push(Object.assign({ kind: 'fix' }, o));
-  const src = r => ({ url: rules.source + (r.page ? '#page=' + (r.page + (rules.pageOffset || 0)) : ''), page: r.page, note: r.note });
+  const src = r => ({ url: rules.source ? rules.source + (r.page ? '#page=' + (r.page + (rules.pageOffset || 0)) : '') : '', page: r.page, note: r.note, mine: !rules.source });
 
   // الورق
   const paper = R_('paper');
@@ -362,34 +364,39 @@ export function analyze(m, rules, opts = {}) {
     const bad = sects.filter(s => { const g = kid(s, 'pgSz'); const w = +att(g, 'w') || 12240, h = +att(g, 'h') || 15840; const a = Math.min(w, h) / TW_CM, b2 = Math.max(w, h) / TW_CM; return Math.abs(a - paper.value.w) > 0.1 || Math.abs(b2 - paper.value.h) > 0.1; });
     if (bad.length) { const g = kid(bad[0], 'pgSz'); const w = (+att(g, 'w') / TW_CM).toFixed(1), h = (+att(g, 'h') / TW_CM).toFixed(1); add({ rule: 'paper', title: 'مقاس الورق', found: paperName(w, h) + ' (' + w + ' × ' + h + ' سم)', expected: 'A4 (21 × 29.7 سم)', where: bad.length === sects.length ? 'الرسالة كلها' : bad.length + ' من أقسام الملف', src: src(paper) }); }
   }
-  // الهوامش
+  // الهوامش: هامش التجليد (جهته حسب لغة الرسالة) وباقي الهوامش (رقم واحد أو لكل جهة رقم)
   const mb = R_('margin_bind'), mo = R_('margin_other');
-  if (mb && mo) {
-    const side = mb.side[lang];
+  if (mb || mo) {
+    const side = mb ? mb.side[lang] || 'right' : null;
     let badBind = null, badOther = null, otherSide = null;
     for (const s of sects) {
       const g = kid(s, 'pgMar'); if (!g) continue;
-      const gut = (+att(g, 'gutter') || 0), rtlG = !!kid(s, 'rtlGutter');
-      const v = { top: +att(g, 'top') / TW_CM, bottom: +att(g, 'bottom') / TW_CM, left: (+att(g, 'left') + (rtlG ? 0 : gut)) / TW_CM, right: (+att(g, 'right') + (rtlG ? gut : 0)) / TW_CM };
-      const ok = x => Math.abs(x - mb.value) <= 0.05, ok2 = x => Math.abs(x - mo.value) <= 0.05;
-      const opp = side === 'right' ? 'left' : 'right';
+      const v = marginsOf(s);
+      const ok = (x, e) => Math.abs(x - e) <= 0.05;
       let bind = side;
-      if (!ok(v[side]) && ok(v[opp]) && mb.acceptOther) { bind = opp; otherSide = v; }
-      if (!ok(v[bind])) badBind = badBind || v;
-      const rest = ['top', 'bottom', bind === 'right' ? 'left' : 'right'];
-      if (rest.some(k => !ok2(v[k]))) badOther = badOther || { v, rest };
+      if (mb) {
+        const opp = side === 'right' ? 'left' : 'right';
+        if (!ok(v[side], mb.value) && ok(v[opp], mb.value) && mb.acceptOther) { bind = opp; otherSide = v; }
+        if (!ok(v[bind], mb.value)) badBind = badBind || v;
+      }
+      if (mo) {
+        const rest = ['top', 'bottom', 'left', 'right'].filter(k => k !== bind && expMargin(mo, k) != null);
+        const bad = rest.filter(k => !ok(v[k], expMargin(mo, k)));
+        if (bad.length) badOther = badOther || { v, rest: bad };
+      }
     }
     const sideAr = side === 'right' ? 'اليمين' : 'اليسار';
     if (badBind) add({ rule: 'margin_bind', title: 'هامش التجليد', found: fmtCm(badBind[side]) + ' في ' + sideAr, expected: mb.value + ' سم في ' + sideAr, where: 'إعداد الصفحة', src: src(mb) });
-    if (badOther) add({ rule: 'margin_other', title: 'باقي الهوامش', found: badOther.rest.map(k => SIDE[k] + ' ' + fmtCm(badOther.v[k])).join('، '), expected: mo.value + ' سم', where: 'إعداد الصفحة', src: src(mo) });
-    if (otherSide && !badBind) add({ kind: 'warn', rule: 'margin_bind_side', title: 'جهة هامش التجليد', found: 'هامش ' + mb.value + ' في ' + (side === 'right' ? 'اليسار' : 'اليمين'), expected: 'الدليل يقول ' + sideAr + ' للرسائل ' + (lang === 'ar' ? 'العربية' : 'الإنجليزية') + '. اعتمدنا الجهتين للحين، تأكد من قسمك.', where: 'إعداد الصفحة', src: src(mb) });
+    if (badOther) add({ rule: 'margin_other', title: mb ? 'باقي الهوامش' : 'الهوامش', found: badOther.rest.map(k => SIDE[k] + ' ' + fmtCm(badOther.v[k])).join('، '), expected: badOther.rest.map(k => SIDE[k] + ' ' + expMargin(mo, k) + ' سم').join('، '), where: 'إعداد الصفحة', src: src(mo) });
+    if (otherSide && !badBind) add({ kind: 'warn', rule: 'margin_bind_side', title: 'جهة هامش التجليد', found: 'هامش ' + mb.value + ' في ' + (side === 'right' ? 'اليسار' : 'اليمين'), expected: 'الدليل يقول ' + sideAr + '. تأكد من قسمك.', where: 'إعداد الصفحة', src: src(mb) });
   }
   // رقم الصفحة
   const pn = R_('page_number');
   if (pn) {
-    const r = pageNumberState(m);
-    if (!r.any) add({ rule: 'page_number', title: 'رقم الصفحة', found: 'ما فيه أرقام صفحات', expected: 'أسفل الصفحة في الوسط', where: 'تذييل الصفحة', src: src(pn) });
-    else if (r.bad.length) add({ rule: 'page_number', title: 'مكان رقم الصفحة', found: r.bad[0], expected: 'أسفل الصفحة في الوسط', where: 'رأس وتذييل الصفحة', src: src(pn) });
+    const want = posOf(pn.value);
+    const r = pageNumberState(m, want);
+    if (!r.any) add({ rule: 'page_number', title: 'رقم الصفحة', found: 'ما فيه أرقام صفحات', expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
+    else if (r.bad.length) add({ rule: 'page_number', title: 'مكان رقم الصفحة', found: r.bad[0], expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
   }
 
   // الخطوط والمقاسات حسب نوع الفقرة
@@ -526,11 +533,33 @@ function paraSize(m, b) {
   for (const r of runsOf(b.el)) { const t = runText(r); if (!t.trim()) continue; const l = langOf(t) || 'ar'; const s = runProp(m, rprChain(m, r, b.el), l === 'ar' ? 'szCs' : 'sz'); if (t.length > len) { len = t.length; best = s; } }
   return best;
 }
+// نجمع ردين من النموذج (يختلف رده من مرة لمرة): إذا واحد منهم قال عنوان نعتبره عنوان،
+// وإذا اختلفوا نطلب من الطالب يتأكد
+const MAPT = t => t === 'chapter' ? 'h1' : t === 'section' ? 'h2' : t;
+export function mergeRuns(items, runs) {
+  const per = runs.filter(Boolean).map(r => { const o = {}; for (const l of r) o[l.id] = { type: MAPT(l.type), conf: l.conf }; return o; });
+  const labels = {};
+  items.forEach((it, id) => {
+    const vs = per.map(p => p[id]).filter(Boolean); if (!vs.length) return;
+    const head = vs.filter(v => v.type !== 'body');
+    if (head.length) {
+      const cnt = {}; for (const v of head) cnt[v.type] = (cnt[v.type] || 0) + 1;
+      const t = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+      labels[it.key] = { type: t, conf: head.length === vs.length && Object.keys(cnt).length === 1 ? Math.min(...vs.map(v => v.conf)) : 0.5 };
+    } else labels[it.key] = { type: 'body', conf: Math.min(...vs.map(v => v.conf)) };
+  });
+  return labels;
+}
+
 // سطر له نفس شكل عنوانين فرعيين أو أكثر في نفس الباب: نعتبره عنوان فرعي ونطلب من الطالب يتأكد
 // جمل تمهيدية (مو عناوين): تنتهي بكلمة ربط قبل النقطتين، أو تبدأ بواو أو فعل
 const INTRO = /(^|\s)(ما يلي|بما يلي|ما يأتي|ما ياتي|الآتي|الاتي|الآتية|الاتية|بالآتي|التالي|التالية|هي|هو|هما|وهي|وهما|كالآتي|كالاتي|يلي|منها|يتضمن|تتضمن|إلى|الى|في|من خلال|بياناته|بالتالي)\s*[:：\-ـ()]*\s*$/;
 const SENT = /^(و[\u0621-\u064A]|ف[\u0621-\u064A]{3,}|هناك|هنالك|توجد|يوجد|تشمل|يشمل|يمكن|تتلخص|يتأثر|تتأثر|بعد|بعدها|إما|اما|أما|ثم|كما|لذا|لذلك|حيث)/;
 export function promote(m, labels) {
+  // إذا الرسالة فيها أبواب مسماة («الباب الأول»، «الفصل الثاني») عرفها الكود، فباقي العناوين فرعية
+  m.labels = {}; classify(m);
+  const named = m.blocks.filter(b => b.role === 'h1' && (b.src === 'pattern' || b.src === 'style') && !b.h1b).length;
+  if (named >= 2) { labels = Object.assign({}, labels); for (const k in labels) if (labels[k].type === 'h1' && labels[k].conf !== 1) labels[k] = Object.assign({}, labels[k], { type: 'h2' }); }
   m.labels = labels; classify(m);
   const cnt = {};
   for (const b of m.blocks) if (b.p && words(b.text) > 20) { const s = paraSize(m, b); if (s) cnt[s] = (cnt[s] || 0) + words(b.text); }
@@ -557,8 +586,8 @@ export function promote(m, labels) {
 export function outline(m, opts = {}) {
   m.labels = opts.labels || null;
   classify(m);
-  return m.blocks.filter(b => b.p && (b.role === 'h1' || b.role === 'h2' || (b.role === 'front_h' && b.front !== 'basmala') || (b.lab && b.conf != null && b.conf < 0.7)))
-    .map(b => ({ key: b.key, i: b.i, text: b.text.trim(), role: b.role === 'front_h' ? 'front:' + b.front : b.role, src: b.src || (b.lab ? 'label' : 'format'), conf: b.conf, unsure: b.conf != null && b.conf < 0.7 }));
+  return m.blocks.filter(b => b.p && (b.role === 'h1' || b.role === 'h2' || (b.role === 'front_h' && b.front !== 'basmala') || (b.lab && b.conf != null && b.conf < 0.6)))
+    .map(b => ({ key: b.key, i: b.i, text: b.text.trim(), role: b.role === 'front_h' ? 'front:' + b.front : b.role, src: b.src || (b.lab ? 'label' : 'format'), conf: b.conf, unsure: b.conf != null && b.conf < 0.6 }));
 }
 
 const SIDE = { top: 'الأعلى', bottom: 'الأسفل', left: 'اليسار', right: 'اليمين' };
@@ -597,7 +626,7 @@ function inQuran(r, p) {
   return false;
 }
 
-function pageNumberState(m) {
+function pageNumberState(m, want = { kind: 'footer', align: 'center' }) {
   const bad = []; let any = false;
   const types = ['default', 'first', 'even'];
   const cur = { header: {}, footer: {} };
@@ -612,19 +641,29 @@ function pageNumberState(m) {
       for (const p of all(part.doc.documentElement, 'p')) {
         if (!hasPageField(p)) continue;
         any = true;
-        if (kind === 'header') { bad.push('أعلى الصفحة' + jcName(p, m)); continue; }
-        if (!isCentered(m, p)) bad.push('أسفل الصفحة' + jcName(p, m));
+        const al = physAlign(m, p);
+        if (kind !== want.kind || al !== want.align) bad.push(posName({ kind, align: al }));
       }
     }
   }
   return { any, bad };
 }
-function jcOf(m, p) { const j = att(kid(pPrOf(p), 'jc'), 'val'); if (j) return j; const sid = att(kid(pPrOf(p), 'pStyle'), 'val'); for (const s of styleChain(m, sid || m.defPara)) { const e = kid(s.pPr, 'jc'); if (e) return att(e, 'val'); } return 'start'; }
-function isCentered(m, p) {
-  if (jcOf(m, p) === 'center') return true;
-  if (all(p, 'ptab').some(t => att(t, 'alignment') === 'center')) return true;
-  return false;
+const posOf = v => { const [a, b] = String(v || 'bottom-center').split('-'); return { kind: a === 'top' ? 'header' : 'footer', align: b || 'center' }; };
+const posName = p => (p.kind === 'header' ? 'أعلى الصفحة' : 'أسفل الصفحة') + (p.align === 'center' ? ' في الوسط' : p.align === 'left' ? ' على اليسار' : ' على اليمين');
+// المحاذاة الفعلية على الورقة (في الفقرة العربية «left» يعني بداية السطر = اليمين)
+function physAlign(m, p) {
+  if (all(p, 'ptab').some(t => att(t, 'alignment') === 'center')) return 'center';
+  const j = jcOf(m, p), bidi = !!kid(pPrOf(p), 'bidi');
+  if (j === 'center') return 'center';
+  if (j === 'right' || j === 'end') return bidi ? 'left' : 'right';
+  return bidi ? 'right' : 'left';
 }
+const expMargin = (mo, k) => mo.sides && mo.sides[k] != null ? mo.sides[k] : mo.value != null ? mo.value : null;
+function marginsOf(s) {
+  const g = kid(s, 'pgMar'); const gut = +att(g, 'gutter') || 0, rtlG = !!kid(s, 'rtlGutter');
+  return { top: +att(g, 'top') / TW_CM, bottom: +att(g, 'bottom') / TW_CM, left: (+att(g, 'left') + (rtlG ? 0 : gut)) / TW_CM, right: (+att(g, 'right') + (rtlG ? gut : 0)) / TW_CM };
+}
+function jcOf(m, p) { const j = att(kid(pPrOf(p), 'jc'), 'val'); if (j) return j; const sid = att(kid(pPrOf(p), 'pStyle'), 'val'); for (const s of styleChain(m, sid || m.defPara)) { const e = kid(s.pPr, 'jc'); if (e) return att(e, 'val'); } return 'start'; }
 function jcName(p, m) { const bidi = !!kid(pPrOf(p), 'bidi'); const j = jcOf(m, p); const map = { left: bidi ? 'اليمين' : 'اليسار', start: bidi ? 'اليمين' : 'اليسار', right: bidi ? 'اليسار' : 'اليمين', end: bidi ? 'اليسار' : 'اليمين', center: 'الوسط', both: 'اليمين' }; return map[j] ? (j === 'center' ? ' في الوسط' : ' على ' + map[j]) : ''; }
 
 // ---------- التصليح ----------
@@ -653,21 +692,22 @@ export async function fix(m, rules, opts = {}) {
   const paper = R_('paper');
   if (paper && has('paper')) { for (const s of sectPrs(m)) { const g = ensure(s, 'pgSz', SECT_ORDER); const land = att(g, 'orient') === 'landscape'; setAtt(g, 'w', land ? 16838 : 11906); setAtt(g, 'h', land ? 11906 : 16838); } done.push('غيرنا الورق إلى A4'); }
   const mb = R_('margin_bind'), mo = R_('margin_other');
-  if (mb && mo && (has('margin_bind') || has('margin_other'))) {
-    const side = mb.side[lang], opp = side === 'right' ? 'left' : 'right';
+  if ((mb || mo) && (has('margin_bind') || has('margin_other'))) {
+    const side = mb ? mb.side[lang] || 'right' : null;
     for (const s of sectPrs(m)) {
       const g = ensure(s, 'pgMar', SECT_ORDER);
-      const gut = +att(g, 'gutter') || 0, rtlG = !!kid(s, 'rtlGutter');
-      const cur = { left: (+att(g, 'left') + (rtlG ? 0 : gut)) / TW_CM, right: (+att(g, 'right') + (rtlG ? gut : 0)) / TW_CM };
-      const bind = Math.abs(cur[side] - mb.value) <= 0.05 ? side : (mb.acceptOther && Math.abs(cur[opp] - mb.value) <= 0.05 ? opp : side);
-      setAtt(g, 'gutter', 0);
-      setAtt(g, bind, Math.round(mb.value * TW_CM)); setAtt(g, bind === 'right' ? 'left' : 'right', Math.round(mo.value * TW_CM));
-      setAtt(g, 'top', Math.round(mo.value * TW_CM)); setAtt(g, 'bottom', Math.round(mo.value * TW_CM));
+      const cur = marginsOf(s);
+      let bind = side;
+      if (mb) { const opp = side === 'right' ? 'left' : 'right'; if (Math.abs(cur[side] - mb.value) > 0.05 && mb.acceptOther && Math.abs(cur[opp] - mb.value) <= 0.05) bind = opp; }
+      const gut = +att(g, 'gutter') || 0;
+      if (gut) { setAtt(g, 'gutter', 0); if (kid(s, 'rtlGutter')) setAtt(g, 'right', Math.round(cur.right * TW_CM)); else setAtt(g, 'left', Math.round(cur.left * TW_CM)); }
+      if (mb) setAtt(g, bind, Math.round(mb.value * TW_CM));
+      if (mo) for (const k of ['top', 'bottom', 'left', 'right']) if (k !== bind && expMargin(mo, k) != null) setAtt(g, k, Math.round(expMargin(mo, k) * TW_CM));
     }
-    done.push('ضبطنا الهوامش: ' + mb.value + ' سم للتجليد و' + mo.value + ' للباقي');
+    done.push('ضبطنا الهوامش' + (mb ? ': ' + mb.value + ' سم للتجليد' + (mo && mo.value != null ? ' و' + mo.value + ' للباقي' : '') : ''));
   }
   // 4) رقم الصفحة
-  if (R_('page_number') && has('page_number')) { fixPageNumbers(m); done.push('حطينا رقم الصفحة أسفل الوسط'); }
+  if (R_('page_number') && has('page_number')) { const want = posOf(R_('page_number').value); fixPageNumbers(m, want); done.push('حطينا رقم الصفحة ' + posName(want)); }
 
   // 5) أنماط العناوين (عشان الفهرس التلقائي ولوحة التنقل)
   if (m.needUpdate) { headingStyles(m); classify(m); }
@@ -843,32 +883,32 @@ function applyText(m, b, pl, spec) {
   }
 }
 
-function fixPageNumbers(m) {
-  const doc = m.doc;
-  // نشيل الرقم من رأس الصفحة
+function fixPageNumbers(m, want = { kind: 'footer', align: 'center' }) {
+  const doc = m.doc, other = want.kind === 'footer' ? 'header' : 'footer';
+  const jcFor = al => al === 'center' ? 'center' : al; // نشيل bidi من فقرة الرقم، فاليسار يسار واليمين يمين
+  // نشيل الرقم من المكان الغلط
   for (const id in m.parts) {
-    const part = m.parts[id]; if (part.kind !== 'header') continue;
+    const part = m.parts[id]; if (part.kind !== other) continue;
     for (const p of all(part.doc.documentElement, 'p')) if (hasPageField(p)) removePageField(p);
   }
-  // كل قسم لازم يكون له تذييل فيه الرقم بالوسط
   const cur = {};
   let created = null;
+  const ref = want.kind + 'Reference';
   for (const s of sectPrs(m)) {
-    for (const ref of kids(s, 'footerReference')) cur[att(ref, 'type') || 'default'] = ref.getAttributeNS(R, 'id');
+    for (const r of kids(s, ref)) cur[att(r, 'type') || 'default'] = r.getAttributeNS(R, 'id');
     let id = cur.default;
     if (!id || !m.parts[id]) {
-      if (!created) created = newFooter(m);
+      if (!created) created = newPart(m, want.kind);
       id = created;
-      const ref = mk(doc, 'footerReference', { type: 'default' }); ref.setAttributeNS(R, 'r:id', id);
-      // المراجع لازم تكون أول عناصر sectPr
+      const r = mk(doc, ref, { type: 'default' }); r.setAttributeNS(R, 'r:id', id);
       let at = s.firstChild; while (at && (isW(at, 'headerReference') || isW(at, 'footerReference'))) at = at.nextSibling;
-      s.insertBefore(ref, at);
+      s.insertBefore(r, at);
       cur.default = id;
     }
     const part = m.parts[id];
     const ps = all(part.doc.documentElement, 'p').filter(hasPageField);
-    if (ps.length) for (const p of ps) { const pp = pPrOf(p, true); setAtt(ensure(pp, 'jc', PPR_ORDER), 'val', 'center'); for (const tb of kids(pp, 'tabs')) pp.removeChild(tb); for (const t of all(p, 'tab')) if (isW(t.parentNode, 'r')) t.parentNode.removeChild(t); }
-    else part.doc.documentElement.appendChild(pageParagraph(part.doc));
+    if (ps.length) for (const p of ps) { const pp = pPrOf(p, true); for (const x of kids(pp, 'bidi')) pp.removeChild(x); setAtt(ensure(pp, 'jc', PPR_ORDER), 'val', jcFor(want.align)); for (const tb of kids(pp, 'tabs')) pp.removeChild(tb); for (const t of all(p, 'tab')) if (isW(t.parentNode, 'r')) t.parentNode.removeChild(t); for (const t of all(p, 'ptab')) t.parentNode.removeChild(t); }
+    else { const p = pageParagraph(part.doc); setAtt(kid(kid(p, 'pPr'), 'jc'), 'val', jcFor(want.align)); part.doc.documentElement.appendChild(p); }
   }
 }
 function removePageField(p) {
@@ -894,18 +934,18 @@ function pageParagraph(doc) {
   p.appendChild(r(mk(doc, 'fldChar', { fldCharType: 'end' })));
   return p;
 }
-function newFooter(m) {
-  let n = 1; while (m.zip.file('word/footer' + n + '.xml') || m.files['word/footer' + n + '.xml']) n++;
-  const path = 'word/footer' + n + '.xml';
-  const d = new m.env.DOMParser().parseFromString('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="' + W + '" xmlns:r="' + R + '"></w:ftr>', 'application/xml');
+function newPart(m, kind) {
+  let n = 1; while (m.zip.file('word/' + kind + n + '.xml') || m.files['word/' + kind + n + '.xml']) n++;
+  const path = 'word/' + kind + n + '.xml', tag = kind === 'footer' ? 'ftr' : 'hdr';
+  const d = new m.env.DOMParser().parseFromString('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:' + tag + ' xmlns:w="' + W + '" xmlns:r="' + R + '"></w:' + tag + '>', 'application/xml');
   m.files[path] = d;
-  let id = 'rIdAdawatFtr' + n;
-  const rel = m.rels.createElementNS(PR, 'Relationship'); rel.setAttribute('Id', id); rel.setAttribute('Type', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer'); rel.setAttribute('Target', 'footer' + n + '.xml');
+  const id = 'rIdAdawat' + kind + n;
+  const rel = m.rels.createElementNS(PR, 'Relationship'); rel.setAttribute('Id', id); rel.setAttribute('Type', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/' + kind); rel.setAttribute('Target', kind + n + '.xml');
   m.rels.documentElement.appendChild(rel);
   m.files['word/_rels/document.xml.rels'] = m.rels;
-  const ov = m.ct.createElementNS(CT, 'Override'); ov.setAttribute('PartName', '/' + path); ov.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml');
+  const ov = m.ct.createElementNS(CT, 'Override'); ov.setAttribute('PartName', '/' + path); ov.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.wordprocessingml.' + kind + '+xml');
   m.ct.documentElement.appendChild(ov); m.files['[Content_Types].xml'] = m.ct;
-  m.parts[id] = { path, doc: d, kind: 'footer' };
+  m.parts[id] = { path, doc: d, kind };
   return id;
 }
 
