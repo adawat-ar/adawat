@@ -151,7 +151,7 @@ const RASAIL_RULES = `تقرأ نص دليل كتابة الرسائل الجا�
 
 // إذا خلصت ميزانية أداة لليوم، توقف الأداة هذي بس لين بكرة (بتوقيت UTC = 3 الفجر بالسعودية). الأرقام تقدر تغيرها من Cloudflare
 // (Settings > Variables) بدون تعديل الكود: GLOBAL_DAY_USD, SHEETS_DAY_USD, OCR_DAY_USD, TEXT_DAY_USD, IP_SHEETS_DAY_USD, IP_LIGHT_DAY_USD,
-// NET_SHARE, FAILSAFE_USD, LIGHT_PER_HOUR, SESSION_USD, NET_SESSIONS_DAY
+// NET_SHARE, RASAIL_NET_SHARE, FAILSAFE_USD, LIGHT_PER_HOUR, SESSION_USD, NET_SESSIONS_DAY
 const BUDGET_DEFAULTS = {
   GLOBAL_DAY_USD: 5,      // أقصى صرف يومي لكل الأدوات مع بعض (ميزانيات الأدوات تنقص بالنسبة لو مجموعها أكبر)
   SHEETS_DAY_USD: 4,      // صانع الجداول
@@ -161,6 +161,7 @@ const BUDGET_DEFAULTS = {
   IP_LIGHT_DAY_USD: 0.5,  // الصور والتدقيق مع بعض لكل عنوان في اليوم (ميزانية وحدة مشتركة)
   RASAIL_DAY_USD: 0.5,    // فحص الرسائل الجامعية (التعرف على العناوين). ميزانية لحالها خارج السقف العام، عشان ما تنقص ميزانيات الأدوات الثانية
   NET_SHARE: 0.25,        // أقصى حصة لشبكة وحدة (IPv4 /24 أو IPv6 /48) من ميزانية كل أداة (مو دولار: نسبة من 0 إلى 1)
+  RASAIL_NET_SHARE: 0.5,  // نفسها لفحص الرسائل بس: طلاب الجامعة غالباً على شبكة وحدة
   FAILSAFE_USD: 0.05,     // إذا Budget عطلان: صرف الصور والتدقيق لكل نسخة سيرفر في اليوم (0 = يوقف)
   LIGHT_PER_HOUR: 30,     // طلبات الصور والتدقيق مع بعض لكل عنوان في الساعة (مو دولار)
   // الاثنين تحت يشتغلون بس إذا Turnstile شغال (TURNSTILE_SECRET موجود):
@@ -331,7 +332,7 @@ function toolCap(env, task) {
 // 3) ميزانية الأداة لليوم (إذا خلصت: off للأداة هذي بس)
 function costRules(env, { ip, net, blk, row, day, task, cost }) {
   const grp = task === 'sheets' ? 'sheets' : 'light', ipLim = usd(env, task === 'sheets' ? 'IP_SHEETS_DAY_USD' : 'IP_LIGHT_DAY_USD');
-  const cap = toolCap(env, task), share = Math.min(1, Math.max(0, num(env, 'NET_SHARE')));
+  const cap = toolCap(env, task), share = Math.min(1, Math.max(0, num(env, task === 'rasail' ? 'RASAIL_NET_SHARE' : 'NET_SHARE')));
   const out = [{ row, k: `$${grp}|${ip}|${day}`, lim: ipLim, add: cost, ttl: DAY, tag: 'daily' }];
   if (net) out.push({ row, k: `$${grp}|${net}|${day}`, lim: ipLim * NET_X, add: cost, ttl: DAY, tag: 'daily' });
   out.push({ row, k: `$b|${task}|${blk}|${day}`, lim: Math.floor(cap * share), add: cost, ttl: DAY, tag: 'daily' });
