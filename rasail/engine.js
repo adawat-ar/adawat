@@ -635,7 +635,7 @@ export function outline(m, opts = {}) {
   m.labels = opts.labels || null;
   classify(m);
   return m.blocks.filter(b => b.p && (b.role === 'h1' || b.role === 'h2' || (b.role === 'front_h' && b.front !== 'basmala') || (b.lab && b.conf != null && b.conf < 0.6)))
-    .map(b => ({ key: b.key, i: b.i, text: b.text.trim(), role: b.role === 'front_h' ? 'front:' + b.front : b.role, src: b.src || (b.lab ? 'label' : 'format'), conf: b.conf, unsure: b.conf != null && b.conf < 0.6 }));
+    .map(b => ({ key: b.key, i: b.i, text: b.text.trim(), role: b.role === 'front_h' ? 'front:' + b.front : b.role, src: b.src || (b.lab ? 'label' : 'format'), conf: b.conf, unsure: b.conf != null && b.conf < 0.6, h1b: !!b.h1b }));
 }
 
 const SIDE = { top: 'الأعلى', bottom: 'الأسفل', left: 'اليسار', right: 'اليمين' };

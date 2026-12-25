@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sxpm4QTppUdrRxhlmLv/ynQsZ8OEukWjVSSTKeSmAIw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-vxQNVfUNNCQzBZI1jF5VBEzEhVMn05Ry1WyTPalVLr0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5kYhmi3GgNj5TDQ7JPJ5snesxhQ6czqn8ey0ZdpCEpM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-8TqXpXIyYhjejZHzBfk4oOo1ByEMtCv4GMmlPNe68nQ=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -83,6 +83,91 @@
 .rrow small{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
 .rrow.on{border-color:#16a34a}
 .rrow label{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
+
+/* ---------- الشكل الموحد للصفحة ---------- */
+main{padding-top:16px}
+#pick.panel{margin-top:4px}
+.panel{padding:16px}
+/* الأحجام: 20 عنوان قسم، 17 عنوان بطاقة وسؤال، 16 نص، 15 اسم خانة، 14 شرح، 13 أصغر شي */
+.shead{margin:20px 0 10px;gap:4px}
+.panel>.shead:first-child,#ol>.result+.outl>.shead:first-child{margin-top:0}
+.shead b{font-size:20px;font-weight:700;line-height:1.35}
+.shead span{font-size:14px;font-weight:400}
+.result{margin:16px 0 12px;padding:16px}
+.result span,.result small{font-size:14px;font-weight:400}
+.result b{font-size:20px;font-weight:700}
+.hint,.privnote,.note,.msg{font-size:14px;font-weight:400;line-height:1.7}
+.hint{margin:6px 0 0;color:var(--mut)}
+.grp{padding:14px 16px;margin-top:12px}
+.grp>b,.iss>b,.orow.q .ot>b,.gpick p b{font-size:17px;font-weight:700;line-height:1.5}
+.grp p{font-size:16px;margin:6px 0 0}.grp .hint{font-size:14px}
+.steps{font-size:16px;line-height:1.8}
+/* أسماء الخانات */
+#pick>label,#box>label{display:grid;gap:6px;margin-top:16px;font-size:15px;font-weight:500;color:var(--ink)}
+#pick>.shead+label{margin-top:4px}
+/* الخانات والقوائم: نفس البداية، وسهم موحد بعيد عن الحافة والكلام */
+.field,#pick select,#box select,main select{font-size:16px;font-weight:400;min-height:48px;padding-block:10px;padding-inline:14px}
+main select,main select.field{appearance:none;-webkit-appearance:none;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235a6b7b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:14px;background-position:left 14px center;padding-inline-end:42px;text-overflow:ellipsis}
+main select[dir=ltr],[dir=ltr] main select{background-position:right 14px center}
+@media (prefers-color-scheme:dark){main select,main select.field{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2393a4b5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}}
+/* كل الأزرار والخانات 44 على الأقل */
+main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.linkish{min-height:44px}
+.btn.sm{font-size:14px;padding:8px 14px;margin-top:10px}
+.tab,.tab.on{font-weight:400}
+.tab.on{color:var(--navy)}
+/* بطاقات الأبواب والأسئلة: القوائم بعرض واحد وعلى خط واحد */
+.outl{gap:12px;margin-top:0}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) 12.5rem;gap:10px;align-items:center;padding:12px 14px;border-radius:14px}
+.orow .ot{font-size:16px;font-weight:400;line-height:1.6}
+.orow.h1 .ot{font-weight:700}
+.orow>small{grid-column:1;grid-row:2;margin-top:-6px}
+.orow select{grid-column:2;grid-row:1;width:100%;max-width:none;min-height:44px;font-size:16px}
+.orow small,.orow.q .ot small{color:var(--warn);font-size:13px;font-weight:500}
+.orow.q .ot{font-size:16px}
+.orow.q .ot details .ot{font-size:14px}
+.outl details{padding:4px 14px;border-radius:14px}
+.outl details>summary{min-height:44px;display:flex;align-items:center;gap:6px;font-size:14px}
+.outl details .orow{margin-inline-start:0;margin-top:10px}
+.outl details[open]{padding-bottom:12px}
+.orow.unsure:not(.q) select{grid-row:1/span 2}
+.outl details>summary{list-style:none}.outl details>summary::-webkit-details-marker{display:none}
+.outl details>summary::before,.iss .pl summary::before{content:"◂";font-size:12px;color:var(--mut);margin-inline-end:4px}
+.outl details[open]>summary::before,.iss .pl[open] summary::before{content:"▾"}
+.iss .pl summary{list-style:none}.iss .pl summary::-webkit-details-marker{display:none}
+@media (max-width:420px){.orow{grid-template-columns:minmax(0,1fr) 10.5rem;padding:12px}}
+/* قائمة الجامعات وخيارات الدليل */
+.unilist{margin:6px 0 0;border-radius:12px}
+.uopt{min-height:48px;padding:10px 14px;font-size:16px;font-weight:400}
+.uopt small{font-size:13px}
+.gpick{margin:12px 0 0}
+.gpick p{margin:0 0 8px}
+.gopt{min-height:48px;justify-content:center;align-items:center;gap:10px;margin:8px 0 0;padding:10px 14px;font-size:16px;border-radius:12px;text-align:center;flex-wrap:wrap}
+.gopt b{font-weight:400}
+.gopt small{font-size:13px}
+#unisrc{margin-top:10px}
+/* بطاقات التقرير: «الغلط ← الصحيح» أوضح شي، والمصدر أخف */
+.issues{gap:12px;margin-top:12px}
+.iss{padding:14px 16px;border-radius:14px}
+.iss .fe{margin:8px 0 6px;padding:10px 12px;background:var(--bg);border-radius:10px;font-size:17px;font-weight:500;line-height:1.6;color:var(--ink)}
+.iss .fe s{font-weight:400;color:var(--mut);text-decoration-thickness:1px}
+.iss .wh{font-size:14px;color:var(--mut)}
+.iss .sr{font-size:13px;color:var(--mut);opacity:.85;margin-top:4px}
+.iss .pl{font-size:14px}.iss .pl summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--navy)}
+.iss label{font-size:16px;min-height:44px}
+.iss label input{width:20px;height:20px;flex:none}
+.tag{font-size:13px;font-weight:400;padding:2px 10px}
+.skip li,.cmpl{font-size:16px}
+.cmpg div{font-size:14px}
+.cmpg b{font-size:20px}
+.rrow{padding:12px 14px;border-radius:14px}
+.rrow .rh b{font-size:17px;font-weight:700}
+.rrow .rv input,.rrow .rv select{min-height:44px;font-size:16px}
+.rrow label{min-height:44px;font-size:16px}
+.rrow small{font-size:13px}
+.drop{padding:24px 16px}
+.drop small{font-size:14px}
+.pvhead{font-size:14px}
+.pvp .pn{font-size:13px}
 </style>
 </head>
 <body>
@@ -155,7 +240,7 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, kb } from '../common.js?v=76';
-import * as E from './engine.js?v=12';
+import * as E from './engine.js?v=13';
 import * as AM from '../assets/lib/arabic-match.js';
 import * as G from './guide.js?v=1';
 import { loadPdfJs } from '../common.js?v=76';
@@ -422,7 +507,7 @@ function renderOutline(q) {
   if (restN) html += '<p class="hint">و' + n3(restN, 'سطر', 'سطرين', 'أسطر') + ' ثانية ما سألناك عنها عشان ما نطوّل عليك. اعتمدنا تخميننا، وبتطلع في التقرير.</p>';
   html += '<details class="all"><summary>كل العناوين (' + subs.length + ') لو تبي تعدّل وحدة بعينها</summary>' + subs.map(x => row(Object.assign({}, x, { unsure: false }))).join('') + '</details>';
   $('olist').innerHTML = html;
-  const ch = q.outline.filter(x => x.role === 'h1').length;
+  const ch = q.outline.filter(x => x.role === 'h1' && !x.h1b).length; // «الفصل الأول» وعنوانه تحته باب واحد
   $('olc').textContent = n3(ch, 'باب', 'بابين', 'أبواب');
   $('ols').textContent = q.asked.length ? 'جاوب على الأسئلة وراجع الأبواب، وبعدها افحص.' : 'راجع الأبواب، وبعدها افحص.';
 }
