@@ -871,14 +871,17 @@ async function handle(req, env, ctx, h, rq) {
       const all = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
       const TYPES = /^(chapter|section|caption|body|front:(thanks|dedication|approval|abs_ar|abs_en|toc|lot|lof|los|refs|appendix))$/;
       const labels = [], got = new Set();
-      for (const line of all.split('\n')) {
-        const m = /^\s*(\d+)\s*\|\s*([a-z_:]+)\s*\|\s*([01](?:\.\d+)?)\s*$/.exec(line);
+      // نتسامح في شكل السطر: أرقام عربية، مسافات، فواصل مختلفة، علامات قائمة أو كود
+      const digits = t => t.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.');
+      for (const raw of all.split('\n')) {
+        const line = digits(raw).replace(/[`*]/g, '').replace(/^\s*[-•]\s*/, '');
+        const m = /^\s*(\d+)\s*[|،,\t:]\s*([a-z_]+(?:\s*:\s*[a-z_]+)?)\s*[|،,\t]\s*(\d*\.?\d+)/i.exec(line);
         if (!m) continue;
-        const id = +m[1], type = m[2], conf = Math.min(1, +m[3]);
+        const id = +m[1], type = m[2].toLowerCase().replace(/\s+/g, ''), conf = Math.max(0, Math.min(1, +m[3] > 1 ? +m[3] / 100 : +m[3]));
         if (id >= items.length || got.has(id) || !TYPES.test(type)) continue;
         got.add(id); labels.push({ id, type, conf });
       }
-      if (!labels.length) { console.log('rasail format', all.length); return json({ error: 'ai' }, 502, h); }
+      if (!labels.length) { console.log('rasail format', data.stop_reason, all.length, JSON.stringify(all.slice(0, 300))); return json({ error: 'ai' }, 502, h); }
       return json({ labels }, 200, h);
     }
 
