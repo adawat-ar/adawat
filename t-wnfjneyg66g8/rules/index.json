@@ -6,52 +6,62 @@
     {
      "id": "kku",
      "name": "جامعة الملك خالد",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": "imamu",
      "name": "جامعة الإمام محمد بن سعود الإسلامية",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": "kfu_edu",
      "name": "جامعة الملك فيصل (كلية التربية)",
-     "ready": true
+     "ready": true,
+     "scope": "college"
     },
     {
      "id": "tu",
      "name": "جامعة الطائف",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": "uqu",
      "name": "جامعة أم القرى (عمادة الدراسات العليا)",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": "uqu_edu",
      "name": "جامعة أم القرى (كلية التربية، بحث التخرج للماجستير)",
-     "ready": true
+     "ready": true,
+     "scope": "college"
     },
     {
      "id": "ksu",
      "name": "جامعة الملك سعود (عمادة الدراسات العليا، للرسائل الإنجليزية)",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": "ksu_arts",
      "name": "جامعة الملك سعود (كلية الآداب)",
-     "ready": true
+     "ready": true,
+     "scope": "college"
     },
     {
      "id": "ut",
      "name": "جامعة تبوك",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": "kfupm",
      "name": "جامعة الملك فهد للبترول والمعادن (للرسائل الإنجليزية)",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": null,
@@ -141,7 +151,8 @@
     {
      "id": "ku",
      "name": "جامعة الكويت (الرسالة التقليدية)",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     }
    ]
   },
@@ -151,7 +162,8 @@
     {
      "id": "hbku",
      "name": "جامعة حمد بن خليفة",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     }
    ]
   },
@@ -161,7 +173,8 @@
     {
      "id": "ahlia",
      "name": "الجامعة الأهلية (رسائل الدكتوراه، كلية الآداب والعلوم)",
-     "ready": true
+     "ready": true,
+     "scope": "program"
     }
    ]
   },
@@ -171,12 +184,14 @@
     {
      "id": "squ",
      "name": "جامعة السلطان قابوس (للرسائل الإنجليزية)",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": "squ_law",
      "name": "جامعة السلطان قابوس (كلية الحقوق)",
-     "ready": true
+     "ready": true,
+     "scope": "college"
     }
    ]
   },
@@ -190,7 +205,8 @@
     {
      "id": "kufa",
      "name": "جامعة الكوفة",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     }
    ]
   },
@@ -200,17 +216,20 @@
     {
      "id": "ju",
      "name": "الجامعة الأردنية",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": "bau",
      "name": "جامعة البلقاء التطبيقية (الماجستير)",
-     "ready": true
+     "ready": true,
+     "scope": "program"
     },
     {
      "id": "zu",
      "name": "جامعة الزرقاء",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": null,
@@ -225,7 +244,8 @@
     {
      "id": "najah",
      "name": "جامعة النجاح الوطنية",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     }
    ]
   },
@@ -243,7 +263,8 @@
     {
      "id": "alexu",
      "name": "جامعة الإسكندرية",
-     "ready": true
+     "ready": true,
+     "scope": "university"
     },
     {
      "id": null,
@@ -276,7 +297,8 @@
     {
      "id": "const3",
      "name": "جامعة قسنطينة 3 (أطروحة الدكتوراه)",
-     "ready": true
+     "ready": true,
+     "scope": "program"
     }
    ]
   },
