@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SWaLokj6e85rmCEk4Gbd0MxXCae7OPZXNWADs7hfbag=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-d22J2FN6zh4jdRet0SCxTP7KdsITrrdXdu2oTG4LSvU=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NZ3ZbKBu0R92Jb3X2OIM0NE5e8WUPQQm2bgM6+K2qAE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-xsmwmsFJqu5bJjSYUFqg63NDHxvy990fTQFPt4jko14=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -59,6 +59,7 @@
 .ntc{display:block;margin-top:4px;font-size:14px;font-weight:500;color:var(--warn)}
 .tocw{border-color:#d97706;background:#fff7ed}
 .tocw b{color:#9a3412}
+.tocw p{margin:0;font-size:16px;line-height:1.9}
 .btn.sm{font-size:13px;padding:6px 12px;margin-top:2px}
 .cmpg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
 .cmpg div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
@@ -229,8 +230,8 @@ main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.
 <section id="done" class="hide">
 <div class="result"><span>بعد التصليح</span><b id="dcount">—</b><small id="dsub"></small></div>
 <div class="issues" id="dlist"></div>
-<div class="grp tocw" id="tocnote"><b>مهم قبل الطباعة: وافق على تحديث الفهرس</b><p>الفهرس وقائمة الجداول والأشكال صارت تلقائية، وأرقام صفحاتها يحسبها Word نفسه. لو ما وافقت، تطلع بدون أرقام أو بأرقام غلط.</p><ol class="steps"><li>افتح الملف في Word على الكمبيوتر.</li><li>بيطلع لك سؤال عن تحديث الحقول (بالإنجليزي: <bdi dir="ltr">Do you want to update the fields…</bdi>). اضغط «نعم» (Yes).</li><li>إذا ما طلع السؤال: اضغط على الفهرس ← «تحديث الجدول» ← «تحديث الجدول بأكمله». وسوّ نفس الشي لقائمة الجداول والأشكال.</li><li>إذا عدّلت أي شي بعدها، حدّث الفهرس مرة ثانية قبل الطباعة.</li></ol><p class="hint">تلقى نفس التذكير كتعليق عند الفهرس داخل الملف.</p></div>
 <div class="row"><button class="pri" id="dl">نزّل الملف المصلّح</button><button id="pvb">معاينة قبل وبعد</button></div>
+<div class="grp tocw" id="tocnote"><p><b>آخر خطوة:</b> افتح الملف في Word على الكمبيوتر، واضغط داخل الفهرس، ثم <bdi dir="ltr">F9</bdi> (في بعض اللابتوبات <bdi dir="ltr">Fn + F9</bdi>)، واختر تحديث أرقام الصفحات. سوّها لقائمة المحتويات وقائمة الجداول والأشكال. وإذا ما كبست معك، اضغط بالزر اليمين على الفهرس واختر <bdi dir="ltr">Update Field</bdi>.</p></div>
 <p class="hint" id="cmnote"></p>
 <div id="pv" class="hide"><div class="pvhead"><b>قبل</b><b>بعد</b></div><div id="pvg" class="pvg"></div><div class="row"><button id="pvmore" class="hide">اعرض صفحات أكثر</button></div><p class="hint">المعاينة تقريبية: الخطوط اللي مو موجودة في جهازك تنرسم بخط قريب منها. الملف اللي تنزّله ما عليه علامة.</p></div>
 </section>
@@ -241,13 +242,13 @@ main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, kb } from '../common.js?v=76';
-import * as E from './engine.js?v=14';
+import * as E from './engine.js?v=15';
 import * as AM from '../assets/lib/arabic-match.js';
 import * as G from './guide.js?v=1';
 import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
 {
-const RV = 9; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
+const RV = 10; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
 const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
