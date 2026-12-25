@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0rB6yAf+pa7ubM2s+Lo2HVQTrzLoJEVr4DtK1ktUchM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-/XSPKJnS48KXNWvt458lT/d/AHqag2vYrS7f1Xp1SxE=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vAQEUtwWQ39d6497CDvS46i2K4M9YbdyuV5vvzxoCsg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-/tKyD5effnz66oDcijT/WgSR+Pjh0OuDai0IIVTtVPc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -44,6 +44,8 @@
 .orow.q .ot details{margin-top:4px;border:0;padding:0}
 .orow.q .ot details .ot{font-size:13px;color:var(--mut);display:block}
 .privnote{color:var(--mut);font-size:13px;margin:8px 0 0}
+.step2{margin-top:18px}
+#pick{margin-bottom:4px}
 .tocw{border-color:#d97706;background:#fff7ed}
 .tocw b{color:#9a3412}
 .btn.sm{font-size:13px;padding:6px 12px;margin-top:2px}
@@ -80,10 +82,8 @@
 
 </div></header>
 <main>
-<div class="drop" id="drop"><b>ارفع رسالتك</b><small>ملف Word بصيغة docx</small>
-<div class="row center"><label class="btn pri" for="f">اختر ملف</label><input type="file" id="f" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div></div>
-<section id="box" class="panel hide">
-<div class="shead"><b id="fname"></b><span id="fsize"></span></div>
+<section id="pick" class="panel">
+<div class="shead"><b>1. جامعتك</b></div>
 <label>الدولة<select id="country" class="field"></select></label>
 <label>الجامعة<input id="uniq" class="field" list="unis" placeholder="اكتب اسم جامعتك" autocomplete="off"><datalist id="unis"></datalist></label>
 <p class="hint" id="unisrc"></p>
@@ -102,6 +102,12 @@
 <div id="rtable" class="outl"></div>
 <div class="row"><button id="rall">أشّر على الكل</button><button class="pri" id="rok">اعتمد القواعد المؤكدة</button></div>
 </div>
+</section>
+<div class="shead step2"><b>2. ارفع رسالتك</b></div>
+<div class="drop" id="drop"><small>ملف Word بصيغة docx</small>
+<div class="row center"><label class="btn pri" for="f">اختر ملف</label><input type="file" id="f" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div></div>
+<section id="box" class="panel hide">
+<div class="shead"><b id="fname"></b><span id="fsize"></span></div>
 <div class="shead"><b>لغة الرسالة</b></div>
 <div class="tabs" id="lang"><button class="tab on" data-l="ar">عربي</button><button class="tab" data-l="en">إنجليزي</button></div>
 <div class="row"><button class="pri" id="go">افحص الرسالة</button><button id="again">ملف ثاني</button></div>
@@ -216,8 +222,8 @@ $('f').addEventListener('change', async e => {
   name = f.name.replace(/\.docx?$/i, ''); buf = await f.arrayBuffer(); fixed = null;
   $('fname').textContent = f.name; $('fsize').textContent = kb(f.size);
   $('drop').classList.add('hide'); $('box').classList.remove('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); say($('msg'), '');
-  try { await loadIndex(); reqLink(); } catch (err) { say($('msg'), ERR.net, true); }
 });
+loadIndex().then(reqLink).catch(() => say($('msg'), ERR.net, true));
 $('country').addEventListener('change', () => { $('uniq').value = ''; fillUnis(); });
 $('uniq').addEventListener('change', pickUni);
 $('uniq').addEventListener('input', reqLink); $('country').addEventListener('change', reqLink);
