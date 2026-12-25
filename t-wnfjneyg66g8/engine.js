@@ -524,7 +524,7 @@ export function analyze(m, rules, opts = {}) {
 
   const pos = x => x.paras && x.paras.length ? Math.min(...x.paras) + 1 : 0;
   issues.sort((a, b) => (a.kind === 'warn') - (b.kind === 'warn') || pos(a) - pos(b));
-  return { issues, blocks: m.blocks.length, chapters: m.blocks.filter(b => b.role === 'h1' && !b.h1b).length, unsure: m.blocks.filter(b => b.role === 'other').length };
+  return { issues: mergeSame(issues), blocks: m.blocks.length, chapters: m.blocks.filter(b => b.role === 'h1' && !b.h1b).length, unsure: m.blocks.filter(b => b.role === 'other').length };
 }
 
 // ---------- العناوين المرشحة للنموذج ----------
@@ -1077,6 +1077,22 @@ function captionStyle(m, nm = 'Table Title', sid = 'AdawatTableTitle') {
   return sid;
 }
 
+// نفس الغلطة في أكثر من مكان (مثلاً في كل فصل): نطلعها مرة وحدة ومعها أماكنها
+function mergeSame(issues) {
+  const out = [], by = new Map();
+  for (const x of issues) {
+    if (!x.paras || !x.paras.length || x.toc || x.lot || x.lof || x.move) { out.push(x); continue; }
+    const k = [x.kind, x.rule, x.title, x.found, x.expected].join('|');
+    const g = by.get(k);
+    if (!g) { const y = Object.assign({}, x, { places: [{ where: x.where, paras: x.paras }] }); by.set(k, y); out.push(y); continue; }
+    g.places.push({ where: x.where, paras: x.paras });
+    g.paras = g.paras.concat(x.paras);
+  }
+  for (const y of by.values()) if (y.places.length > 1) y.where = 'في ' + (y.places.length === 2 ? 'مكانين' : y.places.length <= 10 ? y.places.length + ' أماكن' : y.places.length + ' مكان');
+    else delete y.places;
+  return out;
+}
+
 // ---------- التعليقات داخل ملف Word ----------
 // كل غلط يصير تعليق عند الفقرة نفسها (والغلط اللي يخص الصفحة كلها عند أول فقرة). النص نفسه ما يتغير
 export function annotate(m, issues, rules) {
@@ -1101,7 +1117,9 @@ export function annotate(m, issues, rules) {
   const first = m.blocks.find(b => b.p && !b.empty);
   const date = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   let n = 0;
-  for (const x of issues) {
+  const flat = [];
+  for (const x of issues) if (x.places) for (const pl of x.places) flat.push(Object.assign({}, x, { paras: pl.paras, places: null })); else flat.push(x);
+  for (const x of flat) {
     const b = (x.paras && x.paras.length ? m.blocks[x.paras[0]] : null) || first;
     if (!b || !b.p) continue;
     const kind = x.kind === 'warn' ? 'تنبيه' : x.kind === 'suggest' ? 'اقتراح' : 'مخالفة';

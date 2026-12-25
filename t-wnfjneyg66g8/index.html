@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+hPdeoVmvcOwUK8NV4bdgmi6muf7b+ETQjSRHgR+S+0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-/tKyD5effnz66oDcijT/WgSR+Pjh0OuDai0IIVTtVPc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ATAJOTfyXeYd1nUgvTSWV3EYUwRyIQ4ksCDRxo6xPV8=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-vxQNVfUNNCQzBZI1jF5VBEzEhVMn05Ry1WyTPalVLr0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -45,6 +45,16 @@
 .privnote{color:var(--mut);font-size:13px;margin:8px 0 0}
 .step2{margin-top:18px}
 #pick{margin-bottom:4px}
+.unilist{border:1px solid var(--line);border-radius:10px;margin:-4px 0 8px;max-height:320px;overflow:auto;background:var(--card,#fff)}
+.uopt{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 12px;text-align:start;font:inherit;cursor:pointer;border-radius:0}
+.uopt:last-child{border-bottom:0}.uopt:hover,.uopt:focus{background:#f1f5f9}
+.uopt small{color:var(--mut);font-size:12px;max-width:42%;text-align:end}.uopt small.rdy{color:#15803d}
+.uopt mark{background:#fde68a;color:inherit;border-radius:3px}
+.uopt.none span{color:var(--mut)}
+.gpick{margin:4px 0 8px}.gopt{display:flex;justify-content:space-between;width:100%;margin:4px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;font:inherit;cursor:pointer;text-align:start}
+.gopt.on{border-color:var(--pri,#0f4c81);background:#eff6ff}.gopt small{color:var(--mut)}
+.skip ul{margin:6px 0 0;padding-inline-start:18px}.skip li{margin:3px 0}
+.iss .pl{margin-top:4px;font-size:13px}.iss .pl ul{margin:4px 0 0;padding-inline-start:18px}
 .tocw{border-color:#d97706;background:#fff7ed}
 .tocw b{color:#9a3412}
 .btn.sm{font-size:13px;padding:6px 12px;margin-top:2px}
@@ -84,7 +94,9 @@
 <section id="pick" class="panel">
 <div class="shead"><b>1. جامعتك</b></div>
 <label>الدولة<select id="country" class="field"></select></label>
-<label>الجامعة<input id="uniq" class="field" list="unis" placeholder="اكتب اسم جامعتك" autocomplete="off"><datalist id="unis"></datalist></label>
+<label>الجامعة<input id="uniq" class="field" placeholder="ابحث باسم جامعتك" autocomplete="off" role="combobox" aria-controls="unilist" aria-expanded="false"></label>
+<div id="unilist" class="unilist hide" role="listbox"></div>
+<div id="gpick" class="gpick hide"></div>
 <p class="hint" id="unisrc"></p>
 <a class="btn sm" id="requni" href="https://wa.me/966532530209" target="_blank" rel="noopener">اطلب إضافة جامعتك</a>
 <div class="grp hide" id="guidebox">
@@ -140,7 +152,8 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, kb } from '../common.js?v=76';
-import * as E from './engine.js?v=9';
+import * as E from './engine.js?v=11';
+import * as AM from '../assets/lib/arabic-match.js';
 import * as G from './guide.js?v=1';
 import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
@@ -159,27 +172,83 @@ async function loadIndex() {
   fillUnis();
   return index;
 }
+// ---------- اختيار الجامعة: بحث وهو يكتب، والجامعة اللي لها أكثر من دليل يختار منها ----------
+let uniP = null, uniFor = null, pick = null, groups = [];
+const baseName = n => n.replace(/\s*\(.*\)\s*$/, '');
+const guideLabel = u => { const m = /\((.*)\)\s*$/.exec(u.name); return m ? m[1] : 'دليل الجامعة'; };
+// نتجاهل كلمة «جامعة» في البحث (جامعة، جامعه، الجامعة)
+const stripUni = t => t.replace(/(^|\s)(ال)?جامع[ةه](?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+const normU = t => AM.normalize(stripUni(t), { article: true });
+function curCountry() { return index.countries.find(x => x.name === $('country').value) || index.countries[0]; }
 function fillUnis() {
-  const c = index.countries.find(x => x.name === $('country').value) || index.countries[0];
-  $('unis').innerHTML = c.unis.map(u => '<option value="' + esc(u.name) + '">' + (u.ready ? 'جاهزة' : 'ارفع دليلها') + '</option>').join('') + '<option value="جامعتي مو موجودة">ارفع دليل جامعتك</option>';
-  const ready = c.unis.filter(u => u.ready).length;
-  $('unisrc').textContent = ready ? 'الجاهزة في ' + c.name + ': ' + n3(ready, 'جامعة وحدة', 'جامعتين', 'جامعات') + '. لو جامعتك مو منها ارفع دليلها.' : 'ما عندنا جامعات جاهزة في ' + c.name + ' للحين. ارفع دليل جامعتك ونفحص عليه.';
+  const c = curCountry(), map = new Map();
+  for (const u of c.unis) { const k = baseName(u.name); if (!map.has(k)) map.set(k, { name: k, guides: [] }); map.get(k).guides.push(u); }
+  groups = [...map.values()].map((g, i) => Object.assign(g, { i, ready: g.guides.some(u => u.ready) })).sort((a, b) => (b.ready - a.ready) || (a.i - b.i));
+  pick = null; $('gpick').classList.add('hide'); $('unilist').classList.add('hide');
+  $('unisrc').textContent = countryNote();
   pickUni();
 }
-let uniP = null, uniFor = null;
+function results(q) {
+  if (!stripUni(q)) return groups;
+  const found = AM.search(stripUni(q), groups.map(g => ({ value: g.name, aliases: [stripUni(g.name)], g })), { limit: 8 }).map(r => r.item.g);
+  // كلمة من وسط الاسم (مثل «البترول») تكفي بعد
+  const nq = normU(q); for (const g of groups) if (!found.includes(g) && found.length < 8 && normU(g.name + ' ' + g.guides.map(guideLabel).join(' ')).includes(nq)) found.push(g);
+  // كلمة كاملة تطابق اللي كتبه تطلع أول (مثل «ام» ← أم القرى قبل الإمام)
+  const tok = new Set(nq.split(' ')), hit = g => normU(g.name).split(' ').some(w => tok.has(w)) ? 0 : 1;
+  return found.map((g, i) => [g, i]).sort((a, b) => hit(a[0]) - hit(b[0]) || a[1] - b[1]).map(x => x[0]);
+}
+let shown = [];
+// نظلّل اللي كتبه في الاسم، بدون كلمة «جامعة» نفسها
+const hl = (name, q) => { if (!q) return esc(name); const m = /^((ال)?جامع[ةه]\s+)/.exec(name); const pre = m ? m[1] : ''; return esc(pre) + AM.highlightHTML(name.slice(pre.length), q); };
+function countryNote() { const c = curCountry(), rg = groups.filter(g => g.ready), rd = rg.reduce((n, g) => n + g.guides.filter(u => u.ready).length, 0); return rg.length ? 'الجاهزة في ' + c.name + ': ' + n3(rg.length, 'جامعة وحدة', 'جامعتين', 'جامعات') + (rd > rg.length ? ' (' + n3(rd, 'دليل', 'دليلين', 'أدلة') + ')' : '') + '. لو جامعتك مو منها ارفع دليلها.' : 'ما عندنا جامعات جاهزة في ' + c.name + ' للحين. ارفع دليل جامعتك ونفحص عليه.'; }
+function renderList() {
+  const q = $('uniq').value;
+  shown = results(q);
+  const hq = stripUni(q);
+  $('unilist').innerHTML = shown.map((g, k) => '<button type="button" class="uopt" data-k="' + k + '" role="option"><span>' + hl(g.name, hq) + '</span><small class="' + (g.ready ? 'rdy' : '') + '">' + (g.guides.length === 1 && /\(/.test(g.guides[0].name) ? esc(guideLabel(g.guides[0])) + ' · ' : '') + (g.ready ? (g.guides.filter(u => u.ready).length > 1 ? n3(g.guides.filter(u => u.ready).length, 'دليل', 'دليلين', 'أدلة') : 'جاهزة') : 'ارفع دليلها') + '</small></button>').join('') +
+    '<button type="button" class="uopt none" data-k="none"><span>' + (shown.length ? 'جامعتي مو في القائمة' : 'ما لقيناها') + '</span><small>ارفع دليلها</small></button>';
+  $('unilist').classList.remove('hide'); $('uniq').setAttribute('aria-expanded', 'true');
+}
+function hideList() { $('unilist').classList.add('hide'); $('uniq').setAttribute('aria-expanded', 'false'); }
+function chooseGroup(g) {
+  $('uniq').value = g.name; hideList(); reqLink();
+  if (g.guides.length === 1) { $('gpick').classList.add('hide'); selectGuide(g.guides[0]); return; }
+  pick = null; rules = null; $('guidebox').classList.add('hide');
+  $('gpick').innerHTML = '<p class="hint">عندنا أكثر من دليل لـ' + esc(g.name) + '. اختر اللي يخص رسالتك:</p>' + g.guides.map((u, k) => '<button type="button" class="gopt" data-k="' + k + '"><b>' + esc(guideLabel(u)) + '</b><small>' + (u.ready ? 'جاهز' : 'ارفع دليله') + '</small></button>').join('');
+  $('gpick').dataset.g = groups.indexOf(g);
+  $('gpick').classList.remove('hide');
+  $('unisrc').textContent = 'اختر الدليل.';
+}
+function selectGuide(u) { pick = u; for (const b of $('gpick').querySelectorAll('.gopt')) b.classList.toggle('on', +b.dataset.k === groups[+$('gpick').dataset.g]?.guides.indexOf(u)); pickUni(); }
+function notListed() { const t = $('uniq').value.trim(); pick = { name: t || 'جامعتي', ready: false, missing: true }; hideList(); $('gpick').classList.add('hide'); pickUni(); }
+// كتب الاسم وطلع بدون ما يضغط على نتيجة
+function commitTyped() {
+  const t = $('uniq').value.trim(); hideList();
+  if (pick && (pick.missing || baseName(pick.name) === t)) return;
+  if (!t) { pick = null; pickUni(); return; }
+  const r = results(t);
+  const exact = r.find(g => normU(g.name) === normU(t));
+  if (exact || r.length === 1) chooseGroup(exact || r[0]); else notListed();
+}
+$('uniq').addEventListener('focus', renderList);
+$('uniq').addEventListener('input', () => { pick = null; rules = null; $('unisrc').textContent = countryNote(); $('gpick').classList.add('hide'); $('guidebox').classList.add('hide'); renderList(); });
+$('uniq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (shown.length && stripUni($('uniq').value)) chooseGroup(shown[0]); else commitTyped(); } else if (e.key === 'Escape') hideList(); });
+$('uniq').addEventListener('blur', () => setTimeout(() => { if (!$('unilist').contains(document.activeElement)) commitTyped(); }, 180));
+$('uniq').addEventListener('change', () => setTimeout(commitTyped, 0));
+$('unilist').addEventListener('mousedown', e => e.preventDefault());
+$('unilist').addEventListener('click', e => { const b = e.target.closest('.uopt'); if (!b) return; if (b.dataset.k === 'none') notListed(); else chooseGroup(shown[+b.dataset.k]); });
+$('gpick').addEventListener('click', e => { const b = e.target.closest('.gopt'); if (!b) return; selectGuide(groups[+$('gpick').dataset.g].guides[+b.dataset.k]); });
 function pickUni() { return (uniP = pickUni2()); }
 async function pickUni2() {
-  const c = index.countries.find(x => x.name === $('country').value);
-  const key = $('country').value + '|' + $('uniq').value.trim();
+  const key = $('country').value + '|' + (pick ? (pick.id || 'x:' + pick.name) : '');
   if (key === uniFor && rules) return; // نفس الجامعة، لا نعيد
   uniFor = key;
-  const u = c && c.unis.find(x => x.name === $('uniq').value.trim());
   rules = null; $('rulesbox').classList.add('hide');
-  if (u && u.ready) {
+  if (pick && pick.ready) {
     $('guidebox').classList.add('hide');
-    try { const r = await fetch('rules/' + u.id + '.json?v=' + RV); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').innerHTML = 'حسب ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.'; }
+    try { const r = await fetch('rules/' + pick.id + '.json?v=' + RV); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').innerHTML = 'حسب ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.'; }
     catch (e) { say($('msg'), ERR.net, true); }
-  } else if ($('uniq').value.trim()) $('guidebox').classList.remove('hide');
+  } else if (pick) $('guidebox').classList.remove('hide');
   else $('guidebox').classList.add('hide');
 }
 async function loadRules() { if (uniP) await uniP; if (!rules) throw { code: 'norules' }; return rules; }
@@ -212,10 +281,19 @@ function card(x, withMove) {
   const tag = x.kind === 'warn' ? 'تنبيه' : x.kind === 'suggest' ? 'اقتراح' : 'تتصلح تلقائي';
   const src = x.src && x.src.page ? '<span class="sr">المصدر: ' + (x.src.url ? '<a href="' + esc(x.src.url) + '" target="_blank" rel="noopener">دليل الجامعة ص ' + x.src.page + '</a>' : 'دليلك ص ' + x.src.page) + (x.src.note ? ' · ' + esc(x.src.note) : '') + '</span>' : '';
   const mv = withMove && x.kind === 'suggest' ? '<label><input type="checkbox" id="mv"> انقله بعد المستخلص العربي (ما ينحذف شي)</label>' : '';
-  return '<div class="iss ' + k + '"><b>' + esc(x.title) + '<span class="tag">' + tag + '</span></b><div class="fe"><s>' + esc(x.found) + '</s> ← ' + esc(x.expected) + '</div><span class="wh">' + esc(x.where) + '</span>' + src + mv + '</div>';
+  const pl = x.places ? '<details class="pl"><summary>شوف الأماكن</summary><ul>' + x.places.map(p => '<li>' + esc(p.where) + '</li>').join('') + '</ul></details>' : '';
+  return '<div class="iss ' + k + '"><b>' + esc(x.title) + '<span class="tag">' + tag + '</span></b><div class="fe"><s>' + esc(x.found) + '</s> ← ' + esc(x.expected) + '</div><span class="wh">' + esc(x.where) + '</span>' + pl + src + mv + '</div>';
+}
+// القواعد اللي ما فحصناها (الدليل ما وضحها أو فيها تعارض) نعرضها للطالب يراجعها بنفسه
+function skipHtml(R) {
+  const items = (R.notActive || []).slice();
+  if (R.leftToDepartment && R.leftToDepartment.length) items.push('متروك لقسمك حسب الدليل: ' + R.leftToDepartment.join('، '));
+  if (R.id === 'custom') items.push('أي قاعدة في دليلك ما أكدتها في جدول القواعد');
+  if (!items.length) return '';
+  return '<div class="iss warn skip"><b>ما فحصناه، راجعه بنفسك</b><ul>' + items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
 }
 function render(r, list, withMove) {
-  list.innerHTML = r.issues.map(x => card(x, withMove)).join('') || '<div class="iss ok"><b>ما لقينا مخالفات ✓</b></div>';
+  list.innerHTML = (r.issues.map(x => card(x, withMove)).join('') || '<div class="iss ok"><b>ما لقينا مخالفات في اللي فحصناه ✓</b></div>') + (rules ? skipHtml(rules) : '');
 }
 $('f').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -225,7 +303,6 @@ $('f').addEventListener('change', async e => {
 });
 loadIndex().then(reqLink).catch(() => say($('msg'), ERR.net, true));
 $('country').addEventListener('change', () => { $('uniq').value = ''; fillUnis(); });
-$('uniq').addEventListener('change', pickUni);
 $('uniq').addEventListener('input', reqLink); $('country').addEventListener('change', reqLink);
 $('gf').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; guideBytes = await f.arrayBuffer(); $('gfname').textContent = f.name; $('gurl').value = ''; });
 const FIELD = Object.fromEntries(G.FIELDS.map(f => [f.k, f]));
@@ -285,7 +362,7 @@ $('rok').addEventListener('click', () => {
   const ok = {};
   for (const row of $('rtable').querySelectorAll('.rrow')) if (row.querySelector('.rc').checked) ok[row.dataset.k] = readRow(row);
   if (!Object.keys(ok).length) { say($('msg'), 'أكد قاعدة وحدة على الأقل.', true); return; }
-  rules = G.toRules(ok, $('uniq').value.trim()); uniFor = $('country').value + '|' + $('uniq').value.trim();
+  rules = G.toRules(ok, $('uniq').value.trim()); uniFor = $('country').value + '|' + (pick ? (pick.id || 'x:' + pick.name) : '');
   say($('msg'), 'اعتمدنا ' + n3(rules.rules.length, 'قاعدة', 'قاعدتين', 'قواعد') + '. اضغط «افحص الرسالة».');
 });
 $('lang').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; lang = b.dataset.l; for (const t of $('lang').children) t.classList.toggle('on', t === b); });
@@ -328,6 +405,8 @@ $('go').addEventListener('click', async () => {
   if (!buf) return;
   $('rep').classList.add('hide'); $('done').classList.add('hide'); $('ol').classList.add('hide');
   say($('msg'), 'جاري قراءة الرسالة…');
+  // كتب اسم الجامعة وضغط «افحص» على طول بدون ما يختار من القائمة
+  if (!pick || (!pick.missing && baseName(pick.name) !== $('uniq').value.trim() && $('uniq').value.trim() !== pick.name)) commitTyped();
   try {
     const R0 = await loadRules();
     // بعض الأدلة مكتوبة للغة وحدة (مثل دليل للرسائل الإنجليزية بس)
@@ -376,7 +455,7 @@ $('go2').addEventListener('click', async () => {
     const m = await E.load(buf, env);
     const r = E.analyze(m, R, { lang, labels, unconfirmed });
     const nf = r.issues.filter(x => x.kind !== 'warn').length, nw = r.issues.length - nf;
-    $('rcount').textContent = nf ? n3(nf, 'مخالفة', 'مخالفتين', 'مخالفات') : 'ما فيه مخالفات ✓';
+    $('rcount').textContent = nf ? n3(nf, 'مخالفة', 'مخالفتين', 'مخالفات') : 'ما لقينا مخالفات في اللي فحصناه ✓';
     $('rsub').textContent = (nw ? n3(nw, 'تنبيه', 'تنبيهين', 'تنبيهات') + ' للمراجعة · ' : '') + n3(r.chapters, 'باب', 'بابين', 'أبواب');
     render(r, $('list'), true);
     $('rsrc').innerHTML = srcLine();
@@ -398,9 +477,9 @@ $('fix').addEventListener('click', async () => {
     PV = null; $('pv').classList.add('hide');
     fixed = new Blob([r.bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const left = r.after.issues.filter(x => x.kind !== 'warn');
-    $('dcount').textContent = left.length ? 'باقي ' + n3(left.length, 'مخالفة', 'مخالفتين', 'مخالفات') : 'انصلحت كل المخالفات ✓';
+    $('dcount').textContent = left.length ? 'باقي ' + n3(left.length, 'مخالفة', 'مخالفتين', 'مخالفات') : 'انصلح كل اللي فحصناه ✓';
     $('dsub').textContent = 'النص ما تغير فيه حرف · ' + kb(fixed.size);
-    $('dlist').innerHTML = '<div class="iss ok"><b>وش انصلح</b><ol class="steps">' + r.done.map(d => '<li>' + esc(d) + '</li>').join('') + '</ol></div>' + (r.after.issues.length ? '<div class="shead"><b>يحتاج يدك</b></div>' : '') + r.after.issues.map(x => card(x, false)).join('');
+    $('dlist').innerHTML = '<div class="iss ok"><b>وش انصلح</b><ol class="steps">' + r.done.map(d => '<li>' + esc(d) + '</li>').join('') + '</ol></div>' + (r.after.issues.length ? '<div class="shead"><b>يحتاج يدك</b></div>' : '') + r.after.issues.map(x => card(x, false)).join('') + skipHtml(R);
     $('tocnote').classList.toggle('hide', !r.tocUpdated);
     $('cmnote').textContent = r.after.issues.length ? 'اللي يحتاج يدك تلقاه كتعليقات داخل الملف المصلّح، عند الفقرات نفسها.' : '';
     $('done').classList.remove('hide'); say($('msg'), '');
