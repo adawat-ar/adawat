@@ -182,6 +182,18 @@ const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h *
 const FRONT_KEYS = ['basmala', 'approval', 'dedication', 'thanks', 'abs_ar', 'abs_en', 'toc', 'los', 'lof', 'lot', 'refs', 'appendix'];
 
 // ---------- تقسيم الرسالة ----------
+// سطر يبدأ بـ«جدول (1)» ممكن يكون عنوان جدول أو جملة من المتن («جدول (1) يوضح أن…»).
+// عنوان الجدول: بعد الرقم نقطتين أو شرطة، أو سطر قصير بدون نقطة في آخره وجنبه جدول أو صورة
+function capLike(blocks, i, m) {
+  const b = blocks[i], t = b.text.trim();
+  if (!CAPTION.test(t) && !CAPTION_F.test(t)) return true; // عنوان ما يبدأ برقم (من النموذج) نخليه
+  const rest = t.replace(CAPTION, '').replace(CAPTION_F, '').replace(/^\s*[)\]]/, '').trim();
+  if (/^[:：\-–—]/.test(rest)) return true;
+  if (words(t) > 25 || /[.؟?!]$/.test(t)) return false;
+  const vis = x => x && (x.tbl || (x.el && x.el.getElementsByTagNameNS && (x.el.getElementsByTagNameNS(W, 'drawing').length || x.el.getElementsByTagNameNS(W, 'pict').length)));
+  for (const d of [-1, 1, -2, 2]) if (vis(blocks[i + d])) return true;
+  return false;
+}
 function classify(m) {
   const blocks = [];
   let fieldDepth = 0, inToc = false;
@@ -264,7 +276,7 @@ function classify(m) {
     if (b.empty) { b.role = 'empty'; continue; }
     if (b.tocEntry) { b.role = 'toc_entry'; continue; }
     if (lab === 'h2') { b.role = 'h2'; b.src = 'label'; sub = b.text.trim(); b.sub = sub; continue; }
-    if (lab === 'caption') { b.role = /^(جدول|الجدول|table)/i.test(b.n) ? 'caption_table' : 'caption_figure'; continue; }
+    if (lab === 'caption' && capLike(blocks, i, m)) { b.role = /^(جدول|الجدول|table)/i.test(b.n) ? 'caption_table' : 'caption_figure'; continue; }
     if (/[﴿﴾]/.test(b.text) && b.text.replace(/﴿[^﴾]*﴾/g, '').replace(/[\s\d٠-٩().:،\[\]{}-]/g, '').length < 3) { b.role = 'quran'; continue; }
     switch (region) {
       case 'cover': case 'basmala': case 'approval': case 'dedication': b.role = 'cover'; break;
@@ -278,8 +290,8 @@ function classify(m) {
       case 'refs': b.role = 'ref'; b.refLang = refLang || langOf(b.text); break;
       case 'appendix': b.role = 'appendix'; break;
       case 'chapter': {
-        if (CAPTION.test(b.n)) { b.role = 'caption_table'; break; }
-        if (CAPTION_F.test(b.n)) { b.role = 'caption_figure'; break; }
+        if (CAPTION.test(b.n) && capLike(blocks, i, m)) { b.role = 'caption_table'; break; }
+        if (CAPTION_F.test(b.n) && capLike(blocks, i, m)) { b.role = 'caption_figure'; break; }
         if (lab === 'body') { b.role = 'body'; b.sub = sub; break; }
         const bold = isBoldPara(m, b.el);
         const shortLine = words(b.text) <= 12 && b.text.trim().length <= 90 && !/[.؟?!]\s*$/.test(b.text.trim());
@@ -468,6 +480,8 @@ export function analyze(m, rules, opts = {}) {
     const diffs = Array.from(g.diffs.values());
     const inName = x => x === 'en' ? 'الكلمات الإنجليزية' : 'الكلمات العربية';
     if (g.innerWarn) { add({ kind: 'warn', rule: r.id, title: inName(g.innerWarn.ol) + ' داخل ' + r.title, found: 'حجمها ' + g.innerWarn.size + ' والنص ' + g.spec.size, expected: 'الدليل ما حدد حجمها، راجعها إذا تبيها بحجم النص', where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r) }); continue; }
+    // قاعدة صياغتها في الدليل تحتمل أكثر من معنى: ننبّه ونعطي نص الدليل، وما نصلّح تلقائي
+    if (r.warnOnly) { add({ kind: 'warn', rule: r.id, title: r.title, found: diffs.map(x => x.found).join('، '), expected: diffs.map(x => x.expected).join('، ') + ' حسب الدليل، راجعها', where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r) }); continue; }
     add({ rule: r.id, title: g.inner ? r.title + ' (' + inName(g.inner) + ' داخل النص)' : r.title, found: diffs.map(x => x.found).join('، '), expected: diffs.map(x => x.expected).join('، '), where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r), lang: g.pl });
   }
 
@@ -844,7 +858,7 @@ export async function fix(m, rules, opts = {}) {
   const fl = opts.unify ? frontLike(m, rules, lang) : null;
   if (fl) for (const b of fl.blocks) applyText(m, b, lang, fl.spec);
   if (fl) done.push('وحّدنا ' + (fl.blocks.length === 1 ? 'عنوان قسم' : fl.blocks.length === 2 ? 'عنوانين' : fl.blocks.length + ' عناوين') + ' مع تنسيق عناوين الفصول');
-  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'text')) for (const b of m.blocks) {
+  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'text' && !r.warnOnly)) for (const b of m.blocks) {
     if (!b.p || !rule.roles.includes(b.role)) continue;
     const pl = b.role === 'ref' ? b.refLang : (langOf(b.text) || lang);
     const spec = rule[pl]; if (!spec) continue;
