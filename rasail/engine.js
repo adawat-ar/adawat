@@ -483,6 +483,16 @@ export function analyze(m, rules, opts = {}) {
     const nums = ent.map(b => tailNum(b.text)); if (nums.some((n, k) => k && n < nums[k - 1])) add({ ...o, title: 'أرقام صفحات ' + L.name, found: 'الأرقام مو مرتبة', expected: 'أرقام صحيحة ومرتبة' });
   }
 
+  // جداول وصور أعرض من النص (تطلع برا الهامش)
+  const wide = wideItems(m);
+  if (wide.length) {
+    const nt = wide.filter(x => x.kind === 'tbl').length, ni = wide.length - nt;
+    const max = Math.max(...wide.map(x => x.width)), av = Math.max(...textWidths(m).values());
+    const cnt = (n, a, b, c) => n === 1 ? a : n === 2 ? b : n + ' ' + c;
+    const inCell = wide.some(x => x.kind === 'img' && x.avail < av - 30);
+    add({ rule: 'fit_width', title: 'جداول أو صور أعرض من الصفحة', found: [nt ? cnt(nt, 'جدول', 'جدولين', 'جداول') : '', ni ? cnt(ni, 'صورة', 'صورتين', 'صور') : ''].filter(Boolean).join(' و') + '، أعرضها ' + (max / TW_CM).toFixed(1) + ' سم', expected: 'ما تزيد عن عرض النص (' + (av / TW_CM).toFixed(1) + ' سم)' + (inCell ? '، والصورة اللي داخل جدول ما تزيد عن خليتها' : ''), where: 'الرسالة', src: { note: 'اللي يطلع برا الهامش ينقص عند الطباعة' } });
+  }
+
   // تنبيهات
   const abw = R_('abstract_words');
   if (abw) for (const k of ['abs_ar', 'abs_en']) { const n = m.blocks.filter(b => b.role === k).reduce((s, b) => s + words(b.text), 0); if (n > abw.value) add({ kind: 'warn', rule: 'abstract_words', title: 'طول ' + NAMES[k], found: n + ' كلمة', expected: abw.value + ' كلمة بالكثير', where: NAMES[k], src: src(abw) }); }
@@ -739,6 +749,9 @@ export async function fix(m, rules, opts = {}) {
     }
     done.push('ضبطنا الهوامش' + (mb ? ': ' + mb.value + ' سم للتجليد' + (mo && mo.value != null ? ' و' + mo.value + ' للباقي' : '') : ''));
   }
+  // الجداول والصور اللي صارت أعرض من النص بعد تغيير الورق أو الهوامش
+  const fw = fitWide(m);
+  if (fw.nt || fw.ni) done.push('صغّرنا ' + [fw.nt ? (fw.nt === 1 ? 'جدول' : fw.nt === 2 ? 'جدولين' : fw.nt + ' جداول') : '', fw.ni ? (fw.ni === 1 ? 'صورة' : fw.ni === 2 ? 'صورتين' : fw.ni + ' صور') : ''].filter(Boolean).join(' و') + ' كانت أعرض من النص، وحافظنا على نسبها');
   // 4) رقم الصفحة
   if (R_('page_number') && has('page_number')) { const want = posOf(R_('page_number').value); fixPageNumbers(m, want); done.push('حطينا رقم الصفحة ' + posName(want)); }
 
@@ -1091,6 +1104,77 @@ export function annotate(m, issues, rules) {
   }
   return n;
 }
+
+// ---------- عرض الجداول والصور ----------
+const WPD = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+const EMU_TW = 635;
+// عرض النص لكل عنصر في الملف (حسب القسم اللي هو فيه)
+function textWidths(m) {
+  const secW = sp => {
+    const g = kid(sp, 'pgSz'), mr = kid(sp, 'pgMar'); if (!g || !mr) return null;
+    let w = (+att(g, 'w') || 11906) - (+att(mr, 'left') || 0) - (+att(mr, 'right') || 0) - (+att(mr, 'gutter') || 0);
+    const cols = kid(sp, 'cols'), n = cols ? +att(cols, 'num') || 1 : 1;
+    if (n > 1) w = (w - (+att(cols, 'space') || 720) * (n - 1)) / n;
+    return w;
+  };
+  const out = new Map(); let pend = [];
+  for (let n = m.body.firstChild; n; n = n.nextSibling) {
+    if (n.nodeType !== 1 || isW(n, 'sectPr')) continue;
+    pend.push(n);
+    const sp = isW(n, 'p') ? kid(kid(n, 'pPr'), 'sectPr') : null;
+    if (sp) { const w = secW(sp); for (const e of pend) out.set(e, w); pend = []; }
+  }
+  const w = secW(kid(m.body, 'sectPr')); for (const e of pend) out.set(e, w);
+  return out;
+}
+const tblWidth = (t, avail) => {
+  const grid = kids(kid(t, 'tblGrid'), 'gridCol').reduce((s, g) => s + (+att(g, 'w') || 0), 0);
+  const pr = kid(t, 'tblPr'), tw = kid(pr, 'tblW'), ind = kid(pr, 'tblInd');
+  let w = grid;
+  if (tw && att(tw, 'type') === 'dxa') w = Math.max(w, +att(tw, 'w') || 0);
+  if (tw && att(tw, 'type') === 'pct') { const v = att(tw, 'w') || ''; const pct = /%$/.test(v) ? parseFloat(v) / 100 : (+v || 0) / 5000; w = Math.max(grid, pct * avail); }
+  const iv = ind && att(ind, 'type') !== 'pct' ? +att(ind, 'w') || 0 : 0;
+  return w + Math.max(0, iv);
+};
+const drawings = el => Array.from(el.getElementsByTagNameNS(WPD, 'extent'));
+// اللي أعرض من النص: نرجع قائمة {kind, el, width, avail}
+function wideItems(m) {
+  const tw = textWidths(m), out = [];
+  for (const [el, avail] of tw) {
+    if (!avail) continue;
+    const tbls = isW(el, 'tbl') ? [el] : [];
+    for (const t of tbls) { const w = tblWidth(t, avail); if (w > avail + 30) out.push({ kind: 'tbl', el: t, width: w, avail }); }
+    for (const ex of drawings(el)) {
+      let lim = avail;
+      for (let a = ex.parentNode; a && a !== el.parentNode; a = a.parentNode) if (isW(a, 'tc')) { const w = kid(kid(a, 'tcPr'), 'tcW'); if (w && att(w, 'type') === 'dxa' && +att(w, 'w')) lim = Math.min(lim, +att(w, 'w') - 216); break; }
+      const cx = +ex.getAttribute('cx') / EMU_TW;
+      if (cx > lim + 30) out.push({ kind: 'img', el: ex, width: cx, avail: lim });
+    }
+  }
+  return out;
+}
+// نصغّر الجداول أول (عشان الصور اللي داخلها تاخذ عرض الخلية الجديد)، وبعدها الصور، ونحافظ على النسب
+function fitWide(m) {
+  let nt = 0, ni = 0;
+  for (const x of wideItems(m).filter(x => x.kind === 'tbl')) {
+    const f = x.avail / x.width;
+    const sc = (e, a = 'w') => { const v = +att(e, a); if (v) setAtt(e, a, Math.max(1, Math.round(v * f))); };
+    for (const g of all(x.el, 'gridCol')) sc(g);
+    for (const n of ['tcW', 'tblW', 'tblInd']) for (const e of all(x.el, n)) if (att(e, 'type') === 'dxa' || (n === 'tblInd' && !att(e, 'type'))) sc(e);
+    nt++;
+  }
+  for (const x of wideItems(m).filter(x => x.kind === 'img')) {
+    const f = x.avail / x.width, ex = x.el;
+    const cx = +ex.getAttribute('cx'), cy = +ex.getAttribute('cy');
+    ex.setAttribute('cx', String(Math.round(cx * f))); ex.setAttribute('cy', String(Math.round(cy * f)));
+    // نفس المقاس داخل الصورة نفسها
+    const host = ex.parentNode;
+    for (const e of Array.from(host.getElementsByTagNameNS(A, 'ext'))) { if (e.parentNode && e.parentNode.localName === 'xfrm' && +e.getAttribute('cx') === cx) { e.setAttribute('cx', String(Math.round(cx * f))); e.setAttribute('cy', String(Math.round(+e.getAttribute('cy') * f))); } }
+    ni++;
+  }
+  return { nt, ni };
+}
+
 // ---------- إعادة الفحص: نقارن فحص النسخة الجديدة بالفحص السابق ----------
 // ملخص صغير للفحص: نوع كل ملاحظة ومفاتيح فقراتها (بصمة النص، مو النص نفسه)
 export function summary(m, report) {
