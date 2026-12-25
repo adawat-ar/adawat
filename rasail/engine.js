@@ -462,18 +462,22 @@ export function analyze(m, rules, opts = {}) {
       if (missing.length) add({ rule: 'toc_numbers', title: 'عناوين ناقصة من الفهرس', found: missing.map(h => '«' + snippet(h.text) + '»').join('، '), expected: 'كل الأبواب في قائمة المحتويات', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: toc.fallback ? { note: 'الدليل ما ذكرها، بس الفهرس الغلط يلاحظه المشرف' } : src(toc), toc: true, ...(toc.fallback ? { kind: 'warn' } : {}) });
     }
   }
+  // قائمة الجداول وقائمة الأشكال: كل العناوين موجودة وأرقامها مرتبة
   const lot = R_('lot_complete') || { fallback: true };
-  if (lot) {
-    const ent = m.blocks.filter(b => b.role === 'lot_entry');
-    const caps = m.blocks.filter(b => b.role === 'caption_table');
-    const fieldLot = m.blocks.some(b => b.region === 'lot' && b.tocField);
-    if (!fieldLot && caps.length && m.sections.some(s => s.key === 'lot')) {
-      const num = s => { const x = /[(\[]?\s*([\d٠-٩]+(?:\s*[-.]\s*[\d٠-٩]+)?)/.exec(s.replace(/^(جدول|الجدول|table)\s*(رقم)?/i, '')); return x ? x[1].replace(/\s/g, '') : null; };
-      const have = new Set(ent.map(e => num(norm(e.text))));
-      const miss = caps.filter(c => !have.has(num(c.n)));
-      if (miss.length) add({ rule: 'lot_complete', title: 'جداول ناقصة من قائمة الجداول', found: miss.map(c => '«' + snippet(c.text) + '»').join('، '), expected: 'كل جداول الرسالة في القائمة', where: 'قائمة الجداول', paras: ent.map(b => b.i), src: lot.fallback ? { note: 'الدليل ما ذكرها، بس القائمة الناقصة يلاحظها المشرف' } : src(lot), lot: true, ...(lot.fallback ? { kind: 'warn' } : {}) });
-      const nums = ent.map(b => tailNum(b.text)); if (nums.some((n, k) => k && n < nums[k - 1])) add({ rule: 'lot_complete', title: 'أرقام صفحات قائمة الجداول', found: 'الأرقام مو مرتبة', expected: 'أرقام صحيحة ومرتبة', where: 'قائمة الجداول', paras: ent.map(b => b.i), src: lot.fallback ? { note: 'الدليل ما ذكرها، بس القائمة الناقصة يلاحظها المشرف' } : src(lot), lot: true, ...(lot.fallback ? { kind: 'warn' } : {}) });
-    }
+  for (const L of [{ key: 'lot', cap: 'caption_table', ent: 'lot_entry', re: /^(جدول|الجدول|table)\s*(رقم)?/i, what: 'جداول', name: 'قائمة الجداول' }, { key: 'lof', cap: 'caption_figure', ent: 'lof_entry', re: /^(شكل|الشكل|figure)\s*(رقم)?/i, what: 'أشكال', name: 'قائمة الأشكال' }]) {
+    const ent = m.blocks.filter(b => b.role === L.ent);
+    const caps = m.blocks.filter(b => b.role === L.cap);
+    const fieldList = m.blocks.some(b => b.region === L.key && b.tocField);
+    if (fieldList || !caps.length || !m.sections.some(s => s.key === L.key)) continue;
+    // قائمة الأشكال تطلع تنبيه دايماً، عشان أغلب الأدلة ما تذكرها بالاسم
+    const warn = L.key === 'lof' || lot.fallback;
+    const sr = lot.fallback || L.key === 'lof' ? { note: 'الدليل ما ذكرها، بس القائمة الناقصة يلاحظها المشرف' } : src(lot);
+    const num = s => { const x = /[(\[]?\s*([\d٠-٩]+(?:\s*[-.]\s*[\d٠-٩]+)?)/.exec(s.replace(L.re, '')); return x ? x[1].replace(/\s/g, '') : null; };
+    const have = new Set(ent.map(e => num(norm(e.text))));
+    const miss = caps.filter(c => !have.has(num(c.n)));
+    const o = { rule: 'lot_complete', where: L.name, paras: ent.map(b => b.i), src: sr, [L.key]: true, ...(warn ? { kind: 'warn' } : {}) };
+    if (miss.length) add({ ...o, title: L.what + ' ناقصة من ' + L.name, found: miss.map(c => '«' + snippet(c.text) + '»').join('، '), expected: 'كل ' + L.what + ' الرسالة في القائمة' });
+    const nums = ent.map(b => tailNum(b.text)); if (nums.some((n, k) => k && n < nums[k - 1])) add({ ...o, title: 'أرقام صفحات ' + L.name, found: 'الأرقام مو مرتبة', expected: 'أرقام صحيحة ومرتبة' });
   }
 
   // تنبيهات
@@ -711,6 +715,7 @@ export async function fix(m, rules, opts = {}) {
   // 2) الفهارس التلقائية
   if (before.issues.some(x => x.toc)) { if (autoToc(m, 'toc')) done.push('حطينا فهرس Word تلقائي بدل الفهرس اليدوي'); }
   if (before.issues.some(x => x.lot)) { if (autoToc(m, 'lot')) done.push('حطينا قائمة جداول تلقائية'); }
+  if (before.issues.some(x => x.lof)) { classify(m); if (autoToc(m, 'lof')) done.push('حطينا قائمة أشكال تلقائية'); }
   classify(m);
 
   // 3) الورق والهوامش
@@ -777,7 +782,10 @@ export async function fix(m, rules, opts = {}) {
   const after = analyze(m2, rules, opts);
   // اللي باقي يحتاج يد الطالب: تعليقات داخل الملف المصلّح
   let out = bytes;
-  if (opts.comments !== false && after.issues.length) { annotate(m2, after.issues, rules); out = await save(m2); }
+  const extra = [];
+  const tocSec = m.needUpdate && m2.sections.find(x => x.key === 'toc');
+  if (tocSec) extra.push({ kind: 'warn', title: 'الفهرس تلقائي', found: 'أرقام صفحاته يحسبها Word', expected: 'لما يسألك Word عن تحديث الحقول اضغط «نعم»، وحدّث الفهرس مرة ثانية قبل الطباعة', paras: [tocSec.i] });
+  if (opts.comments !== false && (after.issues.length || extra.length)) { annotate(m2, extra.concat(after.issues), rules); out = await save(m2); }
   return { bytes: out, done, before, after, tocUpdated: !!m.needUpdate };
 }
 
@@ -799,8 +807,8 @@ function snapshot(m) {
   classify(m);
   const paras = [];
   for (const b of m.blocks) {
-    if (b.p && /^(toc_entry|lot_entry)$/.test(b.role)) continue;
-    if (b.p && b.region === 'lot' && b.tocField) continue;
+    if (b.p && /^(toc_entry|lot_entry|lof_entry)$/.test(b.role)) continue;
+    if (b.p && (b.region === 'lot' || b.region === 'lof') && b.tocField) continue;
     paras.push({ text: b.tbl ? textOf(b.el) : b.text, front: b.front || null });
   }
   const count = n => all(m.doc.documentElement, n).length;
@@ -981,7 +989,7 @@ function newPart(m, kind) {
 function autoToc(m, kind) {
   classify(m);
   const sec = m.sections.find(s => s.key === kind); if (!sec) return false;
-  const role = kind === 'toc' ? 'toc_entry' : 'lot_entry';
+  const role = kind + '_entry';
   const ent = []; for (let k = sec.i + 1; k < m.blocks.length; k++) { const b = m.blocks[k]; if (b.role === role || (b.empty && ent.length === 0)) { if (b.role === role) ent.push(b); continue; } if (b.empty) continue; break; }
   if (!ent.length) return false;
   const doc = m.doc;
@@ -990,10 +998,11 @@ function autoToc(m, kind) {
     instr = ' TOC \\o "1-2" \\h \\z \\u ';
     items = m.blocks.filter(b => ['h1', 'h2', 'refs_sub'].includes(b.role) || (b.role === 'front_h' && !['toc', 'basmala'].includes(b.front) && b.i > sec.i)).map(b => ({ text: b.text.trim(), lvl: b.role === 'h2' || b.role === 'refs_sub' ? 2 : 1 }));
   } else {
-    const capId = captionStyle(m);
-    const caps = m.blocks.filter(b => b.role === 'caption_table');
+    const fig = kind === 'lof', nm = fig ? 'Figure Title' : 'Table Title';
+    const capId = captionStyle(m, nm, fig ? 'AdawatFigureTitle' : 'AdawatTableTitle');
+    const caps = m.blocks.filter(b => b.role === (fig ? 'caption_figure' : 'caption_table'));
     for (const c of caps) if (paraStyleId(m, c.el) !== capId) restyle(m, c.el, capId);
-    instr = ' TOC \\h \\z \\t "Table Title,1" ';
+    instr = ' TOC \\h \\z \\t "' + nm + ',1" ';
     items = caps.map(b => ({ text: b.text.trim(), lvl: 1 }));
   }
   const keepBreak = ent.some(b => pageBreakIn(b.el).length);
@@ -1021,15 +1030,15 @@ function autoToc(m, kind) {
   m.needUpdate = true;
   return true;
 }
-function captionStyle(m) {
-  for (const id in m.st) if (m.st[id].name === 'table title') return id;
-  const s = mk(m.styles, 'style', { type: 'paragraph', customStyle: 1, styleId: 'AdawatTableTitle' });
-  s.appendChild(mk(m.styles, 'name', { val: 'Table Title' }));
+function captionStyle(m, nm = 'Table Title', sid = 'AdawatTableTitle') {
+  for (const id in m.st) if (m.st[id].name === nm.toLowerCase()) return id;
+  const s = mk(m.styles, 'style', { type: 'paragraph', customStyle: 1, styleId: sid });
+  s.appendChild(mk(m.styles, 'name', { val: nm }));
   if (m.defPara) s.appendChild(mk(m.styles, 'basedOn', { val: m.defPara }));
   s.appendChild(mk(m.styles, 'qFormat'));
   m.styles.documentElement.appendChild(s);
   index(m);
-  return 'AdawatTableTitle';
+  return sid;
 }
 
 // ---------- التعليقات داخل ملف Word ----------
@@ -1079,6 +1088,35 @@ export function annotate(m, issues, rules) {
   }
   return n;
 }
+// ---------- إعادة الفحص: نقارن فحص النسخة الجديدة بالفحص السابق ----------
+// ملخص صغير للفحص: نوع كل ملاحظة ومفاتيح فقراتها (بصمة النص، مو النص نفسه)
+export function summary(m, report) {
+  // نجمع ملاحظات نفس القاعدة ونفس العنوان في وحدة، ونقارن فقراتها فقرة فقرة
+  const by = new Map();
+  for (const x of report.issues) {
+    const id = x.rule + '|' + x.title;
+    const o = by.get(id) || { id, title: x.title, where: x.where || '', kind: x.kind, keys: [] };
+    for (const i of x.paras || []) { const k = m.blocks[i] && m.blocks[i].key; if (k && !o.keys.includes(k)) o.keys.push(k); }
+    if (!by.has(id)) by.set(id, o); else o.where = '';
+  }
+  return [...by.values()];
+}
+export function compare(prev, cur) {
+  const P = new Map(prev.map(x => [x.id, x])), C = new Map(cur.map(x => [x.id, x]));
+  const fixed = prev.filter(x => !C.has(x.id)), added = cur.filter(x => !P.has(x.id)), left = [];
+  for (const x of cur) {
+    const o = P.get(x.id); if (!o) continue;
+    const both = x.keys.filter(k => o.keys.includes(k)).length, nw = x.keys.length - both;
+    // كل فقراتها جديدة: القديمة انصلحت وهذي غلطة جديدة
+    if (o.keys.length && x.keys.length && !both) { fixed.push(o); added.push(x); continue; }
+    let note = '';
+    if (o.keys.length && x.keys.length && both < o.keys.length) note = 'كانت في ' + o.keys.length + ' فقرة وباقي منها ' + both;
+    if (nw) note += (note ? '، و' : '') + 'زادت في ' + nw + ' فقرة جديدة';
+    left.push(Object.assign({}, x, { note }));
+  }
+  return { fixed, left, added };
+}
+
 // نسخة من الملف الأصلي فيها الأغلاط كتعليقات (بدون تصليح)
 export async function commented(m, rules, opts = {}) {
   const r = analyze(m, rules, opts);

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-witRf1ODLW2fdwJ4LbYKsDa4lMZpncHOxfEoL2XvyJk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-IBo18/NAJOl0qZW9dIPDo4L3tsQvF1LjGE23Y9vmhYc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0rB6yAf+pa7ubM2s+Lo2HVQTrzLoJEVr4DtK1ktUchM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-/XSPKJnS48KXNWvt458lT/d/AHqag2vYrS7f1Xp1SxE=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -44,6 +44,15 @@
 .orow.q .ot details{margin-top:4px;border:0;padding:0}
 .orow.q .ot details .ot{font-size:13px;color:var(--mut);display:block}
 .privnote{color:var(--mut);font-size:13px;margin:8px 0 0}
+.tocw{border-color:#d97706;background:#fff7ed}
+.tocw b{color:#9a3412}
+.btn.sm{font-size:13px;padding:6px 12px;margin-top:2px}
+.cmpg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.cmpg div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.cmpg b{display:block;font-size:22px}
+.cmpg .f b{color:#15803d}.cmpg .l b{color:#b45309}.cmpg .a b{color:#b91c1c}
+.cmpl{margin:4px 0 0;padding-inline-start:18px;font-size:14px}
+.cmpl small{color:var(--mut)}
 .pvhead{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin-top:12px;color:var(--mut)}
 .pvg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .pvp{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;min-height:60px}
@@ -78,6 +87,7 @@
 <label>الدولة<select id="country" class="field"></select></label>
 <label>الجامعة<input id="uniq" class="field" list="unis" placeholder="اكتب اسم جامعتك" autocomplete="off"><datalist id="unis"></datalist></label>
 <p class="hint" id="unisrc"></p>
+<a class="btn sm" id="requni" href="https://wa.me/966532530209" target="_blank" rel="noopener">اطلب إضافة جامعتك</a>
 <div class="grp hide" id="guidebox">
 <b>ارفع دليل جامعتك</b>
 <p class="hint">ملف PDF أو Word، أو الصق رابطه. نطلّع منه قواعد التنسيق، وأنت تراجعها وتأكدها قبل الفحص.</p>
@@ -104,16 +114,19 @@
 </section>
 <section id="rep" class="hide">
 <div class="result"><span id="rhead">نتيجة الفحص</span><b id="rcount">—</b><small id="rsub"></small></div>
+<p class="hint" id="rsrc"></p>
+<div id="cmp" class="hide"></div>
 <div class="issues" id="list"></div>
 <div class="row" id="fixrow"><button class="pri" id="fix">صلّحها</button><button id="cmt">نزّل ملفك مع الأغلاط كتعليقات</button></div>
+<div class="grp" id="newver"><b>عدّلت رسالتك بعد ملاحظات المشرف؟</b><p class="hint">ارفع النسخة الجديدة، ونقول لك وش انصلح ووش باقي ووش زاد. نحفظ آخر فحص في متصفحك بس، عشان تقارن حتى لو رجعت بعد أيام.</p><div class="row"><label class="btn" for="f">ارفع النسخة الجديدة</label><button id="forget">امسح الفحص السابق</button></div></div>
 </section>
 <section id="done" class="hide">
 <div class="result"><span>بعد التصليح</span><b id="dcount">—</b><small id="dsub"></small></div>
 <div class="issues" id="dlist"></div>
+<div class="grp tocw" id="tocnote"><b>مهم قبل الطباعة: وافق على تحديث الفهرس</b><p>الفهرس وقائمة الجداول والأشكال صارت تلقائية، وأرقام صفحاتها يحسبها Word نفسه. لو ما وافقت، تطلع بدون أرقام أو بأرقام غلط.</p><ol class="steps"><li>افتح الملف في Word على الكمبيوتر.</li><li>بيطلع لك سؤال عن تحديث الحقول (بالإنجليزي: <bdi dir="ltr">Do you want to update the fields…</bdi>). اضغط «نعم» (Yes).</li><li>إذا ما طلع السؤال: اضغط على الفهرس ← «تحديث الجدول» ← «تحديث الجدول بأكمله». وسوّ نفس الشي لقائمة الجداول والأشكال.</li><li>إذا عدّلت أي شي بعدها، حدّث الفهرس مرة ثانية قبل الطباعة.</li></ol><p class="hint">تلقى نفس التذكير كتعليق عند الفهرس داخل الملف.</p></div>
 <div class="row"><button class="pri" id="dl">نزّل الملف المصلّح</button><button id="pvb">معاينة قبل وبعد</button></div>
 <p class="hint" id="cmnote"></p>
 <div id="pv" class="hide"><div class="pvhead"><b>قبل</b><b>بعد</b></div><div id="pvg" class="pvg"></div><div class="row"><button id="pvmore" class="hide">اعرض صفحات أكثر</button></div><p class="hint">المعاينة تقريبية: الخطوط اللي مو موجودة في جهازك تنرسم بخط قريب منها. الملف اللي تنزّله ما عليه علامة.</p></div>
-<div class="grp" id="tocnote"><b>بعد ما تفتح الملف في Word</b><ol class="steps"><li>إذا سألك Word عن تحديث الحقول اضغط «نعم» (Yes).</li><li>إذا ما سألك: اضغط على الفهرس، ثم «تحديث الجدول» واختر «تحديث الجدول بأكمله». سوّ نفس الشي لقائمة الجداول.</li><li>حدّث الفهارس مرة ثانية قبل الطباعة، عشان أرقام الصفحات تكون صحيحة.</li></ol></div>
 </section>
 <div class="msg" id="msg"></div>
 <p class="note">الأداة تفحص على القواعد اللي ذكرها دليل الجامعة بس. اللي تركه الدليل للقسم (مثل التوثيق وتنسيق الجداول) ما نحسبه مخالفة.</p>
@@ -122,7 +135,7 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, kb } from '../common.js?v=76';
-import * as E from './engine.js?v=4';
+import * as E from './engine.js?v=5';
 import * as G from './guide.js?v=1';
 import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
@@ -158,12 +171,36 @@ async function pickUni2() {
   rules = null; $('rulesbox').classList.add('hide');
   if (u && u.ready) {
     $('guidebox').classList.add('hide');
-    try { const r = await fetch('rules/' + u.id + '.json?v=2'); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').textContent = 'حسب ' + rules.edition + (rules.reviewed ? '، وآخر مراجعة لنا ' + rules.reviewed : '') + '.'; }
+    try { const r = await fetch('rules/' + u.id + '.json?v=2'); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').innerHTML = 'حسب ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.'; }
     catch (e) { say($('msg'), ERR.net, true); }
   } else if ($('uniq').value.trim()) $('guidebox').classList.remove('hide');
   else $('guidebox').classList.add('hide');
 }
 async function loadRules() { if (uniP) await uniP; if (!rules) throw { code: 'norules' }; return rules; }
+// ---------- إعادة الفحص ----------
+const LAST = 'rasail_last';
+const getLast = () => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch (e) { return null; } };
+const setLast = v => { try { v ? localStorage.setItem(LAST, JSON.stringify(v)) : localStorage.removeItem(LAST); } catch (e) {} };
+const fmtDate = d => { try { return new Date(d).toLocaleDateString('ar-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+function showCompare(prev, cur) {
+  const c = E.compare(prev.items, cur);
+  const li = (xs, withNote) => xs.length ? '<ul class="cmpl">' + xs.map(x => '<li>' + esc(x.title) + (x.kind === 'warn' ? ' <small>(تنبيه)</small>' : '') + (withNote && x.note ? ' <small>· ' + esc(x.note) + '</small>' : '') + '</li>').join('') + '</ul>' : '';
+  $('cmp').innerHTML = '<div class="grp"><b>مقارنة بفحصك السابق</b><p class="hint">آخر فحص كان ' + esc(fmtDate(prev.date)) + ' على ملف «' + esc(prev.file) + '».</p><div class="cmpg"><div class="f"><b>' + c.fixed.length + '</b>انصلح</div><div class="l"><b>' + c.left.length + '</b>باقي</div><div class="a"><b>' + c.added.length + '</b>زاد</div></div>' +
+    (c.fixed.length ? '<details><summary>وش انصلح</summary>' + li(c.fixed) + '</details>' : '') +
+    (c.left.length ? '<details open><summary>وش باقي</summary>' + li(c.left, true) + '</details>' : '') +
+    (c.added.length ? '<details open><summary>وش زاد (جديد ما كان في الفحص السابق)</summary>' + li(c.added) + '</details>' : '') + '</div>';
+  $('cmp').classList.remove('hide');
+}
+$('forget').addEventListener('click', () => { setLast(null); $('cmp').classList.add('hide'); say($('msg'), 'مسحنا الفحص السابق من متصفحك.'); });
+function srcLine() {
+  if (!rules) return '';
+  if (rules.id === 'custom') return 'فحصنا على القواعد اللي أكدتها من دليلك.';
+  return 'فحصنا على ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.';
+}
+function reqLink() {
+  const t = 'السلام عليكم، أبغى تضيفون جامعتي في أداة فحص تنسيق الرسائل.\nالدولة: ' + $('country').value + '\nالجامعة: ' + ($('uniq').value.trim() || '…') + '\nرابط دليل كتابة الرسائل (إذا عندك): ';
+  $('requni').href = 'https://wa.me/966532530209?text=' + encodeURIComponent(t);
+}
 function card(x, withMove) {
   const k = x.kind === 'warn' ? 'warn' : x.kind === 'suggest' ? 'sug' : 'fix';
   const tag = x.kind === 'warn' ? 'تنبيه' : x.kind === 'suggest' ? 'اقتراح' : 'تتصلح تلقائي';
@@ -179,10 +216,11 @@ $('f').addEventListener('change', async e => {
   name = f.name.replace(/\.docx?$/i, ''); buf = await f.arrayBuffer(); fixed = null;
   $('fname').textContent = f.name; $('fsize').textContent = kb(f.size);
   $('drop').classList.add('hide'); $('box').classList.remove('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); say($('msg'), '');
-  try { await loadIndex(); } catch (err) { say($('msg'), ERR.net, true); }
+  try { await loadIndex(); reqLink(); } catch (err) { say($('msg'), ERR.net, true); }
 });
 $('country').addEventListener('change', () => { $('uniq').value = ''; fillUnis(); });
 $('uniq').addEventListener('change', pickUni);
+$('uniq').addEventListener('input', reqLink); $('country').addEventListener('change', reqLink);
 $('gf').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; guideBytes = await f.arrayBuffer(); $('gfname').textContent = f.name; $('gurl').value = ''; });
 const FIELD = Object.fromEntries(G.FIELDS.map(f => [f.k, f]));
 const SIDES = { right: 'يمين', left: 'يسار' }, POS = { 'bottom-center': 'أسفل الوسط', 'bottom-right': 'أسفل اليمين', 'bottom-left': 'أسفل اليسار', 'top-center': 'أعلى الوسط', 'top-right': 'أعلى اليمين', 'top-left': 'أعلى اليسار' };
@@ -300,6 +338,9 @@ $('go').addEventListener('click', async () => {
       else { const e = got[0].reason; aiNote = ((e && e.ai && AI_MSG[e.ai]) || 'ما قدرنا نوصل لخدمة التعرف على العناوين.') + ' اعتمدنا على التنسيق بس، فراجع العناوين زين.'; }
     }
     labels = E.promote(m, labels).labels;
+    // أجوبته في الفحص السابق على نفس العناوين ما نسأله عنها مرة ثانية
+    const last = getLast();
+    if (last && last.answers) for (const k in last.answers) if (m.blocks.some(b => b.key === k)) labels[k] = { type: last.answers[k], conf: 1 };
     renderOutline(E.questions(m, labels));
     $('ol').classList.remove('hide');
     say($('msg'), aiNote, !!aiNote);
@@ -330,6 +371,11 @@ $('go2').addEventListener('click', async () => {
     $('rcount').textContent = nf ? n3(nf, 'مخالفة', 'مخالفتين', 'مخالفات') : 'ما فيه مخالفات ✓';
     $('rsub').textContent = (nw ? n3(nw, 'تنبيه', 'تنبيهين', 'تنبيهات') + ' للمراجعة · ' : '') + n3(r.chapters, 'باب', 'بابين', 'أبواب');
     render(r, $('list'), true);
+    $('rsrc').innerHTML = srcLine();
+    const cur = E.summary(m, r), prev = getLast(), uniKey = uniFor || '';
+    if (prev && prev.uni === uniKey && prev.items) showCompare(prev, cur); else $('cmp').classList.add('hide');
+    const answers = {}; for (const k in labels) if (labels[k] && labels[k].conf === 1) answers[k] = labels[k].type;
+    setLast({ date: new Date().toISOString(), uni: uniKey, file: name, items: cur, answers });
     $('fixrow').classList.toggle('hide', !r.issues.some(x => x.kind !== 'warn'));
     $('rep').classList.remove('hide'); say($('msg'), '');
     $('rep').scrollIntoView({ behavior: 'smooth', block: 'start' });
