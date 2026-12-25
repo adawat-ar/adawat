@@ -351,6 +351,22 @@ function hasPageField(el) {
 
 // ---------- الفحص ----------
 // rules: ملف قواعد الجامعة. opts: { lang: 'ar' | 'en' }
+// لغة الرسالة من نصها (المستخلص باللغة الثانية ما يأثر لأنه جزء صغير)
+export function docLang(m) {
+  if (!m.blocks) classify(m);
+  let a = 0, l = 0;
+  for (const b of m.blocks) if (b.text) { a += (b.text.match(AR_G) || []).length; l += (b.text.match(LAT_G) || []).length; }
+  if (a + l < 200) return null;
+  return a / (a + l) >= 0.6 ? 'ar' : l / (a + l) >= 0.6 ? 'en' : null;
+}
+export const wordCount = m => { if (!m.blocks) classify(m); return m.blocks.reduce((n, b) => n + (b.text && b.text.trim() ? b.text.trim().split(/\s+/).length : 0), 0); };
+// أنواع فقرات موجودة في الرسالة والدليل ما حدد خطها وحجمها: نقولها للطالب بدل ما نسكت عنها
+const UNTOUCHED = [['front_h', 'عناوين الأقسام (المستخلص والشكر والمراجع وغيرها)'], ['h2', 'العناوين الفرعية'], ['caption_table', 'عناوين الجداول'], ['caption_figure', 'عناوين الأشكال'], ['ref', 'قائمة المراجع'], ['abs_ar', 'نص المستخلص العربي'], ['abs_en', 'نص المستخلص الإنجليزي'], ['thanks', 'نص الشكر والتقدير']];
+export function untouched(m, rules) {
+  if (!m.blocks) classify(m);
+  const ruled = new Set(rules.rules.filter(r => r.status === 'confirmed' && r.type === 'text').flatMap(r => r.roles));
+  return UNTOUCHED.filter(([role]) => !ruled.has(role) && m.blocks.some(b => b.p && b.role === role && b.text.trim())).map(([, n]) => n);
+}
 export function analyze(m, rules, opts = {}) {
   m.labels = opts.labels || m.labels || null;
   classify(m);
@@ -413,11 +429,23 @@ export function analyze(m, rules, opts = {}) {
       const pl = b.role === 'ref' ? b.refLang : (rule.paraLang === 'en' ? 'en' : rule.paraLang === 'ar' ? 'ar' : (langOf(b.text) || lang));
       const spec = rule[pl]; if (!spec) continue;
       const d = textDiffs(m, b, pl, spec);
-      if (!d.length) continue;
-      const key = rule.id + '|' + groupKey(b, rule) + '|' + pl;
-      const g = note(key, { rule: rule.id, b, pl, spec, ruleObj: rule });
-      g.paras.push(b.i);
-      for (const x of d) { const k = x.prop; if (!g.diffs.has(k)) g.diffs.set(k, x); }
+      if (d.length) {
+        // نفس المخالفة بالضبط تنجمع، واللي قيمها مختلفة (خط ثاني أو حجم ثاني) تطلع لحالها
+        const key = rule.id + '|' + groupKey(b, rule) + '|' + pl + '|' + d.map(x => x.found).join('،');
+        const g = note(key, { rule: rule.id, b, pl, spec, ruleObj: rule });
+        g.paras.push(b.i);
+        for (const x of d) { const k = x.prop; if (!g.diffs.has(k)) g.diffs.set(k, x); }
+      }
+      // كلمات باللغة الثانية داخل الفقرة (مثل SPSS في نص عربي)
+      if (b.role === 'ref') continue;
+      const ol = pl === 'ar' ? 'en' : 'ar';
+      if (rule[ol]) {
+        const d2 = textDiffs(m, b, ol, rule[ol]);
+        if (d2.length) { const key = rule.id + '|' + groupKey(b, rule) + '|in-' + ol + '|' + d2.map(x => x.found).join('،'); const g = note(key, { rule: rule.id, b, pl: ol, spec: rule[ol], ruleObj: rule, inner: ol }); g.paras.push(b.i); for (const x of d2) if (!g.diffs.has(x.prop)) g.diffs.set(x.prop, x); }
+      } else if (spec.size) {
+        const z = otherSizes(m, b, ol).filter(v => Math.abs(v - spec.size) > 2);
+        if (z.length) { const key = 'innersize|' + rule.id + '|' + ol; const g = note(key, { rule: rule.id, b, pl: ol, spec, ruleObj: rule, innerWarn: { ol, size: z[0] } }); g.paras.push(b.i); }
+      }
     }
   }
   // التباعد («lines» إذا يختلف حسب لغة الرسالة)
@@ -438,8 +466,14 @@ export function analyze(m, rules, opts = {}) {
   for (const g of groups.values()) {
     const r = g.ruleObj, b = g.b;
     const diffs = Array.from(g.diffs.values());
-    add({ rule: r.id, title: r.title, found: diffs.map(x => x.found).join('، '), expected: diffs.map(x => x.expected).join('، '), where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r), lang: g.pl });
+    const inName = x => x === 'en' ? 'الكلمات الإنجليزية' : 'الكلمات العربية';
+    if (g.innerWarn) { add({ kind: 'warn', rule: r.id, title: inName(g.innerWarn.ol) + ' داخل ' + r.title, found: 'حجمها ' + g.innerWarn.size + ' والنص ' + g.spec.size, expected: 'الدليل ما حدد حجمها، راجعها إذا تبيها بحجم النص', where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r) }); continue; }
+    add({ rule: r.id, title: g.inner ? r.title + ' (' + inName(g.inner) + ' داخل النص)' : r.title, found: diffs.map(x => x.found).join('، '), expected: diffs.map(x => x.expected).join('، '), where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r), lang: g.pl });
   }
+
+  // عناوين الأقسام (المستخلص والشكر والمراجع…): الدليل حدد تنسيق عناوين الفصول، فنقترح نوحّدها معها
+  const fl = frontLike(m, rules, lang);
+  if (fl) add({ kind: 'suggest', rule: 'front_like_h1', title: 'عناوين الأقسام', found: 'تنسيقها غير عن عناوين الفصول (' + fl.blocks.map(b => '«' + snippet(b.text) + '»').slice(0, 3).join('، ') + (fl.blocks.length > 3 ? '…' : '') + ')', expected: 'نفس تنسيق عنوان الفصل: ' + specText(fl.spec), where: where(fl.blocks[0]) + (fl.blocks.length > 1 ? ' و' + more(fl.blocks.length - 1) : ''), paras: fl.blocks.map(b => b.i), src: Object.assign(src(fl.rule), { note: 'الدليل حدد تنسيق عناوين الفصول، وتوحيد عناوين الأقسام معها اختياري' }) });
 
   // بداية الباب في صفحة جديدة
   const cnp = R_('chapter_new_page');
@@ -650,6 +684,19 @@ const stripNum = s => s.replace(/[\s.…·_-]*[\d٠-٩]+\s*$/, '');
 const secName = s => s.key === 'chapter' ? 'الأبواب' : NAMES[s.key] || s.key;
 const groupKey = (b, rule) => rule.byRegion === false ? 'all' : (b.region + ':' + b.chapter);
 
+function otherSizes(m, b, ol) {
+  const out = [];
+  for (const r of runsOf(b.el)) { const t = runText(r); if (!t.trim() || langOf(t) !== ol || inQuran(r, b.el)) continue; const v = runProp(m, rprChain(m, r, b.el), ol === 'ar' ? 'szCs' : 'sz'); if (v) out.push(v); }
+  return out;
+}
+const specText = sp => [sp.font ? [].concat(sp.font)[0] : '', sp.size ? 'حجم ' + sp.size : '', sp.bold ? 'عريض' : ''].filter(Boolean).join('، ');
+function frontLike(m, rules, lang) {
+  const rule = rules.rules.find(r => r.status === 'confirmed' && r.type === 'text' && r.roles.includes('h1'));
+  if (!rule || rules.rules.some(r => r.status === 'confirmed' && r.type === 'text' && r.roles.includes('front_h'))) return null;
+  const spec = rule[lang]; if (!spec) return null;
+  const blocks = m.blocks.filter(b => b.p && b.role === 'front_h' && !['basmala', 'approval', 'dedication'].includes(b.front) && b.text.trim() && langOf(b.text) === lang && textDiffs(m, b, lang, spec).length);
+  return blocks.length ? { rule, spec, blocks } : null;
+}
 function textDiffs(m, b, pl, spec) {
   const out = [];
   const seen = new Set();
@@ -792,25 +839,31 @@ export async function fix(m, rules, opts = {}) {
   dropTrailingBreaks(m);
 
   // 7) الخطوط والمقاسات والتباعد
-  let nf = 0;
+  const nfs = new Set();
+  // عناوين الأقسام مثل عناوين الفصول (بموافقة الطالب فقط)
+  const fl = opts.unify ? frontLike(m, rules, lang) : null;
+  if (fl) for (const b of fl.blocks) applyText(m, b, lang, fl.spec);
+  if (fl) done.push('وحّدنا ' + (fl.blocks.length === 1 ? 'عنوان قسم' : fl.blocks.length === 2 ? 'عنوانين' : fl.blocks.length + ' عناوين') + ' مع تنسيق عناوين الفصول');
   for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'text')) for (const b of m.blocks) {
     if (!b.p || !rule.roles.includes(b.role)) continue;
     const pl = b.role === 'ref' ? b.refLang : (langOf(b.text) || lang);
     const spec = rule[pl]; if (!spec) continue;
-    if (!textDiffs(m, b, pl, spec).length) continue;
-    applyText(m, b, pl, spec); nf++;
+    if (textDiffs(m, b, pl, spec).length) { applyText(m, b, pl, spec); nfs.add(b.el); }
+    const ol = pl === 'ar' ? 'en' : 'ar';
+    if (b.role !== 'ref' && rule[ol] && textDiffs(m, b, ol, rule[ol]).length) { applyText(m, b, ol, rule[ol], true); nfs.add(b.el); }
   }
   for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing').map(r => r.lines ? Object.assign({}, r, { line: r.lines[lang] }) : r).filter(r => r.line != null || r.exact != null)) for (const b of m.blocks) {
     if (!b.p || !rule.roles.includes(b.role)) continue;
     const lr = pprProp(m, b.el, 'spacing', 'lineRule') || 'auto', line = pprProp(m, b.el, 'spacing', 'line');
     if (rule.exact != null) {
       if (lr === 'exact' && line != null && Math.abs(+line / 20 - rule.exact) < 0.1) continue;
-      const sp = ensure(pPrOf(b.el, true), 'spacing', PPR_ORDER); setAtt(sp, 'line', Math.round(rule.exact * 20)); setAtt(sp, 'lineRule', 'exact'); nf++; continue;
+      const sp = ensure(pPrOf(b.el, true), 'spacing', PPR_ORDER); setAtt(sp, 'line', Math.round(rule.exact * 20)); setAtt(sp, 'lineRule', 'exact'); nfs.add(b.el); continue;
     }
     const lines = [].concat(rule.line);
     if (lr === 'auto' && lines.some(l => Math.abs((line == null ? 1 : +line / 240) - l) < 0.02)) continue;
-    const sp = ensure(pPrOf(b.el, true), 'spacing', PPR_ORDER); setAtt(sp, 'line', Math.round(lines[0] * 240)); setAtt(sp, 'lineRule', 'auto'); nf++;
+    const sp = ensure(pPrOf(b.el, true), 'spacing', PPR_ORDER); setAtt(sp, 'line', Math.round(lines[0] * 240)); setAtt(sp, 'lineRule', 'auto'); nfs.add(b.el);
   }
+  const nf = nfs.size;
   if (nf) done.push('صلحنا الخط والحجم والتباعد في ' + (nf === 1 ? 'فقرة وحدة' : nf === 2 ? 'فقرتين' : nf <= 10 ? nf + ' فقرات' : nf + ' فقرة'));
 
   // إعداد ناقص في بعض الملفات (zoom بدون نسبة) نكمله عشان الملف يطابق المواصفة
@@ -951,11 +1004,11 @@ function restyle(m, p, id) {
   index(m);
 }
 
-function applyText(m, b, pl, spec) {
+function applyText(m, b, pl, spec, strict = false) {
   for (const r of runsOf(b.el)) {
     const t = runText(r); if (!t.length || inQuran(r, b.el)) continue;
     const rl = langOf(t);
-    if (rl && rl !== pl) continue; // كلمات باللغة الثانية ما نلمسها
+    if (rl ? rl !== pl : strict) continue; // كلمات باللغة الثانية ما نلمسها
     const rp = rPrOf(r, true);
     const hasAr = AR.test(t), hasLat = LAT.test(t);
     const f = ensure(rp, 'rFonts', RPR_ORDER);

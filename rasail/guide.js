@@ -70,6 +70,23 @@ export const FIELDS = [
   { k: 'abstract_en_after_ar', label: 'المستخلص الإنجليزي بعد العربي', kind: 'bool' },
 ];
 
+// نتأكد إن القاعدة اللي عدّلها الطالب منطقية قبل ما نعتمدها (يرجع سبب الرفض أو null)
+export function checkRow(kind, r) {
+  const n = v => v === undefined || v === '' || v === null ? null : +v;
+  const inR = (v, a, b) => v != null && Number.isFinite(v) && v >= a && v <= b;
+  if (kind === 'font' || kind === 'fontb') {
+    if (!r.font || !String(r.font).trim()) return 'اكتب اسم الخط';
+    if (n(r.size) != null && !inR(n(r.size), 6, 48)) return 'الحجم لازم يكون بين 6 و48';
+  } else if (kind === 'bind') { if (!inR(n(r.value), 0.5, 8)) return 'الهامش لازم يكون بين 0.5 و8 سم'; }
+  else if (kind === 'margins') {
+    const vs = ['value', 'top', 'bottom', 'left', 'right'].map(k => n(r[k])).filter(v => v != null);
+    if (!vs.length) return 'اكتب الهوامش';
+    if (vs.some(v => !inR(v, 0.5, 8))) return 'الهوامش لازم تكون بين 0.5 و8 سم';
+  } else if (kind === 'num') { if (!inR(n(r.value), 0.5, 3)) return 'التباعد لازم يكون بين 0.5 و3'; }
+  else if (kind === 'int') { const v = n(r.value); if (!inR(v, 50, 3000) || !Number.isInteger(v)) return 'عدد الكلمات لازم يكون رقم صحيح بين 50 و3000'; }
+  return null;
+}
+
 // القواعد اللي أكدها الطالب ← نفس شكل ملف القواعد الجاهز
 export function toRules(ex, name) {
   const R = [], m = (r, extra) => Object.assign({ status: 'confirmed', page: r.page, note: r.quote ? '«' + r.quote + '»' : undefined }, extra);
