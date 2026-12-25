@@ -853,7 +853,8 @@ async function handle(req, env, ctx, h, rq) {
       if (chars > RASAIL_MAX_CHARS) return json({ error: 'big' }, 413, h);
       const base = Number.isFinite(+body.base) ? Math.max(0, Math.min(200, +body.base)) : 0;
       const text = 'حجم خط المتن: ' + base + '\n' + clean.join('\n');
-      const maxOut = Math.min(8000, items.length * 14 + 100);
+      // النموذج ممكن يفكر قبل ما يرد، فنعطيه مساحة زيادة (التكلفة الحقيقية تنحسب من usage)
+      const maxOut = Math.min(16000, items.length * 16 + 2000);
       const inTok = tok(text.length + RASAIL.length);
       const cost = estCost(MODEL, inTok, maxOut);
       const rules = [...lightRules(), ...costRules(env, { ip, net, blk, row, day, task: 'rasail', cost })];
