@@ -1,0 +1,22 @@
+{
+  "id": "hbku",
+  "name": "جامعة حمد بن خليفة",
+  "scope": "university",
+  "edition": "Dissertation/Thesis/Project Formatting and Submission Guidelines، فبراير 2026",
+  "reviewed": "2026-12-25",
+  "source": "https://www.hbku.edu.qa/sites/default/files/thesis_formatting_and_submission_guidelines_-_english.pdf",
+  "langs": ["ar", "en"],
+  "pageOffset": 0,
+  "rules": [
+    { "id": "paper", "status": "confirmed", "value": { "w": 21, "h": 29.7 }, "page": 7, "note": "The page size used must be A4" },
+    { "id": "margin_bind", "status": "confirmed", "value": 3.8, "side": { "ar": "right", "en": "left" }, "acceptOther": false, "page": 8, "note": "1.5 بوصة (3.8 سم) يسار للإنجليزي ويمين للعربي" },
+    { "id": "margin_other", "status": "confirmed", "value": 2.5, "page": 8 },
+    { "id": "page_number", "status": "confirmed", "value": { "en": "bottom-right", "ar": "bottom-left" }, "page": 8, "note": "أسفل اليمين للإنجليزي، وأسفل اليسار للعربي" },
+    { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "ar": { "font": "Simplified Arabic", "size": 14 }, "en": { "font": "Times New Roman", "size": 12 }, "page": 7 },
+    { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "font": "Simplified Arabic", "size": 16 }, "en": { "font": "Times New Roman", "size": 14 }, "page": 7, "note": "العريض مسموح للعناوين، مو شرط" },
+    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Simplified Arabic" }, "en": { "font": "Times New Roman" }, "page": 7, "note": "الخط نفسه في الرسالة كلها، والدليل ما حدد حجم العناوين الفرعية" },
+    { "id": "refs_font", "status": "confirmed", "type": "text", "title": "المراجع", "roles": ["ref"], "ar": { "font": "Simplified Arabic" }, "en": { "font": "Times New Roman" }, "page": 7 },
+    { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.5, "page": 7 }
+  ],
+  "notActive": ["سطر فاضي بين الفقرات", "الترقيم الروماني للصفحات التمهيدية", "حجم عناوين الصفحات التمهيدية", "المستخلص صفحة وحدة بالكثير (الأداة تعد الكلمات، مو الصفحات)", "الإقرار واستخدام الذكاء الاصطناعي"]
+}

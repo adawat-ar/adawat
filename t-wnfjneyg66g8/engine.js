@@ -50,8 +50,8 @@ const FRONT = [
   ['basmala', /^بسم الله الرحمن الرحيم$/],
   ['approval', /^(اجازة الرسالة|الاجازة|صفحة الاجازة|نموذج اجازة الرسالة|examination committee approval|approval page)$/i],
   ['dedication', /^(الاهداء|اهداء|dedication)$/i],
-  ['thanks', /^(الشكر والتقدير|شكر وتقدير|الشكر والعرفان|شكر وعرفان|الشكر|acknowledgements?)$/i],
-  ['abs_ar', /^(المستخلص|الملخص|مستخلص الدراسة|ملخص الدراسة|مستخلص الرسالة|ملخص الرسالة|المستخلص باللغة العربية)$/],
+  ['thanks', /^(الشكر والتقدير|شكر وتقدير|الشكر والعرفان|شكر وعرفان|الشكر|acknowledge?ments?)$/i],
+  ['abs_ar', /^(المستخلص|الملخص|مستخلص الدراسة|ملخص الدراسة|مستخلص الرسالة|ملخص الرسالة|المستخلص باللغة العربية|المستخلص العربي|الملخص العربي|الملخص باللغة العربية|arabic abstract)$/i],
   ['abs_en', /^(abstract|english abstract)$/i],
   ['toc', /^(قائمة المحتويات|فهرس المحتويات|المحتويات|الفهرس|table of contents|contents)$/i],
   ['los', /^(قائمة الرموز.*|قائمة المصطلحات.*|قائمة المختصرات.*|list of (symbols|abbreviations).*)$/i],
@@ -244,7 +244,10 @@ function classify(m) {
     const sty = !lab && lvl && lvl[1] === '1' && !b.empty && !b.tocEntry && region !== 'cover';
     // «الفصل الرابع» وبعده عنوان الفصل في سطر لحاله: نفس الباب
     const prevH1 = (() => { for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (c.tbl) return false; if (c.empty) continue; return c.role === 'h1' && !c.h1b && LABEL_ONLY.test(c.n.replace(/[()]/g, '').trim()); } return false; })();
-    if ((lab === 'h1' || pat || sty) && prevH1 && region === 'chapter' && words(b.text) <= 16) {
+    // السطر اللي بعد «الفصل الأول» مباشرة هو عنوانه، حتى لو النموذج سماه فرعي (إلا إذا الطالب حدد غير كذا)
+    const userSaid = b.key && labels[b.key] && labels[b.key].conf === 1 && labels[b.key].type !== 'h1';
+    const titleLike = !b.empty && !b.tocEntry && !tocLike && !/[.؟?!،]\s*$/.test(b.text.trim()) && !CAPTION.test(b.n) && !CAPTION_F.test(b.n);
+    if (prevH1 && region === 'chapter' && words(b.text) <= 16 && !userSaid && (lab === 'h1' || pat || sty || (titleLike && lab !== 'caption' && !/^front/.test(lab || '')))) {
       chapterTitle = (chapterTitle + ': ' + b.text.trim()); b.role = 'h1'; b.h1b = true; b.src = lab ? 'label' : pat ? 'pattern' : 'style'; b.region = region; b.chapter = chapter; b.chapterTitle = chapterTitle;
       for (let j = i - 1; j >= 0; j--) { const c = blocks[j]; if (!c.empty) { c.chapterTitle = chapterTitle; break; } }
       continue;
@@ -393,7 +396,7 @@ export function analyze(m, rules, opts = {}) {
   // رقم الصفحة
   const pn = R_('page_number');
   if (pn) {
-    const want = posOf(pn.value);
+    const want = posOf(pn.value, opts.lang || 'ar');
     const r = pageNumberState(m, want);
     if (!r.any) add({ rule: 'page_number', title: 'رقم الصفحة', found: 'ما فيه أرقام صفحات', expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
     else if (r.bad.length) add({ rule: 'page_number', title: 'مكان رقم الصفحة', found: r.bad[0], expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
@@ -458,7 +461,7 @@ export function analyze(m, rules, opts = {}) {
       const badAt = [];
       for (let k = 1; k < nums.length; k++) if (nums[k].n < nums[k - 1].n) badAt.push(k);
       if (badAt.length) { const k = badAt[0]; add({ rule: 'toc_numbers', title: 'أرقام صفحات الفهرس', found: '«' + snippet(stripNum(nums[k - 1].b.text)) + '» ' + nums[k - 1].n + ' ثم «' + snippet(stripNum(nums[k].b.text)) + '» ' + nums[k].n, expected: 'أرقام صحيحة ومرتبة. الأداة تحط فهرس Word تلقائي يحسب الأرقام بنفسه', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: toc.fallback ? { note: 'الدليل ما ذكرها، بس الفهرس الغلط يلاحظه المشرف' } : src(toc), toc: true, ...(toc.fallback ? { kind: 'warn' } : {}) }); }
-      const missing = m.blocks.filter(b => b.role === 'h1').filter(h => !ent.some(e => norm(stripNum(e.text)).startsWith(norm(h.text).slice(0, 20))));
+      const missing = m.blocks.filter(b => b.role === 'h1').filter(h => !ent.some(e => { const et = norm(stripNum(e.text)), ht = norm(h.text).slice(0, 20); return et.startsWith(ht) || (h.h1b && et.includes(ht)); }));
       if (missing.length) add({ rule: 'toc_numbers', title: 'عناوين ناقصة من الفهرس', found: missing.map(h => '«' + snippet(h.text) + '»').join('، '), expected: 'كل الأبواب في قائمة المحتويات', where: 'قائمة المحتويات', paras: ent.map(b => b.i), src: toc.fallback ? { note: 'الدليل ما ذكرها، بس الفهرس الغلط يلاحظه المشرف' } : src(toc), toc: true, ...(toc.fallback ? { kind: 'warn' } : {}) });
     }
   }
@@ -478,6 +481,16 @@ export function analyze(m, rules, opts = {}) {
     const o = { rule: 'lot_complete', where: L.name, paras: ent.map(b => b.i), src: sr, [L.key]: true, ...(warn ? { kind: 'warn' } : {}) };
     if (miss.length) add({ ...o, title: L.what + ' ناقصة من ' + L.name, found: miss.map(c => '«' + snippet(c.text) + '»').join('، '), expected: 'كل ' + L.what + ' الرسالة في القائمة' });
     const nums = ent.map(b => tailNum(b.text)); if (nums.some((n, k) => k && n < nums[k - 1])) add({ ...o, title: 'أرقام صفحات ' + L.name, found: 'الأرقام مو مرتبة', expected: 'أرقام صحيحة ومرتبة' });
+  }
+
+  // جداول وصور أعرض من النص (تطلع برا الهامش)
+  const wide = wideItems(m);
+  if (wide.length) {
+    const nt = wide.filter(x => x.kind === 'tbl').length, ni = wide.length - nt;
+    const max = Math.max(...wide.map(x => x.width)), av = Math.max(...textWidths(m).values());
+    const cnt = (n, a, b, c) => n === 1 ? a : n === 2 ? b : n + ' ' + c;
+    const inCell = wide.some(x => x.kind === 'img' && x.avail < av - 30);
+    add({ rule: 'fit_width', title: 'جداول أو صور أعرض من الصفحة', found: [nt ? cnt(nt, 'جدول', 'جدولين', 'جداول') : '', ni ? cnt(ni, 'صورة', 'صورتين', 'صور') : ''].filter(Boolean).join(' و') + '، أعرضها ' + (max / TW_CM).toFixed(1) + ' سم', expected: 'ما تزيد عن عرض النص (' + (av / TW_CM).toFixed(1) + ' سم)' + (inCell ? '، والصورة اللي داخل جدول ما تزيد عن خليتها' : ''), where: 'الرسالة', src: { note: 'اللي يطلع برا الهامش ينقص عند الطباعة' } });
   }
 
   // تنبيهات
@@ -526,15 +539,16 @@ export function candidates(m, opts = {}) {
   const out = [];
   for (const b of m.blocks) {
     if (!b.p || b.empty || !b.key || b.tocEntry || b.tocLike) continue;
-    if (b.src === 'pattern' || b.src === 'style') continue;
+    // الأبواب اللي عرفها الكود نرسلها للنموذج عشان يشوف حدود الأبواب، بس ما ناخذ رده عليها
+    const known = b.src === 'pattern' || b.src === 'style' || !!b.h1b;
     if (/^(caption_table|caption_figure|quran|refs_sub|toc_entry|lot_entry|lof_entry)$/.test(b.role)) continue;
     if (b.region === 'cover' && b.i < 60 && !m.lost.length) continue;
     const t = b.text.trim(), n = words(t);
     if (n > 15 || t.length > 150) continue;
     const size = paraSize(m, b), bold = isBoldPara(m, b.el), center = jcOf(m, b.el) === 'center';
     const looks = bold || (size && base && size > base + 0.5) || (center && b.region !== 'cover') || (/[:：؟?][\s\-ـ()]*$/.test(t) && n <= 8);
-    if (!looks && b.role !== 'h2') continue;
-    out.push({ key: b.key, i: b.i, t: t.slice(0, 150), b: bold, s: size || 0, c: center, pb: startsPage(m, b.i), n, role: b.role });
+    if (!looks && b.role !== 'h2' && !known) continue;
+    out.push({ key: b.key, i: b.i, t: t.slice(0, 150), b: bold, s: size || 0, c: center, pb: startsPage(m, b.i), n, role: b.role, known });
   }
   return { base, lang, items: out.slice(0, 400), more: out.length > 400 };
 }
@@ -550,6 +564,7 @@ export function mergeRuns(items, runs) {
   const per = runs.filter(Boolean).map(r => { const o = {}; for (const l of r) o[l.id] = { type: MAPT(l.type), conf: l.conf }; return o; });
   const labels = {};
   items.forEach((it, id) => {
+    if (it.known) return;
     const vs = per.map(p => p[id]).filter(Boolean); if (!vs.length) return;
     const head = vs.filter(v => v.type !== 'body');
     if (head.length) {
@@ -568,6 +583,9 @@ const SENT = /^(و[\u0621-\u064A]|ف[\u0621-\u064A]{3,}|هناك|هنالك|تو
 export function promote(m, labels) {
   // إذا الرسالة فيها أبواب مسماة («الباب الأول»، «الفصل الثاني») عرفها الكود، فباقي العناوين فرعية
   m.labels = {}; classify(m);
+  // الأبواب اللي عرفها الكود من نصها أو نمطها ما نغيرها برد النموذج
+  labels = Object.assign({}, labels);
+  for (const b of m.blocks) if (b.key && (b.src === 'pattern' || b.src === 'style' || b.h1b) && labels[b.key] && labels[b.key].conf !== 1) delete labels[b.key];
   const named = m.blocks.filter(b => b.role === 'h1' && (b.src === 'pattern' || b.src === 'style') && !b.h1b).length;
   if (named >= 2) { labels = Object.assign({}, labels); for (const k in labels) if (labels[k].type === 'h1' && labels[k].conf !== 1) labels[k] = Object.assign({}, labels[k], { type: 'h2' }); }
   m.labels = labels; classify(m);
@@ -637,7 +655,7 @@ function textDiffs(m, b, pl, spec) {
     const rl = langOf(t); if (!rl || rl !== pl) continue;
     const ch = rprChain(m, r, b.el);
     const fk = pl === 'ar' ? 'cs' : 'ascii', sk = pl === 'ar' ? 'szCs' : 'sz', bk = pl === 'ar' ? 'bCs' : 'b';
-    if (spec.font) { const f = runProp(m, ch, fk); if (!f || f.trim().toLowerCase() !== spec.font.toLowerCase()) { if (!seen.has('font')) { seen.add('font'); out.push({ prop: 'font', found: 'الخط ' + (f || 'غير محدد'), expected: spec.font }); } } }
+    if (spec.font) { const f = runProp(m, ch, fk), ok = [].concat(spec.font).map(x => x.toLowerCase()); if (!f || !ok.includes(f.trim().toLowerCase())) { if (!seen.has('font')) { seen.add('font'); out.push({ prop: 'font', found: 'الخط ' + (f || 'غير محدد'), expected: [].concat(spec.font).join(' أو ') }); } } }
     if (spec.size) { const s = runProp(m, ch, sk); if (Math.abs(s - spec.size) > 0.01) { if (!seen.has('size')) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: 'حجم ' + spec.size }); } } }
     if (spec.bold != null) { const v = runProp(m, ch, bk); if (v !== spec.bold) { if (!seen.has('bold')) { seen.add('bold'); out.push({ prop: 'bold', found: v ? 'عريض' : 'مو عريض', expected: spec.bold ? 'عريض' : 'بدون عريض' }); } } }
   }
@@ -656,7 +674,7 @@ function inQuran(r, p) {
 }
 
 function pageNumberState(m, want = { kind: 'footer', align: 'center' }) {
-  const bad = []; let any = false;
+  const bad = []; let any = false; const kinds = new Set();
   const types = ['default', 'first', 'even'];
   const cur = { header: {}, footer: {} };
   const evenOn = m.settings && kid(m.settings.documentElement, 'evenAndOddHeaders');
@@ -669,16 +687,17 @@ function pageNumberState(m, want = { kind: 'footer', align: 'center' }) {
       const part = m.parts[cur[kind][t]]; if (!part) continue;
       for (const p of all(part.doc.documentElement, 'p')) {
         if (!hasPageField(p)) continue;
-        any = true;
+        any = true; kinds.add(kind);
         const al = physAlign(m, p);
-        if (kind !== want.kind || al !== want.align) bad.push(posName({ kind, align: al }));
+        if ((want.kind !== 'any' && kind !== want.kind) || al !== want.align) bad.push(posName({ kind, align: al }));
       }
     }
   }
-  return { any, bad };
+  return { any, bad, kinds };
 }
-const posOf = v => { const [a, b] = String(v || 'bottom-center').split('-'); return { kind: a === 'top' ? 'header' : 'footer', align: b || 'center' }; };
-const posName = p => (p.kind === 'header' ? 'أعلى الصفحة' : 'أسفل الصفحة') + (p.align === 'center' ? ' في الوسط' : p.align === 'left' ? ' على اليسار' : ' على اليمين');
+// المكان: «bottom-center»، أو «any-center» إذا الدليل حدد الوسط بس، أو { ar, en } إذا يختلف حسب لغة الرسالة
+const posOf = (v, lang) => { if (v && typeof v === 'object') v = v[lang] || v.ar || v.en; const [a, b] = String(v || 'bottom-center').split('-'); return { kind: a === 'top' ? 'header' : a === 'any' ? 'any' : 'footer', align: b || 'center' }; };
+const posName = p => (p.kind === 'header' ? 'أعلى الصفحة' : p.kind === 'any' ? 'في وسط الصفحة (أعلى أو أسفل)' : 'أسفل الصفحة') + (p.kind === 'any' ? '' : p.align === 'center' ? ' في الوسط' : p.align === 'left' ? ' على اليسار' : ' على اليمين');
 // المحاذاة الفعلية على الورقة (في الفقرة العربية «left» يعني بداية السطر = اليمين)
 function physAlign(m, p) {
   if (all(p, 'ptab').some(t => att(t, 'alignment') === 'center')) return 'center';
@@ -736,8 +755,16 @@ export async function fix(m, rules, opts = {}) {
     }
     done.push('ضبطنا الهوامش' + (mb ? ': ' + mb.value + ' سم للتجليد' + (mo && mo.value != null ? ' و' + mo.value + ' للباقي' : '') : ''));
   }
+  // الجداول والصور اللي صارت أعرض من النص بعد تغيير الورق أو الهوامش
+  const fw = fitWide(m);
+  if (fw.nt || fw.ni) done.push('صغّرنا ' + [fw.nt ? (fw.nt === 1 ? 'جدول' : fw.nt === 2 ? 'جدولين' : fw.nt + ' جداول') : '', fw.ni ? (fw.ni === 1 ? 'صورة' : fw.ni === 2 ? 'صورتين' : fw.ni + ' صور') : ''].filter(Boolean).join(' و') + ' كانت أعرض من النص، وحافظنا على نسبها');
   // 4) رقم الصفحة
-  if (R_('page_number') && has('page_number')) { const want = posOf(R_('page_number').value); fixPageNumbers(m, want); done.push('حطينا رقم الصفحة ' + posName(want)); }
+  if (R_('page_number') && has('page_number')) {
+    const want = posOf(R_('page_number').value, lang);
+    // الدليل حدد الوسط بس: نخلي الرقم في مكانه (أعلى أو أسفل) ونوسّطه
+    if (want.kind === 'any') { const st = pageNumberState(m, want); want.kind = st.kinds.size === 1 && st.kinds.has('header') ? 'header' : 'footer'; }
+    fixPageNumbers(m, want); done.push('حطينا رقم الصفحة ' + posName(want));
+  }
 
   // 5) أنماط العناوين (عشان الفهرس التلقائي ولوحة التنقل)
   if (m.needUpdate) { headingStyles(m); classify(m); }
@@ -768,6 +795,8 @@ export async function fix(m, rules, opts = {}) {
   }
   if (nf) done.push('صلحنا الخط والحجم والتباعد في ' + nf + ' فقرة');
 
+  // إعداد ناقص في بعض الملفات (zoom بدون نسبة) نكمله عشان الملف يطابق المواصفة
+  if (m.settings) for (const z of all(m.settings.documentElement, 'zoom')) if (att(z, 'percent') == null) { setAtt(z, 'percent', 100); m.files['word/settings.xml'] = m.settings; }
   // 8) حدّث الحقول عند فتح الملف
   if (m.needUpdate && m.settings) { const u = ensureSettings(m, 'updateFields'); setAtt(u, 'val', 'true'); }
 
@@ -912,7 +941,10 @@ function applyText(m, b, pl, spec) {
     const f = ensure(rp, 'rFonts', RPR_ORDER);
     for (const k of ['asciiTheme', 'hAnsiTheme', 'cstheme', 'csTheme']) if (f.hasAttributeNS(W, k)) f.removeAttributeNS(W, k);
     const setAr = pl === 'ar' || !hasLat, setLat = pl === 'en' || !hasLat;
-    if (spec.font) { if (pl === 'ar' || !hasAr) setAtt(f, 'cs', spec.font); if (setLat || pl === 'en') { setAtt(f, 'ascii', spec.font); setAtt(f, 'hAnsi', spec.font); } }
+    // إذا الدليل يقبل أكثر من خط: نخلي خطه إذا هو واحد منها، وإلا نحط أول خط
+    let font = spec.font;
+    if (Array.isArray(font)) { const cur = runProp(m, rprChain(m, r, b.el), pl === 'ar' ? 'cs' : 'ascii'); font = cur && font.map(x => x.toLowerCase()).includes(cur.trim().toLowerCase()) ? null : font[0]; }
+    if (font) { if (pl === 'ar' || !hasAr) setAtt(f, 'cs', font); if (setLat || pl === 'en') { setAtt(f, 'ascii', font); setAtt(f, 'hAnsi', font); } }
     if (spec.size) { if (pl === 'ar' || !hasAr) setAtt(ensure(rp, 'szCs', RPR_ORDER), 'val', Math.round(spec.size * 2)); if (setLat || pl === 'en') setAtt(ensure(rp, 'sz', RPR_ORDER), 'val', Math.round(spec.size * 2)); }
     if (spec.bold != null) { setAtt(ensure(rp, 'b', RPR_ORDER), 'val', spec.bold ? 1 : 0); setAtt(ensure(rp, 'bCs', RPR_ORDER), 'val', spec.bold ? 1 : 0); }
     void setAr;
@@ -1088,6 +1120,77 @@ export function annotate(m, issues, rules) {
   }
   return n;
 }
+
+// ---------- عرض الجداول والصور ----------
+const WPD = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+const EMU_TW = 635;
+// عرض النص لكل عنصر في الملف (حسب القسم اللي هو فيه)
+function textWidths(m) {
+  const secW = sp => {
+    const g = kid(sp, 'pgSz'), mr = kid(sp, 'pgMar'); if (!g || !mr) return null;
+    let w = (+att(g, 'w') || 11906) - (+att(mr, 'left') || 0) - (+att(mr, 'right') || 0) - (+att(mr, 'gutter') || 0);
+    const cols = kid(sp, 'cols'), n = cols ? +att(cols, 'num') || 1 : 1;
+    if (n > 1) w = (w - (+att(cols, 'space') || 720) * (n - 1)) / n;
+    return w;
+  };
+  const out = new Map(); let pend = [];
+  for (let n = m.body.firstChild; n; n = n.nextSibling) {
+    if (n.nodeType !== 1 || isW(n, 'sectPr')) continue;
+    pend.push(n);
+    const sp = isW(n, 'p') ? kid(kid(n, 'pPr'), 'sectPr') : null;
+    if (sp) { const w = secW(sp); for (const e of pend) out.set(e, w); pend = []; }
+  }
+  const w = secW(kid(m.body, 'sectPr')); for (const e of pend) out.set(e, w);
+  return out;
+}
+const tblWidth = (t, avail) => {
+  const grid = kids(kid(t, 'tblGrid'), 'gridCol').reduce((s, g) => s + (+att(g, 'w') || 0), 0);
+  const pr = kid(t, 'tblPr'), tw = kid(pr, 'tblW'), ind = kid(pr, 'tblInd');
+  let w = grid;
+  if (tw && att(tw, 'type') === 'dxa') w = Math.max(w, +att(tw, 'w') || 0);
+  if (tw && att(tw, 'type') === 'pct') { const v = att(tw, 'w') || ''; const pct = /%$/.test(v) ? parseFloat(v) / 100 : (+v || 0) / 5000; w = Math.max(grid, pct * avail); }
+  const iv = ind && att(ind, 'type') !== 'pct' ? +att(ind, 'w') || 0 : 0;
+  return w + Math.max(0, iv);
+};
+const drawings = el => Array.from(el.getElementsByTagNameNS(WPD, 'extent'));
+// اللي أعرض من النص: نرجع قائمة {kind, el, width, avail}
+function wideItems(m) {
+  const tw = textWidths(m), out = [];
+  for (const [el, avail] of tw) {
+    if (!avail) continue;
+    const tbls = isW(el, 'tbl') ? [el] : [];
+    for (const t of tbls) { const w = tblWidth(t, avail); if (w > avail + 30) out.push({ kind: 'tbl', el: t, width: w, avail }); }
+    for (const ex of drawings(el)) {
+      let lim = avail;
+      for (let a = ex.parentNode; a && a !== el.parentNode; a = a.parentNode) if (isW(a, 'tc')) { const w = kid(kid(a, 'tcPr'), 'tcW'); if (w && att(w, 'type') === 'dxa' && +att(w, 'w')) lim = Math.min(lim, +att(w, 'w') - 216); break; }
+      const cx = +ex.getAttribute('cx') / EMU_TW;
+      if (cx > lim + 30) out.push({ kind: 'img', el: ex, width: cx, avail: lim });
+    }
+  }
+  return out;
+}
+// نصغّر الجداول أول (عشان الصور اللي داخلها تاخذ عرض الخلية الجديد)، وبعدها الصور، ونحافظ على النسب
+function fitWide(m) {
+  let nt = 0, ni = 0;
+  for (const x of wideItems(m).filter(x => x.kind === 'tbl')) {
+    const f = x.avail / x.width;
+    const sc = (e, a = 'w') => { const v = +att(e, a); if (v) setAtt(e, a, Math.max(1, Math.round(v * f))); };
+    for (const g of all(x.el, 'gridCol')) sc(g);
+    for (const n of ['tcW', 'tblW', 'tblInd']) for (const e of all(x.el, n)) if (att(e, 'type') === 'dxa' || (n === 'tblInd' && !att(e, 'type'))) sc(e);
+    nt++;
+  }
+  for (const x of wideItems(m).filter(x => x.kind === 'img')) {
+    const f = x.avail / x.width, ex = x.el;
+    const cx = +ex.getAttribute('cx'), cy = +ex.getAttribute('cy');
+    ex.setAttribute('cx', String(Math.round(cx * f))); ex.setAttribute('cy', String(Math.round(cy * f)));
+    // نفس المقاس داخل الصورة نفسها
+    const host = ex.parentNode;
+    for (const e of Array.from(host.getElementsByTagNameNS(A, 'ext'))) { if (e.parentNode && e.parentNode.localName === 'xfrm' && +e.getAttribute('cx') === cx) { e.setAttribute('cx', String(Math.round(cx * f))); e.setAttribute('cy', String(Math.round(+e.getAttribute('cy') * f))); } }
+    ni++;
+  }
+  return { nt, ni };
+}
+
 // ---------- إعادة الفحص: نقارن فحص النسخة الجديدة بالفحص السابق ----------
 // ملخص صغير للفحص: نوع كل ملاحظة ومفاتيح فقراتها (بصمة النص، مو النص نفسه)
 export function summary(m, report) {
