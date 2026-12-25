@@ -1,0 +1,75 @@
+{
+ "id": "ksu_dent",
+ "name": "جامعة الملك سعود، كلية طب الأسنان",
+ "scope": "college",
+ "edition": "Master and Doctorate Thesis Manual، كلية طب الأسنان، 2019",
+ "reviewed": "2026-12-25",
+ "source": "https://dent.ksu.edu.sa/sites/dent.ksu.edu.sa/files/attach/MASTER%20AND%20DOCTORATE%20THESIS%20MANUAL_VDPG_2019_0.pdf",
+ "langs": [
+  "en"
+ ],
+ "langNote": "دليل كلية طب الأسنان للرسائل المكتوبة بالإنجليزي.",
+ "pageOffset": 0,
+ "rules": [
+  {
+   "id": "margin_bind",
+   "status": "confirmed",
+   "value": 3.5,
+   "side": {
+    "en": "left"
+   },
+   "acceptOther": false,
+   "page": 6,
+   "note": "3.5 cm @ left"
+  },
+  {
+   "id": "margin_other",
+   "status": "confirmed",
+   "sides": {
+    "top": 3,
+    "bottom": 3
+   },
+   "opp": 2.5,
+   "page": 6,
+   "note": "2.5 cm @ right and 3.0 cm @ top and bottom"
+  },
+  {
+   "id": "page_number",
+   "status": "confirmed",
+   "value": "top-right",
+   "page": 6,
+   "note": "upper right-hand corner of the page"
+  },
+  {
+   "id": "body_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "خط المتن",
+   "roles": [
+    "body"
+   ],
+   "byRegion": true,
+   "en": {
+    "font": "Times New Roman",
+    "size": 12
+   },
+   "page": 6
+  },
+  {
+   "id": "body_spacing",
+   "status": "confirmed",
+   "type": "spacing",
+   "title": "تباعد أسطر المتن",
+   "roles": [
+    "body"
+   ],
+   "line": 2,
+   "page": 6,
+   "note": "The document must be double-spaced"
+  }
+ ],
+ "notActive": [
+  "العناوين الرئيسة أكبر بنقطتين بالكثير (14): حد أعلى مو رقم ثابت",
+  "الأرقام الرومانية للصفحات الأولى وإخفاء الرقم في صفحة العنوان والإجازة"
+ ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "najah",
+  "name": "جامعة النجاح الوطنية",
+  "scope": "university",
+  "edition": "تعليمات كتابة الرسائل الجامعية، كلية الدراسات العليا، 2025-2026",
+  "reviewed": "2026-12-25",
+  "source": "https://fgs.najah.edu/media/filer_public/29/19/2919e115-321e-493e-b4a0-85cf41027c3e/tlymt_ktb_lrsyl_ljmy.pdf",
+  "langs": ["ar", "en"],
+  "pageOffset": 0,
+  "rules": [
+    { "id": "margin_bind", "status": "confirmed", "value": 3.5, "side": { "ar": "right", "en": "left" }, "acceptOther": false, "page": 12, "note": "العربية 3.5 سم من اليمين، والإنجليزية 3.5 سم من اليسار" },
+    { "id": "margin_other", "status": "confirmed", "value": 2.5, "page": 12 },
+    { "id": "page_number", "status": "confirmed", "value": "bottom-center", "page": 9, "note": "الترقيم من أسفل وفي وسط الصفحة" },
+    { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "ar": { "font": "Simplified Arabic", "size": 13 }, "en": { "font": "Times New Roman", "size": 12 }, "page": 10, "note": "الخط من ص 10، وحجم المتن الإنجليزي من ص 11" },
+    { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "font": "Simplified Arabic", "size": 15, "bold": true }, "en": { "font": "Times New Roman", "size": 14, "bold": true }, "page": 10 },
+    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Simplified Arabic", "bold": true }, "en": { "font": "Times New Roman", "bold": true }, "page": 10, "note": "الرئيسية 14 والفرعية 13 (إنجليزي 13 و12)، والأداة تفحص الخط والعريض بس لأنها ما تفرق بين المستويين" },
+    { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.5, "page": 11 },
+    { "id": "abstract_words", "status": "confirmed", "value": 350, "page": 5 }
+  ],
+  "notActive": ["مقاس الورق: الدليل ما ذكره", "حجم العناوين الرئيسية (14) والفرعية (13) كل واحد لحاله", "المسافة قبل الفقرة وبعدها", "خط رقم الصفحة (TNR 11)", "ترقيم التمهيدية بالحروف", "خط الهوامش 8 وتنسيق الجداول"]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "alexu",
+  "name": "جامعة الإسكندرية",
+  "scope": "university",
+  "edition": "الشروط الموحدة للكتابة العلمية لمشروع الدبلوم ورسائل الماجستير والدكتوراه، صفحة موقع الجامعة (ديسمبر 2015)",
+  "reviewed": "2026-12-25",
+  "source": "https://alexu.edu.eg/index.php/2016-04-11-20-21-56/351-2015-12-19-09-06-33",
+  "langs": ["ar", "en"],
+  "pageOffset": 0,
+  "rules": [
+    { "id": "paper", "status": "confirmed", "value": { "w": 21, "h": 29.7 }, "note": "المقاس ورق A-4" },
+    { "id": "margin_bind", "status": "confirmed", "value": 3, "side": { "ar": "right", "en": "left" }, "acceptOther": false, "note": "2 سم يمين الصفحة و3 سم من اليسار، والعكس في الرسائل باللغة العربية" },
+    { "id": "margin_other", "status": "confirmed", "opp": 2, "note": "الدليل ذكر الجهة الثانية (2 سم) وما ذكر الأعلى والأسفل" },
+    { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "en": { "font": "Times New Roman", "size": 12 }, "note": "Font Size 12 ونوع Times New Roman. الخط العربي ما ذكره" },
+    { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الباب", "byRegion": true, "roles": ["h1"], "en": { "size": 18 }, "note": "عناوين الأبواب في منتصف الصفحة Font Size 18" },
+    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "bold": true }, "en": { "bold": true }, "note": "الرئيسية 16 والتي تحتها 14 والجانبية 12، كلها Bold. الأداة تفحص العريض بس" },
+    { "id": "abstract_words", "status": "confirmed", "value": 200, "note": "مستخلصا Abstract بالعربية والإنجليزية (200 كلمة)" }
+  ],
+  "notActive": ["تباعد الأسطر: مسافتين قبل التحكيم ومسافة وحدة في النسخة النهائية (نحتاج نعرف أي نسخة)", "مكان رقم الصفحة: يختلف بين الطباعة على وجه واحد أو وجهين", "الخط العربي وأحجامه: الصفحة ما ذكرتها", "الملخص 1000 كلمة ومكانه"]
+}

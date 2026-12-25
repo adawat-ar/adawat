@@ -1,0 +1,23 @@
+{
+  "id": "bau",
+  "name": "جامعة البلقاء التطبيقية (الماجستير)",
+  "scope": "program",
+  "edition": "دليل مواصفات كتابة الرسائل الجامعية (الماجستير)، كلية الدراسات العليا، 2024",
+  "reviewed": "2026-12-25",
+  "source": "https://www.bau.edu.jo/bauar/colleges/graduate_studies/forms/21_1.pdf",
+  "langs": ["ar", "en"],
+  "pageOffset": 0,
+  "rules": [
+    { "id": "margin_bind", "status": "confirmed", "value": 3.5, "side": { "ar": "right", "en": "left" }, "acceptOther": true, "page": 4, "note": "3.5 سم من جهة التجليد، والدليل ما حدد الجهة" },
+    { "id": "margin_other", "status": "confirmed", "value": 2.5, "page": 4 },
+    { "id": "page_number", "status": "confirmed", "value": "top-center", "page": 5, "note": "يوضع الرقم أو الرمز في وسط أعلى الصفحة" },
+    { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "ar": { "font": "Simplified Arabic", "size": 14 }, "en": { "font": "Times New Roman", "size": 12 }, "page": 4 },
+    { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "font": "Simplified Arabic", "bold": true }, "en": { "font": "Times New Roman", "bold": true }, "page": 4, "note": "تكتب عناوين الفصول بخط غامق (Bold)" },
+    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Simplified Arabic" }, "en": { "font": "Times New Roman" }, "page": 4 },
+    { "id": "refs_font", "status": "confirmed", "type": "text", "title": "المراجع", "roles": ["ref"], "ar": { "font": "Simplified Arabic" }, "en": { "font": "Times New Roman" }, "page": 4 },
+    { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "lines": { "ar": 1.5, "en": 2 }, "page": 4, "note": "مسافتين للإنجليزي ومسافة ونصف للعربي" },
+    { "id": "chapter_new_page", "status": "confirmed", "page": 4, "note": "تبدأ عناوين فصول الرسالة في صفحات جديدة" },
+    { "id": "abstract_words", "status": "confirmed", "value": 400, "page": 4, "note": "لا يزيد الملخص عن 400 كلمة" }
+  ],
+  "notActive": ["مقاس الورق: الدليل ما ذكره", "حجم «العناوين الرئيسة» (16 عربي و14 إنجليزي): ما وضح إذا تشمل عناوين الفصول", "ترقيم التمهيدية"]
+}
