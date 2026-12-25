@@ -881,7 +881,7 @@ async function handle(req, env, ctx, h, rq) {
         if (id >= items.length || got.has(id) || !TYPES.test(type)) continue;
         got.add(id); labels.push({ id, type, conf });
       }
-      if (!labels.length) { console.log('rasail format', data.stop_reason, all.length, JSON.stringify(all.slice(0, 300))); return json({ error: 'ai' }, 502, h); }
+      if (!labels.length) { console.log('rasail format', data.stop_reason, all.length, JSON.stringify(all.slice(0, 300))); return json({ error: 'ai', ...(body.debug === true ? { stop: data.stop_reason, out: all.slice(0, 300) } : {}) }, 502, h); }
       return json({ labels }, 200, h);
     }
 
