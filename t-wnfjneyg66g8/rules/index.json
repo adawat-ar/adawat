@@ -139,9 +139,9 @@
    "name": "الكويت",
    "unis": [
     {
-     "id": null,
-     "name": "جامعة الكويت",
-     "ready": false
+     "id": "ku",
+     "name": "جامعة الكويت (الرسالة التقليدية)",
+     "ready": true
     }
    ]
   },
@@ -159,9 +159,9 @@
    "name": "البحرين",
    "unis": [
     {
-     "id": null,
-     "name": "الجامعة الأهلية",
-     "ready": false
+     "id": "ahlia",
+     "name": "الجامعة الأهلية (رسائل الدكتوراه، كلية الآداب والعلوم)",
+     "ready": true
     }
    ]
   },
@@ -169,9 +169,14 @@
    "name": "عمان",
    "unis": [
     {
-     "id": null,
-     "name": "جامعة السلطان قابوس",
-     "ready": false
+     "id": "squ",
+     "name": "جامعة السلطان قابوس (للرسائل الإنجليزية)",
+     "ready": true
+    },
+    {
+     "id": "squ_law",
+     "name": "جامعة السلطان قابوس (كلية الحقوق)",
+     "ready": true
     }
    ]
   },
@@ -183,9 +188,9 @@
    "name": "العراق",
    "unis": [
     {
-     "id": null,
+     "id": "kufa",
      "name": "جامعة الكوفة",
-     "ready": false
+     "ready": true
     }
    ]
   },
@@ -193,19 +198,19 @@
    "name": "الأردن",
    "unis": [
     {
-     "id": null,
+     "id": "ju",
      "name": "الجامعة الأردنية",
-     "ready": false
+     "ready": true
     },
     {
-     "id": null,
-     "name": "جامعة البلقاء التطبيقية",
-     "ready": false
+     "id": "bau",
+     "name": "جامعة البلقاء التطبيقية (الماجستير)",
+     "ready": true
     },
     {
-     "id": null,
+     "id": "zu",
      "name": "جامعة الزرقاء",
-     "ready": false
+     "ready": true
     },
     {
      "id": null,

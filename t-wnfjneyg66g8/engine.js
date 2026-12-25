@@ -419,8 +419,8 @@ export function analyze(m, rules, opts = {}) {
       for (const x of d) { const k = x.prop; if (!g.diffs.has(k)) g.diffs.set(k, x); }
     }
   }
-  // التباعد
-  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing')) {
+  // التباعد («lines» إذا يختلف حسب لغة الرسالة)
+  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing').map(r => r.lines ? Object.assign({}, r, { line: r.lines[lang] }) : r).filter(r => r.line != null)) {
     for (const b of m.blocks) {
       if (!b.p || !rule.roles.includes(b.role)) continue;
       const lr = pprProp(m, b.el, 'spacing', 'lineRule') || 'auto', line = pprProp(m, b.el, 'spacing', 'line');
@@ -791,7 +791,7 @@ export async function fix(m, rules, opts = {}) {
     if (!textDiffs(m, b, pl, spec).length) continue;
     applyText(m, b, pl, spec); nf++;
   }
-  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing')) for (const b of m.blocks) {
+  for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'spacing').map(r => r.lines ? Object.assign({}, r, { line: r.lines[lang] }) : r).filter(r => r.line != null)) for (const b of m.blocks) {
     if (!b.p || !rule.roles.includes(b.role)) continue;
     const lr = pprProp(m, b.el, 'spacing', 'lineRule') || 'auto', line = pprProp(m, b.el, 'spacing', 'line');
     if (lr === 'auto' && line != null && Math.abs(+line / 240 - rule.line) < 0.02) continue;
