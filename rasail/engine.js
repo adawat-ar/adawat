@@ -175,6 +175,10 @@ function pprProp(m, p, el, a) {
 const runsOf = p => all(p, 'r').filter(r => { for (let n = r.parentNode; n && n !== p; n = n.parentNode) if (isW(n, 'del') || isW(n, 'moveFrom')) return false; return true; });
 const runText = r => kids(r, 't').map(t => t.textContent).join('');
 
+// مفتاح ثابت للفقرة: نصها ورقم تكرارها (يبقى نفسه لو انتقلت الفقرة أو تغير ترتيب الفهرس)
+const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const FRONT_KEYS = ['basmala', 'approval', 'dedication', 'thanks', 'abs_ar', 'abs_en', 'toc', 'los', 'lof', 'lot', 'refs', 'appendix'];
+
 // ---------- تقسيم الرسالة ----------
 function classify(m) {
   const blocks = [];
@@ -199,6 +203,10 @@ function classify(m) {
     const text = textOf(p);
     return { el: p, p: true, sdt, text, n: norm(text), empty: !text.trim() && !all(p, 'drawing').length && !all(p, 'pict').length && !all(p, 'oMath').length };
   }
+  // مفاتيح الفقرات
+  const seen = {};
+  for (const b of blocks) if (b.p && !b.empty && !b.tocEntry) { const h = hashStr(b.n); seen[h] = (seen[h] || 0) + 1; b.key = h + '#' + seen[h]; }
+  const labels = m.labels || {};
   // نوع كل فقرة
   let region = 'cover', chapter = 0, chapterTitle = '', sub = '', refLang = null, used = 0;
   const sections = [];
@@ -215,22 +223,26 @@ function classify(m) {
     const lvl = /^heading (\d)/.exec(st);
     const tocLike = /\t/.test(b.text) || kids(b.el, 'r').some(r => kid(r, 'tab')) ? /[\d٠-٩]+\s*$/.test(b.text) : false;
     b.tocLike = tocLike;
-    let front = null;
-    if (!b.empty && !tocLike && !b.tocEntry && words(b.text) <= 8) for (const [k, re] of FRONT) if (re.test(b.n)) { front = k; break; }
+    const lab = b.key && labels[b.key] ? labels[b.key].type : null;
+    b.lab = lab; b.conf = b.key && labels[b.key] ? labels[b.key].conf : null;
+    let front = null, src = null;
+    if (lab && lab.startsWith('front:')) { front = lab.slice(6); if (!FRONT_KEYS.includes(front)) front = null; src = 'label'; }
+    if (!front && !lab && !b.empty && !tocLike && !b.tocEntry && words(b.text) <= 8) for (const [k, re] of FRONT) if (re.test(b.n)) { front = k; src = 'pattern'; break; }
     if (front === 'refs_ar' || front === 'refs_en') {
       if (region === 'refs') { b.role = 'refs_sub'; refLang = front === 'refs_ar' ? 'ar' : 'en'; b.region = region; continue; }
       front = 'refs';
     }
     if (front) {
       region = front; refLang = null; sub = ''; used = 0; pages = 1;
-      b.role = 'front_h'; b.front = front; b.region = region; b.chapter = 0;
+      b.role = 'front_h'; b.front = front; b.src = src; b.region = region; b.chapter = 0;
       if (front !== 'basmala') sections.push({ key: front, i });
       continue;
     }
-    const isChap = !b.empty && !tocLike && !b.tocEntry && words(b.text) <= 16 && (CHAPTER.test(b.n) || CHAPTER_EN.test(b.n));
-    if (isChap || (lvl && lvl[1] === '1' && !b.empty && !b.tocEntry && region !== 'cover')) {
+    const pat = !lab && !b.empty && !tocLike && !b.tocEntry && words(b.text) <= 16 && (CHAPTER.test(b.n) || CHAPTER_EN.test(b.n));
+    const sty = !lab && lvl && lvl[1] === '1' && !b.empty && !b.tocEntry && region !== 'cover';
+    if (lab === 'h1' || pat || sty) {
       chapter++; region = 'chapter'; chapterTitle = b.text.trim(); sub = ''; used = 0;
-      b.role = 'h1'; b.region = region; b.chapter = chapter; b.chapterTitle = chapterTitle;
+      b.role = 'h1'; b.src = lab ? 'label' : pat ? 'pattern' : 'style'; b.region = region; b.chapter = chapter; b.chapterTitle = chapterTitle;
       sections.push({ key: 'chapter', i, chapter });
       continue;
     }
@@ -239,6 +251,8 @@ function classify(m) {
     b.region = region; b.chapter = region === 'chapter' ? chapter : 0; b.chapterTitle = region === 'chapter' ? chapterTitle : '';
     if (b.empty) { b.role = 'empty'; continue; }
     if (b.tocEntry) { b.role = 'toc_entry'; continue; }
+    if (lab === 'h2') { b.role = 'h2'; b.src = 'label'; sub = b.text.trim(); b.sub = sub; continue; }
+    if (lab === 'caption') { b.role = /^(جدول|الجدول|table)/i.test(b.n) ? 'caption_table' : 'caption_figure'; continue; }
     if (/[﴿﴾]/.test(b.text) && b.text.replace(/﴿[^﴾]*﴾/g, '').replace(/[\s\d٠-٩().:،\[\]{}-]/g, '').length < 3) { b.role = 'quran'; continue; }
     switch (region) {
       case 'cover': case 'basmala': case 'approval': case 'dedication': b.role = 'cover'; break;
@@ -254,9 +268,10 @@ function classify(m) {
       case 'chapter': {
         if (CAPTION.test(b.n)) { b.role = 'caption_table'; break; }
         if (CAPTION_F.test(b.n)) { b.role = 'caption_figure'; break; }
+        if (lab === 'body') { b.role = 'body'; b.sub = sub; break; }
         const bold = isBoldPara(m, b.el);
         const shortLine = words(b.text) <= 12 && b.text.trim().length <= 90 && !/[.؟?!]\s*$/.test(b.text.trim());
-        if ((lvl && +lvl[1] >= 2) || (shortLine && bold)) { b.role = 'h2'; sub = b.text.trim(); b.sub = sub; break; }
+        if ((lvl && +lvl[1] >= 2) || (shortLine && bold)) { b.role = 'h2'; b.src = lvl ? 'style' : 'format'; sub = b.text.trim(); b.sub = sub; break; }
         b.role = b.text.trim() ? 'body' : 'figure'; b.sub = sub;
         break;
       }
@@ -325,6 +340,7 @@ function hasPageField(el) {
 // ---------- الفحص ----------
 // rules: ملف قواعد الجامعة. opts: { lang: 'ar' | 'en' }
 export function analyze(m, rules, opts = {}) {
+  m.labels = opts.labels || m.labels || null;
   classify(m);
   const lang = opts.lang || 'ar';
   const issues = [];
@@ -473,6 +489,44 @@ export function analyze(m, rules, opts = {}) {
   return { issues, blocks: m.blocks.length, chapters: m.blocks.filter(b => b.role === 'h1').length, unsure: m.blocks.filter(b => b.role === 'other').length };
 }
 
+// ---------- العناوين المرشحة للنموذج ----------
+// الكود يتعرف أول (أنماط Word والعناوين المعروفة)، والباقي من الفقرات القصيرة يروح للنموذج مع تنسيقها بس
+export function candidates(m, opts = {}) {
+  m.labels = null;
+  classify(m);
+  const lang = opts.lang || 'ar';
+  // حجم المتن: الأكثر بين الفقرات الطويلة
+  const cnt = {};
+  for (const b of m.blocks) if (b.p && words(b.text) > 20) { const s = paraSize(m, b); if (s) cnt[s] = (cnt[s] || 0) + words(b.text); }
+  const base = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 0;
+  const out = [];
+  for (const b of m.blocks) {
+    if (!b.p || b.empty || !b.key || b.tocEntry || b.tocLike) continue;
+    if (b.src === 'pattern' || b.src === 'style') continue;
+    if (/^(caption_table|caption_figure|quran|refs_sub|toc_entry|lot_entry|lof_entry)$/.test(b.role)) continue;
+    if (b.region === 'cover' && b.i < 60 && !m.lost.length) continue;
+    const t = b.text.trim(), n = words(t);
+    if (n > 15 || t.length > 150) continue;
+    const size = paraSize(m, b), bold = isBoldPara(m, b.el), center = jcOf(m, b.el) === 'center';
+    const looks = bold || (size && base && size > base + 0.5) || (center && b.region !== 'cover') || (/[:：؟?]\s*$/.test(t) && n <= 8);
+    if (!looks && b.role !== 'h2') continue;
+    out.push({ key: b.key, i: b.i, t: t.slice(0, 150), b: bold, s: size || 0, c: center, pb: startsPage(m, b.i), n, role: b.role });
+  }
+  return { base, lang, items: out.slice(0, 400), more: out.length > 400 };
+}
+function paraSize(m, b) {
+  let best = 0, len = 0;
+  for (const r of runsOf(b.el)) { const t = runText(r); if (!t.trim()) continue; const l = langOf(t) || 'ar'; const s = runProp(m, rprChain(m, r, b.el), l === 'ar' ? 'szCs' : 'sz'); if (t.length > len) { len = t.length; best = s; } }
+  return best;
+}
+// قائمة العناوين اللي انعرفت، عشان الطالب يراجعها قبل الفحص
+export function outline(m, opts = {}) {
+  m.labels = opts.labels || null;
+  classify(m);
+  return m.blocks.filter(b => b.p && (b.role === 'h1' || b.role === 'h2' || (b.role === 'front_h' && b.front !== 'basmala') || (b.lab && b.conf != null && b.conf < 0.7)))
+    .map(b => ({ key: b.key, i: b.i, text: b.text.trim(), role: b.role === 'front_h' ? 'front:' + b.front : b.role, src: b.src || (b.lab ? 'label' : 'format'), conf: b.conf, unsure: b.conf != null && b.conf < 0.7 }));
+}
+
 const SIDE = { top: 'الأعلى', bottom: 'الأسفل', left: 'اليسار', right: 'اليمين' };
 const fmtCm = v => (Math.round(v * 100) / 100) + ' سم';
 const paperName = (w, h) => { const a = Math.min(w, h), b = Math.max(w, h); if (Math.abs(a - 21.6) < 0.15 && Math.abs(b - 27.9) < 0.15) return 'Letter'; if (Math.abs(a - 21) < 0.15 && Math.abs(b - 29.7) < 0.15) return 'A4'; if (Math.abs(a - 21.6) < 0.15 && Math.abs(b - 35.6) < 0.15) return 'Legal'; return 'مقاس مختلف'; };
@@ -543,6 +597,7 @@ function jcName(p, m) { const bidi = !!kid(pPrOf(p), 'bidi'); const j = jcOf(m, 
 // opts: { lang, move: true إذا وافق الطالب على نقل المستخلص الإنجليزي }
 export async function fix(m, rules, opts = {}) {
   const lang = opts.lang || 'ar';
+  m.labels = opts.labels || null;
   const before = analyze(m, rules, opts);
   const snapBefore = snapshot(m);
   const done = [];
@@ -589,7 +644,7 @@ export async function fix(m, rules, opts = {}) {
     const need = (b.role === 'h1' && R_('chapter_new_page')) || (b.role === 'front_h' && ['toc', 'lot', 'lof', 'los'].includes(b.front) && R_('lists_new_page')) || (moved && b.role === 'front_h' && b.front === 'abs_en');
     if (need && !startsPage(m, b.i)) { ensure(pPrOf(b.el, true), 'pageBreakBefore', PPR_ORDER); pb++; }
   }
-  if (pb) done.push(pb === 1 ? 'خلينا عنوان يبدأ في صفحة جديدة' : 'خلينا ' + pb + ' عناوين تبدأ في صفحة جديدة');
+  if (pb) done.push(pb === 1 ? 'خلينا عنوان يبدأ في صفحة جديدة' : pb === 2 ? 'خلينا عنوانين يبدأون في صفحة جديدة' : 'خلينا ' + pb + ' عناوين تبدأ في صفحة جديدة');
   dropTrailingBreaks(m);
 
   // 7) الخطوط والمقاسات والتباعد

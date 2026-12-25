@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2mAlATV20i9zhiSzEF3GnrogoEuTK6UuO9ObDQwpV88=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-Ucqk91t4fBhhgF3iv3/756cM1GaMLH0B1WotZPnDcbo=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-H+EDn0OElbQoWWJGxqnKgBvssT16WAzr5lscftoHjaE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-HaL08QYpN0+HSNupmH295jhV6pzmv2TGCZjkkc9qHn0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -31,6 +31,17 @@
 .tag{display:inline-block;font-size:12px;border-radius:99px;padding:1px 9px;margin-inline-start:6px;border:1px solid var(--line);color:var(--mut);vertical-align:middle}
 .sumline{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .steps{margin:6px 0 0;padding-inline-start:20px;line-height:1.9}
+.outl{display:grid;gap:8px;margin-top:12px}
+.orow{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
+.orow .ot{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.orow.h1 .ot{font-weight:700}
+.orow select{min-height:40px;font-size:14px;padding:4px 8px;max-width:9.5em}
+.orow.unsure{border-color:var(--warn)}
+.orow small{color:var(--warn);font-size:12px;white-space:nowrap}
+.outl details{border:1px dashed var(--line);border-radius:12px;padding:6px 10px}
+.outl details>summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:32px}
+.outl details .orow{margin-top:6px;margin-inline-start:14px}
+.privnote{color:var(--mut);font-size:13px;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -50,6 +61,12 @@
 <div class="shead"><b>لغة الرسالة</b></div>
 <div class="tabs" id="lang"><button class="tab on" data-l="ar">عربي</button><button class="tab" data-l="en">إنجليزي</button></div>
 <div class="row"><button class="pri" id="go">افحص الرسالة</button><button id="again">ملف ثاني</button></div>
+<p class="privnote">عشان نعرف عناوين رسالتك، نرسل الجمل القصيرة اللي ممكن تكون عناوين، مع حجم خطها ومكانها، لخدمة Claude من Anthropic. التفاصيل في <a href="../privacy/">سياسة الخصوصية</a>.</p>
+</section>
+<section id="ol" class="hide">
+<div class="result"><span>عناوين الرسالة</span><b id="olc">—</b><small id="ols">راجعها قبل الفحص، وغيّر نوع أي عنوان غلط.</small></div>
+<div class="outl" id="olist"></div>
+<div class="row"><button class="pri" id="go2">تمام، افحص</button></div>
 </section>
 <section id="rep" class="hide">
 <div class="result"><span id="rhead">نتيجة الفحص</span><b id="rcount">—</b><small id="rsub"></small></div>
@@ -69,7 +86,8 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, kb } from '../common.js?v=76';
-import * as E from './engine.js?v=2';
+import * as E from './engine.js?v=3';
+import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
 {
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
@@ -97,17 +115,73 @@ $('f').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   name = f.name.replace(/\.docx?$/i, ''); buf = await f.arrayBuffer(); fixed = null;
   $('fname').textContent = f.name; $('fsize').textContent = kb(f.size);
-  $('drop').classList.add('hide'); $('box').classList.remove('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); say($('msg'), '');
+  $('drop').classList.add('hide'); $('box').classList.remove('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); say($('msg'), '');
   try { const r = await loadRules(); $('unisrc').textContent = 'حسب ' + r.edition + '.'; } catch (err) { say($('msg'), ERR.net, true); }
 });
 $('lang').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; lang = b.dataset.l; for (const t of $('lang').children) t.classList.toggle('on', t === b); });
+let labels = null;
+const ROLE = { h1: 'باب', h2: 'عنوان فرعي', body: 'مو عنوان' };
+const FRONT = { thanks: 'الشكر والتقدير', dedication: 'الإهداء', approval: 'الإجازة', abs_ar: 'المستخلص العربي', abs_en: 'المستخلص الإنجليزي', toc: 'قائمة المحتويات', lot: 'قائمة الجداول', lof: 'قائمة الأشكال', los: 'قائمة الرموز', refs: 'المراجع', appendix: 'الملاحق' };
+const MAPT = t => t === 'chapter' ? 'h1' : t === 'section' ? 'h2' : t === 'caption' ? 'caption' : t;
+function opts(role) {
+  const o = Object.entries(ROLE).map(([k, v]) => '<option value="' + k + '"' + (k === role ? ' selected' : '') + '>' + v + '</option>');
+  if (role.startsWith('front:')) o.unshift('<option value="' + role + '" selected>' + esc(FRONT[role.slice(6)] || 'قسم') + '</option>');
+  return o.join('');
+}
+function row(x) {
+  const cls = (x.role === 'h1' ? 'h1 ' : '') + (x.unsure ? 'unsure' : '');
+  return '<div class="orow ' + cls + '"><span class="ot">' + esc(x.text) + '</span>' + (x.unsure ? '<small>تأكد</small>' : '') + '<select data-k="' + esc(x.key) + '" aria-label="نوع العنوان">' + opts(x.role) + '</select></div>';
+}
+function renderOutline(list) {
+  let html = '', subs = [], subUnsure = false;
+  const flush = () => { if (subs.length) html += '<details' + (subUnsure ? ' open' : '') + '><summary>' + n3(subs.length, 'عنوان فرعي', 'عنوانين فرعيين', 'عناوين فرعية') + '</summary>' + subs.map(row).join('') + '</details>'; subs = []; subUnsure = false; };
+  for (const x of list) { if (x.role === 'h2') { subs.push(x); if (x.unsure) subUnsure = true; } else { flush(); html += row(x); } }
+  flush();
+  $('olist').innerHTML = html || '<div class="iss warn"><b>ما لقينا عناوين</b><span class="wh">الفحص بيشمل إعداد الصفحة بس.</span></div>';
+  const ch = list.filter(x => x.role === 'h1').length, un = list.filter(x => x.unsure).length;
+  $('olc').textContent = n3(ch, 'باب', 'بابين', 'أبواب');
+  $('ols').textContent = (un ? n3(un, 'عنوان', 'عنوانين', 'عناوين') + ' نبيك تتأكد منها. ' : '') + 'راجعها قبل الفحص، وغيّر نوع أي عنوان غلط.';
+}
 $('go').addEventListener('click', async () => {
   if (!buf) return;
+  $('rep').classList.add('hide'); $('done').classList.add('hide'); $('ol').classList.add('hide');
+  say($('msg'), 'جاري قراءة الرسالة…');
+  try {
+    await loadRules();
+    const m = await E.load(buf, env);
+    const c = E.candidates(m, { lang });
+    labels = {};
+    let aiNote = '';
+    if (c.items.length) {
+      say($('msg'), 'جاري التعرف على العناوين…');
+      try {
+        const r = await aiFetch({ task: 'rasail', base: c.base, items: c.items.map(x => ({ t: x.t, b: x.b, s: x.s, c: x.c, pb: x.pb, n: x.n })) });
+        if (!r.ok) throw { ai: await aiError(r) };
+        const d = await r.json();
+        for (const l of d.labels || []) { const it = c.items[l.id]; if (it) labels[it.key] = { type: MAPT(l.type), conf: l.conf }; }
+      } catch (e) { aiNote = (e && e.ai && AI_MSG[e.ai]) || 'ما قدرنا نوصل لخدمة التعرف على العناوين.'; aiNote += ' اعتمدنا على التنسيق بس، فراجع العناوين زين.'; }
+    }
+    renderOutline(E.outline(m, { labels }));
+    $('ol').classList.remove('hide');
+    say($('msg'), aiNote, !!aiNote);
+    $('ol').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) { say($('msg'), ERR[err && err.code] || 'صار خطأ، جرب مرة ثانية.', true); }
+});
+$('olist').addEventListener('change', e => {
+  const sel = e.target.closest('select'); if (!sel) return;
+  labels[sel.dataset.k] = { type: sel.value, conf: 1 };
+  const r = sel.closest('.orow'); r.classList.remove('unsure'); const sm = r.querySelector('small'); if (sm) sm.remove();
+  r.classList.toggle('h1', sel.value === 'h1');
+});
+$('go2').addEventListener('click', async () => {
+  if (!buf) return;
   say($('msg'), 'جاري الفحص…'); $('done').classList.add('hide');
+  // اللي ما غيّره الطالب يبقى مثل ما طلع (كل عنوان في القائمة يعتبر مؤكد)
+  for (const sel of $('olist').querySelectorAll('select')) if (!labels[sel.dataset.k] || labels[sel.dataset.k].conf !== 1) labels[sel.dataset.k] = { type: sel.value, conf: 1 };
   try {
     const R = await loadRules();
     const m = await E.load(buf, env);
-    const r = E.analyze(m, R, { lang });
+    const r = E.analyze(m, R, { lang, labels });
     const nf = r.issues.filter(x => x.kind !== 'warn').length, nw = r.issues.length - nf;
     $('rcount').textContent = nf ? n3(nf, 'مخالفة', 'مخالفتين', 'مخالفات') : 'ما فيه مخالفات ✓';
     $('rsub').textContent = (nw ? n3(nw, 'تنبيه', 'تنبيهين', 'تنبيهات') + ' تحتاج تشوفها بنفسك · ' : '') + n3(r.chapters, 'باب', 'بابين', 'أبواب');
@@ -122,7 +196,7 @@ $('fix').addEventListener('click', async () => {
   try {
     const R = await loadRules();
     const m = await E.load(buf, env);
-    const r = await E.fix(m, R, { lang, move: !!($('mv') && $('mv').checked) });
+    const r = await E.fix(m, R, { lang, labels, move: !!($('mv') && $('mv').checked) });
     fixed = new Blob([r.bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const left = r.after.issues.filter(x => x.kind !== 'warn');
     $('dcount').textContent = left.length ? 'باقي ' + n3(left.length, 'مخالفة', 'مخالفتين', 'مخالفات') : 'انصلحت كل المخالفات ✓';
@@ -134,7 +208,7 @@ $('fix').addEventListener('click', async () => {
   } catch (err) { say($('msg'), ERR[err && err.code] || 'صار خطأ، جرب مرة ثانية.', true); }
 });
 $('dl').addEventListener('click', () => fixed && download(fixed, name + ' - مصلّح.docx'));
-$('again').addEventListener('click', () => { buf = null; $('box').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); $('drop').classList.remove('hide'); say($('msg'), ''); });
+$('again').addEventListener('click', () => { buf = null; labels = null; $('box').classList.add('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); $('drop').classList.remove('hide'); say($('msg'), ''); });
 }
 </script>
 </body>
