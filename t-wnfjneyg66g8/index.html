@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4RAogoXXNJAUI+KWDLZKJDMxMQe+nUKBuzsrpv2kxyE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-vxQNVfUNNCQzBZI1jF5VBEzEhVMn05Ry1WyTPalVLr0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sxpm4QTppUdrRxhlmLv/ynQsZ8OEukWjVSSTKeSmAIw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-vxQNVfUNNCQzBZI1jF5VBEzEhVMn05Ry1WyTPalVLr0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -98,6 +98,7 @@
 <div id="unilist" class="unilist hide" role="listbox"></div>
 <div id="gpick" class="gpick hide"></div>
 <p class="hint" id="unisrc"></p>
+<button type="button" class="btn sm hide" id="otherg">كليتي لها دليل ثاني، أبغى أرفعه</button>
 <a class="btn sm" id="requni" href="https://wa.me/966532530209" target="_blank" rel="noopener">اطلب إضافة جامعتك</a>
 <div class="grp hide" id="guidebox">
 <b>ارفع دليل جامعتك</b>
@@ -158,7 +159,7 @@ import * as G from './guide.js?v=1';
 import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
 {
-const RV = 6; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
+const RV = 7; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
 const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
@@ -212,7 +213,19 @@ function renderList() {
 function hideList() { $('unilist').classList.add('hide'); $('uniq').setAttribute('aria-expanded', 'false'); }
 function chooseGroup(g) {
   $('uniq').value = g.name; hideList(); reqLink();
-  if (g.guides.length === 1) { $('gpick').classList.add('hide'); selectGuide(g.guides[0]); return; }
+  if (g.guides.length === 1) {
+    const u = g.guides[0];
+    // الدليل الجاهز لكلية أو برنامج بس: نسأله قبل ما نعتمده
+    if (u.ready && u.scope && u.scope !== 'university') {
+      pick = null; rules = null; $('guidebox').classList.add('hide'); $('otherg').classList.add('hide');
+      const q = u.scope === 'college' ? 'رسالتك في ' + guideLabel(u) + '؟' : 'الدليل الجاهز عندنا خاص بـ«' + guideLabel(u) + '». رسالتك منه؟';
+      $('gpick').innerHTML = '<p class="hint">عندنا دليل ' + esc(g.name) + ' لـ' + esc(guideLabel(u)) + ' بس.</p><p><b>' + esc(q) + '</b></p><button type="button" class="gopt" data-yes="1"><b>نعم</b></button><button type="button" class="gopt" data-no="1"><b>لا، أبغى أرفع دليل كليتي</b></button>';
+      $('gpick').dataset.g = groups.indexOf(g); $('gpick').classList.remove('hide');
+      $('unisrc').textContent = 'جاوب على السؤال.';
+      return;
+    }
+    $('gpick').classList.add('hide'); selectGuide(u); return;
+  }
   pick = null; rules = null; $('guidebox').classList.add('hide');
   $('gpick').innerHTML = '<p class="hint">عندنا أكثر من دليل لـ' + esc(g.name) + '. اختر اللي يخص رسالتك:</p>' + g.guides.map((u, k) => '<button type="button" class="gopt" data-k="' + k + '"><b>' + esc(guideLabel(u)) + '</b><small>' + (u.ready ? 'جاهز' : 'ارفع دليله') + '</small></button>').join('');
   $('gpick').dataset.g = groups.indexOf(g);
@@ -231,19 +244,29 @@ function commitTyped() {
   if (exact || r.length === 1) chooseGroup(exact || r[0]); else notListed();
 }
 $('uniq').addEventListener('focus', renderList);
-$('uniq').addEventListener('input', () => { pick = null; rules = null; $('unisrc').textContent = countryNote(); $('gpick').classList.add('hide'); $('guidebox').classList.add('hide'); renderList(); });
+$('uniq').addEventListener('input', () => { pick = null; rules = null; $('otherg').classList.add('hide'); $('unisrc').textContent = countryNote(); $('gpick').classList.add('hide'); $('guidebox').classList.add('hide'); renderList(); });
 $('uniq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (shown.length && stripUni($('uniq').value)) chooseGroup(shown[0]); else commitTyped(); } else if (e.key === 'Escape') hideList(); });
 $('uniq').addEventListener('blur', () => setTimeout(() => { if (!$('unilist').contains(document.activeElement)) commitTyped(); }, 180));
 $('uniq').addEventListener('change', () => setTimeout(commitTyped, 0));
 $('unilist').addEventListener('mousedown', e => e.preventDefault());
 $('unilist').addEventListener('click', e => { const b = e.target.closest('.uopt'); if (!b) return; if (b.dataset.k === 'none') notListed(); else chooseGroup(shown[+b.dataset.k]); });
-$('gpick').addEventListener('click', e => { const b = e.target.closest('.gopt'); if (!b) return; selectGuide(groups[+$('gpick').dataset.g].guides[+b.dataset.k]); });
+$('gpick').addEventListener('click', e => {
+  const b = e.target.closest('.gopt'); if (!b) return;
+  const g = groups[+$('gpick').dataset.g];
+  if (b.dataset.no) { otherGuide(); return; }
+  if (b.dataset.yes) { for (const x of $('gpick').querySelectorAll('.gopt')) x.classList.toggle('on', x === b); selectGuide(g.guides[0]); return; }
+  selectGuide(g.guides[+b.dataset.k]);
+});
+// كليته لها دليل غير اللي عندنا: يرفعه بنفسه
+function otherGuide() { const t = $('uniq').value.trim(); pick = { name: (t || 'جامعتي') + ' (دليل كليتي)', ready: false, missing: true }; for (const x of $('gpick').querySelectorAll('.gopt')) x.classList.toggle('on', !!x.dataset.no); hideList(); pickUni(); $('guidebox').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+$('otherg').addEventListener('click', otherGuide);
 function pickUni() { return (uniP = pickUni2()); }
 async function pickUni2() {
   const key = $('country').value + '|' + (pick ? (pick.id || 'x:' + pick.name) : '');
   if (key === uniFor && rules) return; // نفس الجامعة، لا نعيد
   uniFor = key;
   rules = null; $('rulesbox').classList.add('hide');
+  $('otherg').classList.toggle('hide', !(pick && pick.ready));
   if (pick && pick.ready) {
     $('guidebox').classList.add('hide');
     try { const r = await fetch('rules/' + pick.id + '.json?v=' + RV); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').innerHTML = 'حسب ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.'; }
