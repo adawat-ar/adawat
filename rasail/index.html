@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4h6pFpgTVKEdEFKjGQa+U96CHbS8ePhzhidMMTahS5o=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-vnvQ36jgPYB+Mtn9ZlPf1LaZoHszHvD3cKL0azHB5Ac=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SWaLokj6e85rmCEk4Gbd0MxXCae7OPZXNWADs7hfbag=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-d22J2FN6zh4jdRet0SCxTP7KdsITrrdXdu2oTG4LSvU=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -122,7 +122,7 @@ main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.
 .orow .ot{font-size:16px;font-weight:400;line-height:1.6}
 .orow.h1 .ot{font-weight:700}
 .orow>small{grid-column:1;grid-row:2;margin-top:-6px}
-.orow select{grid-column:2;grid-row:1;width:100%;max-width:none;min-height:44px;font-size:16px}
+.orow select{grid-column:2;grid-row:1;width:100%;max-width:none;min-height:44px;font-size:16px;padding-inline-start:12px;padding-inline-end:40px}
 .orow small,.orow.q .ot small{color:var(--warn);font-size:13px;font-weight:500}
 .orow.q .ot{font-size:16px}
 .orow.q .ot details .ot{font-size:14px}
@@ -135,7 +135,7 @@ main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.
 .outl details>summary::before,.iss .pl summary::before{content:"◂";font-size:12px;color:var(--mut);margin-inline-end:4px}
 .outl details[open]>summary::before,.iss .pl[open] summary::before{content:"▾"}
 .iss .pl summary{list-style:none}.iss .pl summary::-webkit-details-marker{display:none}
-@media (max-width:420px){.orow{grid-template-columns:minmax(0,1fr) 10.5rem;padding:12px}}
+@media (max-width:420px){.orow{grid-template-columns:minmax(0,1fr) 12rem;padding:12px}}
 /* قائمة الجامعات وخيارات الدليل */
 .unilist{margin:6px 0 0;border-radius:12px}
 .uopt{min-height:48px;padding:10px 14px;font-size:16px;font-weight:400}
@@ -150,6 +150,7 @@ main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.
 .issues{gap:12px;margin-top:12px}
 .iss{padding:14px 16px;border-radius:14px}
 .iss .fe{margin:8px 0 6px;padding:10px 12px;background:var(--bg);border-radius:10px;font-size:17px;font-weight:500;line-height:1.6;color:var(--ink)}
+.iss .fe .nw{white-space:nowrap}
 .iss .fe s{font-weight:400;color:var(--mut);text-decoration-thickness:1px}
 .iss .wh{font-size:14px;color:var(--mut)}
 .iss .sr{font-size:13px;color:var(--mut);opacity:.85;margin-top:4px}
@@ -247,12 +248,18 @@ import * as G from './guide.js?v=1';
 import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
 {
-const RV = 8; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
+const RV = 9; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
 const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const n3 = (n, one, two, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + many : n + ' ' + one;
+// المقاسات والكلام الإنجليزي داخل نص عربي: الأرقام والإنجليزي باتجاهها (21 × 29.7 ما تنقلب)، واللي بين قوسين ما ينقسم على سطرين
+const LTR_RUN = /[A-Za-z0-9][A-Za-z0-9.,×:\/%+\- ]*[A-Za-z0-9%]|[A-Za-z0-9]/g;
+const ltrRuns = t => { let o = '', i = 0; for (const m of t.matchAll(LTR_RUN)) { o += esc(t.slice(i, m.index)) + '<bdi dir="ltr" class="nw">' + esc(m[0]) + '</bdi>'; i = m.index + m[0].length; } return o + esc(t.slice(i)); };
+const fmtM = s => { const t = String(s), re = /(?:[^\s()]+ )?\([^()]*[0-9A-Za-z][^()]*\)/g; let o = '', i = 0;
+  for (const m of t.matchAll(re)) { o += ltrRuns(t.slice(i, m.index)) + '<span class="nw">' + ltrRuns(m[0]) + '</span>'; i = m.index + m[0].length; }
+  return o + ltrRuns(t.slice(i)); };
+const n3 = (n, one, two, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + many : n + ' ' + one.replace(/ (وحدة|واحد)$/, '');
 async function loadIndex() {
   if (index) return index;
   const r = await fetch('rules/index.json?v=' + RV); if (!r.ok) throw { code: 'net' };
@@ -408,7 +415,7 @@ function card(x, withMove) {
   const src = x.src && x.src.page ? '<span class="sr">المصدر: ' + (x.src.url ? '<a href="' + esc(x.src.url) + '" target="_blank" rel="noopener">دليل الجامعة ص ' + x.src.page + '</a>' : 'دليلك ص ' + x.src.page) + (x.src.note ? ' · ' + esc(x.src.note) : '') + '</span>' : '';
   const mv = withMove && x.kind === 'suggest' ? '<label><input type="checkbox" id="mv"> انقله بعد المستخلص العربي (ما ينحذف شي)</label>' : '';
   const pl = x.places ? '<details class="pl"><summary>شوف الأماكن</summary><ul>' + x.places.map(p => '<li>' + esc(p.where) + '</li>').join('') + '</ul></details>' : '';
-  return '<div class="iss ' + k + '"><b>' + esc(x.title) + '<span class="tag">' + tag + '</span></b><div class="fe"><s>' + esc(x.found) + '</s> ← ' + esc(x.expected) + '</div><span class="wh">' + esc(x.where) + '</span>' + pl + src + mv + '</div>';
+  return '<div class="iss ' + k + '"><b>' + esc(x.title) + '<span class="tag">' + tag + '</span></b><div class="fe"><s>' + fmtM(x.found) + '</s> ← ' + fmtM(x.expected) + '</div><span class="wh">' + esc(x.where) + '</span>' + pl + src + mv + '</div>';
 }
 // القواعد اللي ما فحصناها (الدليل ما وضحها أو فيها تعارض) نعرضها للطالب يراجعها بنفسه
 function skipHtml(R) {
