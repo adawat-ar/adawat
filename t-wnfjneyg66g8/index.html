@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0rB6yAf+pa7ubM2s+Lo2HVQTrzLoJEVr4DtK1ktUchM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-/XSPKJnS48KXNWvt458lT/d/AHqag2vYrS7f1Xp1SxE=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tdYa0dd/YdtR9KF2m3MVwSK6zITSHlcbST1YH6c79QQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-/tKyD5effnz66oDcijT/WgSR+Pjh0OuDai0IIVTtVPc=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -43,6 +43,8 @@
 .orow.q .ot details{margin-top:4px;border:0;padding:0}
 .orow.q .ot details .ot{font-size:13px;color:var(--mut);display:block}
 .privnote{color:var(--mut);font-size:13px;margin:8px 0 0}
+.step2{margin-top:18px}
+#pick{margin-bottom:4px}
 .tocw{border-color:#d97706;background:#fff7ed}
 .tocw b{color:#9a3412}
 .btn.sm{font-size:13px;padding:6px 12px;margin-top:2px}
@@ -79,10 +81,8 @@
 
 </div></header>
 <main>
-<div class="drop" id="drop"><b>ارفع رسالتك</b><small>ملف Word بصيغة docx</small>
-<div class="row center"><label class="btn pri" for="f">اختر ملف</label><input type="file" id="f" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div></div>
-<section id="box" class="panel hide">
-<div class="shead"><b id="fname"></b><span id="fsize"></span></div>
+<section id="pick" class="panel">
+<div class="shead"><b>1. جامعتك</b></div>
 <label>الدولة<select id="country" class="field"></select></label>
 <label>الجامعة<input id="uniq" class="field" list="unis" placeholder="اكتب اسم جامعتك" autocomplete="off"><datalist id="unis"></datalist></label>
 <p class="hint" id="unisrc"></p>
@@ -101,6 +101,12 @@
 <div id="rtable" class="outl"></div>
 <div class="row"><button id="rall">أشّر على الكل</button><button class="pri" id="rok">اعتمد القواعد المؤكدة</button></div>
 </div>
+</section>
+<div class="shead step2"><b>2. ارفع رسالتك</b></div>
+<div class="drop" id="drop"><small>ملف Word بصيغة docx</small>
+<div class="row center"><label class="btn pri" for="f">اختر ملف</label><input type="file" id="f" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div></div>
+<section id="box" class="panel hide">
+<div class="shead"><b id="fname"></b><span id="fsize"></span></div>
 <div class="shead"><b>لغة الرسالة</b></div>
 <div class="tabs" id="lang"><button class="tab on" data-l="ar">عربي</button><button class="tab" data-l="en">إنجليزي</button></div>
 <div class="row"><button class="pri" id="go">افحص الرسالة</button><button id="again">ملف ثاني</button></div>
@@ -134,11 +140,12 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, kb } from '../common.js?v=76';
-import * as E from './engine.js?v=5';
+import * as E from './engine.js?v=6';
 import * as G from './guide.js?v=1';
 import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
 {
+const RV = 3; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
 const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
@@ -146,7 +153,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const n3 = (n, one, two, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + many : n + ' ' + one;
 async function loadIndex() {
   if (index) return index;
-  const r = await fetch('rules/index.json?v=1'); if (!r.ok) throw { code: 'net' };
+  const r = await fetch('rules/index.json?v=' + RV); if (!r.ok) throw { code: 'net' };
   index = await r.json();
   $('country').innerHTML = index.countries.map(c => '<option>' + esc(c.name) + '</option>').join('');
   fillUnis();
@@ -170,7 +177,7 @@ async function pickUni2() {
   rules = null; $('rulesbox').classList.add('hide');
   if (u && u.ready) {
     $('guidebox').classList.add('hide');
-    try { const r = await fetch('rules/' + u.id + '.json?v=2'); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').innerHTML = 'حسب ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.'; }
+    try { const r = await fetch('rules/' + u.id + '.json?v=' + RV); if (!r.ok) throw 0; rules = await r.json(); $('unisrc').innerHTML = 'حسب ' + esc(rules.edition) + (rules.reviewed ? '، وآخر مراجعة لنا لشروطه ' + esc(fmtDate(rules.reviewed)) : '') + (rules.source ? ' · <a href="' + esc(rules.source) + '" target="_blank" rel="noopener">افتح الدليل</a>' : '') + '.'; }
     catch (e) { say($('msg'), ERR.net, true); }
   } else if ($('uniq').value.trim()) $('guidebox').classList.remove('hide');
   else $('guidebox').classList.add('hide');
@@ -215,8 +222,8 @@ $('f').addEventListener('change', async e => {
   name = f.name.replace(/\.docx?$/i, ''); buf = await f.arrayBuffer(); fixed = null;
   $('fname').textContent = f.name; $('fsize').textContent = kb(f.size);
   $('drop').classList.add('hide'); $('box').classList.remove('hide'); $('ol').classList.add('hide'); $('rep').classList.add('hide'); $('done').classList.add('hide'); say($('msg'), '');
-  try { await loadIndex(); reqLink(); } catch (err) { say($('msg'), ERR.net, true); }
 });
+loadIndex().then(reqLink).catch(() => say($('msg'), ERR.net, true));
 $('country').addEventListener('change', () => { $('uniq').value = ''; fillUnis(); });
 $('uniq').addEventListener('change', pickUni);
 $('uniq').addEventListener('input', reqLink); $('country').addEventListener('change', reqLink);
