@@ -165,26 +165,38 @@ export function areConfusable(a, b) {
 
 /**
  * مسافة ليفنشتاين: عدد التعديلات (إضافة/حذف/تبديل حرف) بين نصين
- * { confusable: true }: الحرف الشبيه ونسيان الهمزة "ء" = نص خطأ
+ * { confusable: true }: الحرف الشبيه، ونسيان الهمزة "ء"، وتكرار الحرف (جددة) = نص خطأ، وتبديل مكان حرفين جنب بعض (الرايض) = خطأ واحد
  * { names: true }: نفسها، بس أي حرف زايد أو ناقص أو مختلف (غير الشبيه) = 10، يعني اسم ثاني
  */
 export function distance(a, b, options = {}) {
   const names = options.names === true;
-  const weighted = names || options.confusable === true;
+  return editDistance([...String(a)], [...String(b)], names, names || options.confusable === true, Infinity);
+}
+
+// max: إذا المسافة أكيد بتتعدّاه نوقف بدري ونرجّع Infinity
+function editDistance(a, b, names, weighted, max) {
   const HARD = names ? 10 : 1;
-  a = [...String(a)]; b = [...String(b)];
-  const w = ch => (weighted && ch === 'ء' ? 0.5 : HARD);   // الهمزة اللي ناس كثير ما يكتبونها: سما = سماء
-  const sub = (x, y) => (x === y ? 0 : weighted && CONF.has(x + y) ? 0.5 : HARD);
+  const typing = weighted && !names;   // أخطاء الكتابة السريعة: حرف مكرر، أو حرفين متبادلين. الأسماء ما نتساهل فيها
+  // تكلفة زيادة أو نقص الحرف: الهمزة ناس كثير ما يكتبونها (سما = سماء)
+  const costs = s => s.map((ch, i) => (weighted && ch === 'ء') || (typing && i > 0 && ch === s[i - 1]) ? 0.5 : HARD);
+  const wa = costs(a), wb = costs(b);
   const m = a.length, n = b.length;
-  if (!m || !n) return [...a, ...b].reduce((t, ch) => t + w(ch), 0);
-  let prev = [0];
-  for (let j = 1; j <= n; j++) prev[j] = prev[j - 1] + w(b[j - 1]);
+  let before = null, prev = [0];
+  for (let j = 1; j <= n; j++) prev[j] = prev[j - 1] + wb[j - 1];
+  let low = 0;
   for (let i = 1; i <= m; i++) {
-    const cur = [prev[0] + w(a[i - 1])];
+    const x = a[i - 1], cur = [prev[0] + wa[i - 1]];
+    let min = cur[0];
     for (let j = 1; j <= n; j++) {
-      cur[j] = Math.min(prev[j] + w(a[i - 1]), cur[j - 1] + w(b[j - 1]), prev[j - 1] + sub(a[i - 1], b[j - 1]));
+      const y = b[j - 1];
+      let d = prev[j - 1] + (x === y ? 0 : weighted && CONF.has(x + y) ? 0.5 : HARD);
+      d = Math.min(d, prev[j] + wa[i - 1], cur[j - 1] + wb[j - 1]);
+      if (typing && i > 1 && j > 1 && x !== y && x === b[j - 2] && y === a[i - 2]) d = Math.min(d, before[j - 2] + 1);
+      cur[j] = d;
+      if (d < min) min = d;
     }
-    prev = cur;
+    if (min > max && low > max) return Infinity;
+    low = min; before = prev; prev = cur;
   }
   return prev[n];
 }
@@ -204,9 +216,10 @@ const defaultTolerance = len => (len <= 3 ? 0 : len <= 6 ? 1 : 2);
 // الحد المسموح: الكلمات القصيرة (3 حروف) تقبل حرف شبيه واحد بس
 // والطول يُحسب بدون "ال" عشان "الليل" و"الخيل" ما يتطابقون بسببها
 const coreLen = x => x.replace(/(^| )ال(?=\S{2})/g, '$1').length;
-function limitFor(tol, a, b) {
+// loose: في البحث نمشي على الكلمة الأطول، عشان "قال" تلقى "قيال"
+function limitFor(tol, a, b, loose) {
   const la = coreLen(a), lb = coreLen(b);
-  const lim = Math.min(tol(la), tol(lb));
+  const lim = loose ? Math.max(tol(la), tol(lb)) : Math.min(tol(la), tol(lb));
   return lim === 0 && Math.min(la, lb) >= 3 ? 0.5 : lim;
 }
 
@@ -215,33 +228,39 @@ function limitFor(tol, a, b) {
  * 0 تطابق كامل، 1 الاسم موجود داخل الإجابة، 2 الإجابة جزء من الاسم،
  * 3+ تطابق مع أخطاء إملائية (الحرف الشبيه = نص خطأ)، Infinity ما فيه تطابق
  */
-function scorePair(n, toks, m, tol, names = false) {
-  if (n === m) return 0;
+function scorePair(n, toks, m, tol, names = false, loose = false) {
+  if (n === m) return { score: 0, part: false };
   // الأسماء المركّبة: عبدالرحمن = عبد الرحمن ، ابومحمد = أبو محمد
   const compact = x => x.replace(/ /g, '').replace(/(عبد|ابو|ابي|ام)ال/g, '$1');
   const nc = compact(n), mc = compact(m);
-  if (nc === mc) return 0;   // عبدالله = عبد الله
+  if (nc === mc) return { score: 0, part: false };   // عبدالله = عبد الله
+  // العنصر يغطي جزء صغير من الإجابة: "الأمير سلطان" من "مطار الأمير سلطان بن عبدالعزيز"
+  const part = mc.length < nc.length * 0.6;
   // وضع الأسماء: الاسم لازم يكون كلمة كاملة، مو جزء من كلمة
-  if (!names && m.length >= 4 && n.includes(m)) return 1;
-  if (names && m.length >= 3 && (' ' + n + ' ').includes(' ' + m + ' ')) return 1;
-  if (m.length >= 3 && toks.includes(m)) return 1;
-  if (n.length >= 4 && (' ' + m + ' ').includes(' ' + n + ' ')) return 2;
-  const dist = (x, y) => distance(x, y, names ? { names: true } : { confusable: true });
-  // في وضع الأسماء: حرف شبيه واحد أو همزة للأسماء القصيرة، واثنين للطويلة، وما فيه غيرها
-  const lim = (x, y) => (names ? (Math.min(coreLen(x), coreLen(y)) <= 6 ? 0.5 : 1) : limitFor(tol, x, y));
-  let best = Infinity;
-  if (nc.length >= 3 && mc.length >= 3) {
-    const d = dist(nc, mc);
-    if (d <= lim(nc, mc)) best = 3 + d;
-  }
+  if (!names && m.length >= 4 && n.includes(m)) return { score: 1, part };
+  if (names && m.length >= 3 && (' ' + n + ' ').includes(' ' + m + ' ')) return { score: 1, part };
+  if (m.length >= 3 && toks.includes(m)) return { score: 1, part };
+  if (n.length >= 4 && (' ' + m + ' ').includes(' ' + n + ' ')) return { score: 2, part: false };
+  const near = (x, y, wide) => {
+    // في وضع الأسماء: حرف شبيه واحد أو همزة للأسماء القصيرة، واثنين للطويلة، وما فيه غيرها
+    const lim = names ? (Math.min(coreLen(x), coreLen(y)) <= 6 ? 0.5 : 1) : limitFor(tol, x, y, wide);
+    if (Math.abs(x.length - y.length) * 0.5 > lim) return Infinity;
+    const d = editDistance([...x], [...y], names, true, lim);
+    return d <= lim ? 3 + d : Infinity;
+  };
+  let best = { score: Infinity, part: false };
+  if (nc.length >= 3 && mc.length >= 3) best = { score: near(nc, mc, loose), part: false };
   for (const t of toks) {
     if (t.length >= 3 && m.length >= 3 && t !== n) {
-      const d = dist(t, m);
-      if (d <= lim(t, m) && 3 + d < best) best = 3 + d;
+      const score = near(t, m, false);
+      if (score < best.score) best = { score, part };
     }
   }
   return best;
 }
+
+// ترتيب النتائج: اللي يغطي جزء صغير من الإجابة ينزل تحت اللي يطابقها كاملة مع خطأ إملائي
+const PART = 4.5;
 
 // حروف قبل "ال": بالرياض، والرياض، للمدرسة
 const PREFIX = /(^|\s)(?:[وفبك]ال|لل)(?=\S{3,})/g;
@@ -304,24 +323,35 @@ export function findBest(query, candidates, options = {}) {
   const n = variants[0].n;
   if ([...n].length < 2) return null;
   const generic = new Set(ignoreAlone.map(norm)).has(n);
-  let best = null, bd = Infinity, via = null, tie = false;
+  const found = [];
   for (const c of prepCandidates(candidates, norm, normNo)) {
-    let cd = Infinity, cv = null;
-    for (const k of c.keys) for (const v of variants) {
-      const d = scorePair(v.n, v.toks, k, tol, options.names === true) + v.penalty;
-      if (d < cd) { cd = d; cv = v.via; }
-    }
-    if (options.names === true) {
-      const t = translitScore(query, c.names);
-      if (t < cd) { cd = t; cv = 'transliteration'; }
-    }
-    if (cd < bd) { bd = cd; best = c; via = cv; tie = false; }
-    else if (cd === bd && best && cd < Infinity) tie = true;
+    const r = scoreCandidate(query, c, variants, tol, options, false);
+    if (r.score < Infinity) found.push({ c, ...r });
   }
-  if (bd === Infinity) return null;
-  if (generic && bd > 0) return null;
-  if (bd > 0 && tie && !allowTies) return null;
-  return { value: best.value, item: best.item, index: best.index, score: bd, exact: bd === 0, via };
+  if (!found.length) return null;
+  const best = found.reduce((a, b) => (b.rank < a.rank ? b : a));
+  const { c, score, via } = best;
+  if (score > 0 && generic) return null;
+  if (score > 0 && !allowTies && found.some(f => f !== best && f.score === score)) return null;
+  return { value: c.value, item: c.item, index: c.index, score, exact: score === 0, via };
+}
+
+// أفضل درجة للعنصر، و rank اللي نرتّب عليه
+function scoreCandidate(query, c, variants, tol, options, searching) {
+  const names = options.names === true;
+  let best = { score: Infinity, rank: Infinity, via: null };
+  for (const k of c.keys) for (const v of variants) {
+    let { score, part } = scorePair(v.n, v.toks, k, tol, names, searching);
+    if (searching && score === Infinity && v.n && k.startsWith(v.n)) score = 2;   // بداية الكلمة تكفي في البحث
+    score += v.penalty;
+    const rank = score + (part ? PART : 0);
+    if (rank < best.rank) best = { score, rank, via: v.via };
+  }
+  if (names) {
+    const t = translitScore(query, c.names);
+    if (t < best.rank) best = { score: t, rank: t, via: 'transliteration' };
+  }
+  return best;
 }
 
 /** هل النصين نفس الشي مع التسامح في الإملاء؟ isMatch('مدرسة', 'مدرسه') === true */
@@ -340,23 +370,15 @@ export function search(query, candidates, options = {}) {
   const tol = typeof tolerance === 'number' ? () => tolerance : tolerance;
   const variants = queryVariants(query, norm, options, normNo);
   if (!variants[0].n) return [];
-  const out = [];
+  const out = [], length = variants[variants.length > 1 && !variants[1].via ? 1 : 0].n.length;
   for (const c of prepCandidates(candidates, norm, normNo)) {
-    let best = Infinity, via = null;
-    for (const k of c.keys) for (const v of variants) {
-      let d = scorePair(v.n, v.toks, k, tol, options.names === true);
-      if (d === Infinity && v.n && k.startsWith(v.n)) d = 2;   // بداية الكلمة تكفي في البحث
-      d += v.penalty;
-      if (d < best) { best = d; via = v.via; }
-    }
-    if (options.names === true) {
-      const t = translitScore(query, c.names);
-      if (t < best) { best = t; via = 'transliteration'; }
-    }
-    if (best < Infinity) out.push({ value: c.value, item: c.item, index: c.index, score: best, via });
+    const { score, rank, via } = scoreCandidate(query, c, variants, tol, options, true);
+    if (score === Infinity) continue;
+    const gap = Math.min(...c.keys.map(k => Math.abs(k.length - length)));   // عند التساوي: الأقرب في الطول
+    out.push({ rank, gap, hit: { value: c.value, item: c.item, index: c.index, score, via } });
   }
-  out.sort((a, b) => a.score - b.score || a.index - b.index);
-  return out.slice(0, limit);
+  out.sort((a, b) => a.rank - b.rank || a.gap - b.gap || a.hit.index - b.hit.index);
+  return out.slice(0, limit).map(o => o.hit);
 }
 
 // ---------- الأسماء بين العربي واللاتيني ----------
@@ -380,12 +402,24 @@ const UNITS = ['kh', 'gh', 'sh', 'ch', 'th', 'dh', 'dj', 'ph', ...LONG_V];
 const VOWEL_OF = { a: 'a', aa: 'a', e: 'i', i: 'i', ee: 'i', ii: 'i', ei: 'i', ai: 'i', ay: 'i', ie: 'i', ey: 'i', o: 'u', u: 'u', oo: 'u', ou: 'u', uu: 'u', oe: 'u' };
 
 const DIPHTHONG = ['ai', 'ei', 'ay', 'ey', 'ie', 'oe'];
-function latinUnits(s, split = false) {
-  s = String(s).toLowerCase().replace(/[^a-z0-9'’]/g, '');
+const DIGRAPH = ['kh', 'gh', 'sh', 'th', 'dh'];
+// split: نقرأ "ai" حرفين (Ismail) ، apart: نقرأ "sh" حرفين (Ishaq = إسحاق)
+function latinUnits(s, split = false, apart = false) {
+  const out = [];
+  for (const word of String(s).toLowerCase().split(/[^a-z0-9'’]+/)) {
+    for (const x of latinWord(word.replace(/yy+/g, 'y'), split, apart)) {   // Sayyid ← Sayid
+      const last = out[out.length - 1];
+      if (!(last && last.u === x.u && CONS[x.u])) out.push(x);   // Abdur Rahman ← Abdurahman
+    }
+  }
+  return out;
+}
+
+function latinWord(s, split, apart) {
   const out = [];
   for (let i = 0; i < s.length;) {
     const two = s.slice(i, i + 2);
-    let u = UNITS.includes(two) ? two : s[i];
+    let u = UNITS.includes(two) && !(apart && DIGRAPH.includes(two)) ? two : s[i];
     if (split && DIPHTHONG.includes(u)) {   // Ismail: "ai" ممكن تكون حرفين (ا ، ي)
       out.push({ u: u[0], kind: 'short', fromLong: true }, { u: u[1] === 'y' ? 'i' : u[1], kind: 'short', fromLong: true });
       i += 2; continue;
@@ -396,29 +430,72 @@ function latinUnits(s, split = false) {
     if (last && last.u === u && CONS[u]) continue;   // mm ← m
     out.push({ u, kind: u === "'" ? 'glottal' : CONS[u] ? 'cons' : LONG_V.includes(u) ? 'long' : SHORT_V.includes(u) ? 'short' : 'other' });
   }
+  markWritten(out);
   return out;
+}
+
+/*
+ * حرف العلة القصير عادةً ما ينكتب بالعربي، فإذا ما لقى مقابل ما نحسبه خطأ. نستثني الأماكن اللي لازم ينكتب فيها:
+ * - أول الكلمة: Ahmed ≠ الحميد ، وآخرها: Maliki ≠ الملك
+ * - "u" في آخر مقطع: Mahmud ≠ محمد. إلا إذا قبلها "u": Yusuf = يوسف
+ * - "a" بعد "iy" أو "i" في أول الكلمة: Ziyad ≠ زيد
+ * - "i" قبل "a" في آخرها: Nadia ≠ ندى
+ */
+function markWritten(units) {
+  const end = units.length - 1;
+  const vowels = units.map((x, i) => i).filter(i => units[i].kind === 'short' || units[i].kind === 'long');
+  const lastV = vowels[vowels.length - 1], beforeV = vowels[vowels.length - 2];
+  units.forEach((x, i) => {
+    const v = VOWEL_OF[x.u], prev = units[i - 1];
+    if (x.kind === 'short' && !x.fromLong) {
+      if (i === 0 || (i === end && x.u !== 'e' && !(prev.u === 'h' && x.u === 'a'))) x.written = true;   // Taha = طه
+      if (v === 'u' && i === lastV && i === end - 1 && beforeV !== undefined && VOWEL_OF[units[beforeV].u] !== 'u') x.written = true;
+      const first = vowels[0];
+      if (x.u === 'a' && i < end && i > 1) {
+        if (prev.u === 'y' && (first === i || first === i - 2)) x.written = true;   // Zyad ، Ziyad
+        if (prev.u === 'i' && first === i - 1) x.written = true;                     // Ziad
+      }
+      if (x.u === 'i' && i === end - 1 && units[end].u === 'a') x.written = true;
+    }
+    // "ou" في آخر مقطع ما تقابل "ع": Masoud ≠ مسعد
+    if (v === 'u' && i === lastV && i === end - 1 && i > 1) x.strongU = true;
+    // "e" بعد "a" كسرة مو ياء: Salem ≠ سليم. إلا إذا لصقت فيها: Ismael = إسماعيل
+    if (x.u === 'e' && i === lastV && i === end - 1 && beforeV !== undefined && beforeV < i - 1 && units[beforeV].u === 'a') x.weakE = true;
+    // Dawood = داود: الواو وحدة بالعربي
+    if (x.u === 'w' && units[i + 1] && VOWEL_OF[units[i + 1].u] === 'u') x.weakW = true;
+  });
+  // الهاء ما نتجاهلها إلا في آخر الكلمة (Fatimah)
+  if (end >= 0 && units[end].u === 'h') units[end].last = true;
 }
 
 function arabicUnits(s) {
   const words = String(s).replace(DIAC, '').replace(/[^ء-ي\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
   const out = [];
-  words.forEach(w => {
+  words.forEach((w, wi) => {
     // "ال" التعريف، حتى داخل الأسماء المركّبة: عبدالرحمن ، أبوبكر
     const m = /^(عبد|ابو|أبو|ابي|أبي|ام|أم)?(ال)(.{2,})$/.exec(w);
+    // أسماء "عبد": Abdou Khalik = عبد الخالق ، وما فيها لبس بين Hakem وحكيم
+    const servant = !!m && (m[1] === 'عبد' || (!m[1] && words[wi - 1] === 'عبد'));
     let start = 0;
     if (m && w.length > 3) {
       if (m[1]) for (const ch of m[1]) out.push(unitOf(ch, out.length === 0));
-      out.push({ ar: 'ا', kind: 'artAlif' }, { ar: 'ل', kind: 'artLam' });
+      out.push({ ar: 'ا', kind: 'artAlif' }, { ar: 'ل', kind: 'artLam', servant });
       start = (m[1] || '').length + 2;
     }
-    [...w].slice(start).forEach((ch, i, arr) => out.push(unitOf(ch, start === 0 && i === 0, i === arr.length - 1)));
+    const stem = [...w].slice(start);
+    stem.forEach((ch, i) => out.push({ ...unitOf(ch, i === 0, i === stem.length - 1, start > 0), servant }));
+    // حرف علة لاتيني واحد يغطي الحرفين: Adel = عادل ، Isa = عيسى. بس Ali ≠ عالي
+    if (/^[عءأإآ]/.test(stem.join('')) && 'اوي'.includes(stem[1] || '-') && !(stem[1] === 'ا' && stem[stem.length - 1] === 'ي')) {
+      out[out.length - stem.length].covered = true;
+    }
   });
   // الحرف المكرر يصير واحد (الله ، محمّد بعد حذف الشدة)
   return out.filter((u, i) => !(i > 0 && out[i - 1].ar === u.ar && u.kind !== 'long' && u.kind !== 'artLam' && out[i - 1].kind !== 'artLam'));
 }
 
-function unitOf(ch, first, last) {
-  if ('عءأإآئؤ'.includes(ch) || (ch === 'ا' && first)) return { ar: ch, kind: 'glottal', first };
+// afterAl: أول حرف بعد "ال"
+function unitOf(ch, first, last, afterAl) {
+  if ('عءأإآئؤ'.includes(ch) || (ch === 'ا' && first && !afterAl)) return { ar: ch, kind: 'glottal', first };
   if (ch === 'ا') return { ar: ch, kind: 'long', v: 'a' };
   if (ch === 'و') return { ar: ch, kind: 'long', v: 'u', cons: true };
   if (ch === 'ي') return { ar: ch, kind: 'long', v: 'i', cons: true };
@@ -431,13 +508,19 @@ function unitOf(ch, first, last) {
 // تكلفة حذف وحدة لاتينية (ما يقابلها شي بالعربي)
 function delL(l) {
   if (l.fromLong) return 0.5;   // حرف من "ai" ما يقابله شي: Hussein ≠ حسن
+  if (l.written) return 0.7;
   if (l.kind === 'short' || l.kind === 'glottal') return 0;
-  if (l.u === 'h') return 0.5;   // Fatimah ، Allah
+  if (l.last) return 0.5;   // Fatimah ، Allah
+  if (l.weakW) return 0.3;
   return 1;
 }
+const SUN = 'تثدذرزسشصضطظلن';
 // تكلفة حذف وحدة عربية (ما يقابلها شي باللاتيني)
-function delA(a) {
-  if (a.kind === 'artAlif' || a.kind === 'artLam') return 0;   // Abdurrahman ، Abd Rahman
+function delA(a, next) {
+  if (a.kind === 'artAlif') return 0;
+  // لام "ال" تختفي قبل الحروف الشمسية بس: Abdurrahman ، Ash-Shehri. أما Ahmed ≠ الحميد
+  if (a.kind === 'artLam') return a.servant || (next && SUN.includes(next.ar)) ? 0 : 1;
+  if (a.covered) return 0.3;
   if (a.kind === 'glottal') return a.first ? 0.7 : 0.3;   // علي ≠ عالي ، بس Ismail = إسماعيل
   if (a.soft) return 0.5;
   return 1;
@@ -446,13 +529,15 @@ function sub(l, a) {
   if (l.kind === 'cons') {
     const set = CONS[l.u] || '';
     if (set.includes(a.ar)) return 0;
-    if (a.kind === 'artLam' && l.u !== 'l' && 'تثدذرزسشصضطظلن'.includes(a.ar)) return 1;
     return 1;
   }
   if (l.kind === 'glottal') return a.kind === 'glottal' ? 0 : 1;
   if (l.kind === 'short' || l.kind === 'long') {
     const v = VOWEL_OF[l.u];
-    if (a.kind === 'glottal' || a.kind === 'artAlif') return 0;
+    if (a.kind === 'glottal') return l.strongU && a.ar !== 'ؤ' ? 0.7 : 0;
+    if (a.kind === 'artAlif') return 0;
+    if (a.soft) return v === 'a' || l.u === 'e' ? 0 : 1;   // Fatima = فاطمه ، Abdulla = عبدالله
+    if (a.kind === 'long' && a.v === 'i' && l.weakE && !a.servant) return 0.7;
     if (a.kind === 'long') return a.v === v || (a.v === 'u' && l.u === 'o') ? 0 : 1;
     if (a.kind === 'ta') return v === 'a' || l.u === 'e' ? 0 : 1;
     return 1;
@@ -463,17 +548,22 @@ function sub(l, a) {
 /** كم يبعد اسم مكتوب بحروف لاتينية عن اسم مكتوب بالعربي (0 = نفس الاسم) */
 export function translitDistance(latin, arabic) {
   const A = arabicUnits(arabic);
-  return Math.min(align(latinUnits(latin), A), align(latinUnits(latin, true), A));
+  let best = Infinity;
+  for (const split of [false, true]) for (const apart of [false, true]) best = Math.min(best, align(latinUnits(latin, split, apart), A));
+  return best;
 }
 
 function align(L, A) {
   if (!L.length || !A.length) return Infinity;
+  const drop = A.map((a, j) => delA(a, A[j + 1]));
+  // "ال" كلها ممكن ما تنكتب باللاتيني: Qahtani = القحطاني
+  const skipArticle = (row, j) => (j > 1 && A[j - 1].kind === 'artLam' ? row[j - 2] : Infinity);
   let prev = [0];
-  for (let j = 1; j <= A.length; j++) prev[j] = prev[j - 1] + delA(A[j - 1]);
+  for (let j = 1; j <= A.length; j++) prev[j] = Math.min(prev[j - 1] + drop[j - 1], skipArticle(prev, j));
   for (let i = 1; i <= L.length; i++) {
-    const cur = [prev[0] + delL(L[i - 1])];
+    const l = L[i - 1], dl = delL(l), cur = [prev[0] + dl];
     for (let j = 1; j <= A.length; j++) {
-      cur[j] = Math.min(prev[j] + delL(L[i - 1]), cur[j - 1] + delA(A[j - 1]), prev[j - 1] + sub(L[i - 1], A[j - 1]));
+      cur[j] = Math.min(prev[j] + dl, cur[j - 1] + drop[j - 1], prev[j - 1] + sub(l, A[j - 1]), skipArticle(cur, j));
     }
     prev = cur;
   }
