@@ -71,7 +71,8 @@ ${SEERA_COMMON}
 اكتب JSON بس: {"have":[],"missing":[],"tips":[],"summary":""}`;
 const SEERA_IMPORT = `تقرأ نص سيرة ذاتية قديمة (ممكن يكون مستخرج من PDF وترتيبه ملخبط أو الكلمات العربية معكوسة) وترتبه.
 اكتب JSON بس بهذا الشكل:
-{"lang":"ar","name":"","role":"","phone":"","email":"","city":"","link":"","summary":"","skills":"","langs":"","exp":[{"title":"","org":"","from":"","to":"","now":false,"desc":""}],"edu":[{"title":"","org":"","from":"","to":"","desc":""}],"crs":[{"title":"","org":"","to":""}]}
+{"lang":"ar","name":"","role":"","phone":"","email":"","city":"","link":"","summary":"","skills":"","langs":"","exp":[{"title":"","org":"","from":"","to":"","now":false,"desc":""}],"edu":[{"title":"","org":"","from":"","to":"","desc":""}],"crs":[{"title":"","org":"","to":""}],"proj":[{"title":"","org":"","to":"","desc":""}],"vol":[{"title":"","org":"","from":"","to":"","desc":""}],"awd":[{"title":"","org":"","to":""}],"ref":[{"title":"","org":"","desc":""}],"hob":""}
+- proj مشاريع، vol تطوع، awd جوائز، ref مراجع (desc = جوالهم أو إيميلهم)، hob هوايات مفصولة بفاصلة. إذا ما فيه خلها فاضية.
 - lang: لغة السيرة الغالبة (ar أو en).
 - التواريخ: YYYY أو YYYY-MM بس. «حتى الآن/Present» = now true و to فاضي.
 - desc: كل إنجاز في سطر. skills: مفصولة بفاصلة. langs: كل لغة في سطر.
