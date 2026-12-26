@@ -3,6 +3,12 @@
 // النص: طبقة نص مخفية بحروف منفصلة وبترتيب صحيح، عشان أنظمة ATS تقرأ كل كلمة صح
 const W = 794, H = 1123, SCALE = 2, TOP = 53, BOTTOM = 45, PT = 0.75;
 const FONT_FILES = {
+  'Tajawal': { 400: 'https://fonts.gstatic.com/s/tajawal/v12/Iura6YBj_oCad4k1rzY.ttf', 700: 'https://fonts.gstatic.com/s/tajawal/v12/Iurf6YBj_oCad4k1l4qkLrY.ttf' },
+  'Cairo': { 400: 'https://fonts.gstatic.com/s/cairo/v31/SLXgc1nY6HkvangtZmpQdkhzfH5lkSs2SgRjCAGMQ1z0hOA-W1Q.ttf', 700: 'https://fonts.gstatic.com/s/cairo/v31/SLXgc1nY6HkvangtZmpQdkhzfH5lkSs2SgRjCAGMQ1z0hAc5W1Q.ttf' },
+  'IBM Plex Sans Arabic': { 400: 'https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6bs6.ttf', 700: 'https://fonts.gstatic.com/s/ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-dCT.ttf' },
+  'Noto Naskh Arabic': { 400: 'https://fonts.gstatic.com/s/notonaskharabic/v44/RrQ5bpV-9Dd1b1OAGA6M9PkyDuVBePeKNaxcsss0Y7bwvc5krA.ttf', 700: 'https://fonts.gstatic.com/s/notonaskharabic/v44/RrQ5bpV-9Dd1b1OAGA6M9PkyDuVBePeKNaxcsss0Y7bwWslkrA.ttf' },
+  'Readex Pro': { 400: 'https://fonts.gstatic.com/s/readexpro/v27/SLXnc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2KY8TL0kGZN6blTC4USmgg.ttf', 700: 'https://fonts.gstatic.com/s/readexpro/v27/SLXnc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2KY8TL0kGZN6blTCBkOmgg.ttf' },
+  'El Messiri': { 400: 'https://fonts.gstatic.com/s/elmessiri/v25/K2FhfZBRmr9vQ1pHEey6GIGo8_pv3myYjuXwe65g.ttf', 700: 'https://fonts.gstatic.com/s/elmessiri/v25/K2FhfZBRmr9vQ1pHEey6GIGo8_pv3myYjuUXfK5g.ttf' },
   Amiri: { 400: 'https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHqUp.ttf', 700: 'https://fonts.gstatic.com/s/amiri/v30/J7acnpd8CGxBHp2VkZY4.ttf' },
   Almarai: { 400: 'https://fonts.gstatic.com/s/almarai/v19/tsstApxBaigK_hnnc1o.ttf', 700: 'https://fonts.gstatic.com/s/almarai/v19/tssoApxBaigK_hnnS-aghng.ttf', 800: 'https://fonts.gstatic.com/s/almarai/v19/tssoApxBaigK_hnnS_qjhng.ttf' },
 };
@@ -11,6 +17,8 @@ async function libs() {
   if (!window.PDFLib) await load('../assets/lib/pdf-lib.min.js');
   if (!window.fontkit) await load('../assets/lib/fontkit.umd.min.js');
 }
+// أول خط في font-family لو عندنا ملفه، وإلا المراعي
+const famOf = ff => { const f = String(ff).split(',')[0].trim().replace(/^["']|["']$/g, ''); return FONT_FILES[f] ? f : 'Almarai'; };
 const fontCache = {};
 async function fontBytes(fam, w) {
   const files = FONT_FILES[fam] || FONT_FILES.Almarai, ws = Object.keys(files).map(Number);
@@ -83,7 +91,7 @@ function textLines(cv) {
       let s = g.words.join(' '); if (cs.textTransform === 'uppercase') s = s.toUpperCase();
       out.push({ text: s, x0: g.left - left0, x1: g.right - left0, y0: g.top - top0, y1: g.bottom - top0, dir,
         font: cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, size: parseFloat(cs.fontSize), weight: +cs.fontWeight || 400,
-        family: /Amiri/.test(cs.fontFamily.split(',')[0]) ? 'Amiri' : 'Almarai', color: cs.color, ls: cs.letterSpacing });
+        family: famOf(cs.fontFamily), color: cs.color, ls: cs.letterSpacing });
     }
   }
   return out;
