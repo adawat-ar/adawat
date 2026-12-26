@@ -1097,7 +1097,7 @@ async function handle(req, env, ctx, h, rq) {
         if (!t) return json({ error: 'ai' }, 502, h);
         return json({ text: t.slice(0, 2000) }, 200, h);
       }
-      const out = looseJson(all);
+      let out = looseJson(all);
       if (!out) { console.log('seera format', op, data.stop_reason, all.length, all.slice(0, 300)); return json({ error: 'ai' }, 502, h); }
       if (op === 'translate' && out.cv && typeof out.cv === 'object') out = out.cv;
       return json({ data: out }, 200, h);
