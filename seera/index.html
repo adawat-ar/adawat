@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MXmIQ5iMW1KqtgGefOkzteER7Tej5tD+VEHesBvUOTA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-mcgHEYXVG7DzyzRqjQcNHoyMhxkP8BAlZAqUDkT+8qA=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PJiLRFVb+WApRa43ydKVWN7tTwLH0ZEE/WLQVobaHPM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-7pILiCb75GMH8YVEYiDQzDnMJDLycvBIIS+JbT+2HV8=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إنشاء سيرة ذاتية بالذكاء الاصطناعي مجاناً بالعربي والإنجليزي PDF وWord | أدوات</title>
@@ -100,6 +100,50 @@
 #cv.t-minimal h1{font-size:calc(34px*var(--k,1));font-weight:700;color:#111}
 #cv.t-minimal h2{border-bottom:0;text-transform:uppercase;font-size:calc(13px*var(--k,1));letter-spacing:1.5px;color:var(--ac);margin-top:calc(24px*var(--g,1))}
 #cv.t-minimal .it{padding-inline-start:12px;border-inline-start:2px solid #e3e8ee}
+/* أيقونات التواصل */
+#cv .contact .cvic{width:calc(12px*var(--k,1));min-width:calc(12px*var(--k,1));height:calc(12px*var(--k,1));flex:none;background:none;border-radius:0;padding:0;border:0}
+#cv .contact span.wi{unicode-bidi:normal;display:inline-flex;align-items:center;gap:5px}
+#cv .photo.sq{border-radius:12px}
+/* شريط جانبي */
+#cv.lay-side{display:flex;padding:0;align-items:stretch}
+#cv.lay-side .side{width:250px;flex:none;padding:calc(40px*var(--g,1)) 26px;background:var(--ac);color:#fff}
+#cv.lay-side .main{flex:1;min-width:0;padding:calc(40px*var(--g,1)) 40px}
+#cv.lay-side .side .photo{display:block;margin:0 auto calc(18px*var(--g,1))}
+#cv.lay-side .side h2{color:#fff;border-bottom-color:rgba(255,255,255,.45);margin-top:calc(18px*var(--g,1))}
+#cv.lay-side .side .contact{flex-direction:column;gap:7px;color:#fff;margin-top:0}
+#cv.lay-side .side .tags span{border-color:rgba(255,255,255,.5);color:#fff}
+#cv.lay-side .side .org,#cv.lay-side .side .date{color:#e6edf4}
+#cv.lay-side .side .ih{display:block}#cv.lay-side .side .ih .date{display:block}
+#cv.lay-side .main .hd{display:block;margin-bottom:6px}
+#cv.t-soft .side{background:var(--ac2);color:#1d2733}
+#cv.t-soft .side h2{color:var(--ac);border-bottom-color:var(--ac)}
+#cv.t-soft .side .contact{color:#3a4652}
+#cv.t-soft .side .tags span{border-color:#c4ccd5;color:#1d2733}
+#cv.t-soft .side .org,#cv.t-soft .side .date{color:#4a5866}
+/* خط زمني */
+#cv.t-timeline .sec-exp .it,#cv.t-timeline .sec-edu .it{position:relative;padding-inline-start:20px;border-inline-start:2px solid #dde3ea;margin-inline-start:5px;padding-bottom:4px}
+#cv.t-timeline .dot{position:absolute;inset-inline-start:-7px;top:5px;width:12px;height:12px;border-radius:6px;background:var(--ac)}
+#cv.t-timeline h2{border-bottom:0;font-size:calc(16px*var(--k,1))}
+/* رسمي */
+#cv.t-formal{font-family:"Amiri",serif;font-size:calc(15px*var(--k,1))}
+#cv.t-formal .hd{flex-direction:column;text-align:center;gap:8px;padding-bottom:calc(14px*var(--g,1));border-bottom:3px solid var(--ac)}
+#cv.t-formal .contact{justify-content:center}
+#cv.t-formal h2{background:#eef1f4;border-bottom:0;padding:4px 12px;color:#1d2733}
+/* جريء */
+#cv.t-bold h1{font-size:calc(40px*var(--k,1));font-weight:800}
+#cv.t-bold .role{color:var(--ac);font-weight:700}
+#cv.t-bold h2{display:inline-block;background:var(--ac);color:#fff;border:0;border-radius:999px;padding:3px 16px}
+#cv.t-bold .tags span{background:var(--ac2);border-color:transparent}
+/* مختصر: العنوان على جنب */
+#cv.t-compact .sec{display:grid;grid-template-columns:118px minmax(0,1fr);column-gap:18px;margin-top:calc(16px*var(--g,1));border-top:1px solid #e3e8ee;padding-top:calc(10px*var(--g,1))}
+#cv.t-compact .sec>h2{grid-column:1;grid-row:1/span 50;margin:0;border:0;padding:0;font-size:calc(13.5px*var(--k,1))}
+#cv.t-compact .sec>:not(h2){grid-column:2}
+#cv.t-compact .hd{padding-bottom:calc(6px*var(--g,1))}
+/* أنيق */
+#cv.t-elegant .hd{flex-direction:column;text-align:center;gap:6px}
+#cv.t-elegant h1{letter-spacing:1px;font-weight:400;font-size:calc(34px*var(--k,1))}
+#cv.t-elegant .contact{justify-content:center}
+#cv.t-elegant h2{text-align:center;border-bottom:0;border-top:1px solid var(--ac);padding-top:8px;font-weight:400;letter-spacing:.5px}
 @media print{
   @page{size:A4;margin:14mm 0 12mm}
   @page :first{margin:0 0 12mm}
@@ -122,12 +166,14 @@
 <div class="sv-tr"><button id="tr" class="sv-aib">ترجم سيرتك للإنجليزي</button><small id="trnote"></small></div>
 <p class="msg" id="trmsg" role="status"></p>
 <div class="shead"><b>القالب</b></div>
-<div class="chips" id="tpl"><button class="chip on" data-t="modern">عصري</button><button class="chip" data-t="classic">كلاسيكي</button><button class="chip" data-t="minimal">بسيط</button></div>
+<div class="chips" id="tpl"><button class="chip on" data-t="modern">عصري</button><button class="chip" data-t="side">شريط جانبي</button><button class="chip" data-t="soft">جانبي فاتح</button><button class="chip" data-t="timeline">خط زمني</button><button class="chip" data-t="classic">كلاسيكي</button><button class="chip" data-t="formal">رسمي</button><button class="chip" data-t="bold">جريء</button><button class="chip" data-t="compact">مختصر</button><button class="chip" data-t="elegant">أنيق</button><button class="chip" data-t="minimal">بسيط</button></div>
 <div class="shead"><b>اللون</b></div>
 <div class="chips" id="col"><button class="chip on" data-c="#0a2540">كحلي</button><button class="chip" data-c="#0f6e6e">أخضر</button><button class="chip" data-c="#7a1f2b">عنابي</button><button class="chip" data-c="#222222">أسود</button><label class="chip cc" id="ccl"><i id="ccdot"></i>لون آخر<input type="color" id="cc" value="#0a2540" aria-label="اختر لون"></label></div>
 <details class="sv-more" id="more"><summary>الخط والحجم والمسافات</summary>
 <div class="shead"><b>الخط</b></div>
 <div class="chips" id="font"><button class="chip on" data-f="auto">حسب القالب</button><button class="chip" data-f="Almarai">المراعي</button><button class="chip" data-f="Tajawal">تجوال</button><button class="chip" data-f="Cairo">القاهرة</button><button class="chip" data-f="IBM Plex Sans Arabic">بلكس</button><button class="chip" data-f="Readex Pro">ريدكس</button><button class="chip" data-f="Noto Naskh Arabic">نسخ</button><button class="chip" data-f="El Messiri">المسيري</button><button class="chip" data-f="Amiri">أميري</button></div>
+<div class="shead"><b>شكل الصورة</b></div>
+<div class="chips" id="ph"><button class="chip on" data-p="circle">دائرة</button><button class="chip" data-p="square">مربع</button><button class="chip" data-p="none">بدون صورة</button></div>
 <div class="shead"><b>حجم الخط</b></div>
 <div class="chips" id="fsz"><button class="chip" data-k="0.92">صغير</button><button class="chip on" data-k="1">متوسط</button><button class="chip" data-k="1.08">كبير</button></div>
 <div class="shead"><b>المسافات</b></div>
@@ -166,7 +212,7 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, loadPdfJs } from '../common.js?v=76';
-import { makePdf } from './pdf.js?v=74';
+import { makePdf } from './pdf.js?v=75';
 import { makeDocx } from './docx.js?v=1';
 // ai.js يتحمل بـ import() مثل باقي أدوات الذكاء: لو ما وصل، السيرة نفسها تشتغل عادي
 const AI_MSG = { limit: 'وصلت حد الاستخدام بالساعة، جرب بعد شوي.', daily: 'وصلت الحد اليومي لجهازك أو شبكتك، يتجدد الساعة ٣ الفجر بتوقيت السعودية.', off: 'الذكاء الاصطناعي واقف لين الساعة ٣ الفجر بتوقيت السعودية (خلص رصيد اليوم).', busy: 'الخدمة مشغولة الحين، جرب بعد دقيقة.', human: 'ما قدرت أتحقق إنك مو برنامج آلي، حدّث الصفحة وجرب مرة ثانية.' };
@@ -187,7 +233,7 @@ const T = {
   ar: { summary: 'نبذة', exp: 'الخبرات', edu: 'التعليم', skills: 'المهارات', langs: 'اللغات', crs: 'الدورات والشهادات', contact: 'التواصل', now: 'حتى الآن' },
   en: { summary: 'Summary', exp: 'Experience', edu: 'Education', skills: 'Skills', langs: 'Languages', crs: 'Certifications', contact: 'Contact', now: 'Present' },
 };
-let S = { lang: 'ar', tpl: 'modern', col: '#0a2540', font: 'auto', k: 1, g: 1, name: '', role: '', phone: '', email: '', city: '', link: '', photo: '', summary: '', skills: '', langs: '', exp: [{}], edu: [{}], crs: [] };
+let S = { lang: 'ar', tpl: 'modern', col: '#0a2540', font: 'auto', k: 1, g: 1, ph: 'circle', name: '', role: '', phone: '', email: '', city: '', link: '', photo: '', summary: '', skills: '', langs: '', exp: [{}], edu: [{}], crs: [] };
 try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') S = Object.assign(S, o); } catch (e) {}
 ['exp', 'edu', 'crs'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; S[k] = S[k].filter(x => x && typeof x === 'object').slice(0, 30); });
 if (typeof S.photo !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(S.photo)) S.photo = '';
@@ -263,7 +309,7 @@ function buildList(k) { const box = $(k); box.textContent = ''; S[k].forEach((_,
 document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.add; if (S[k].length >= 30) return; S[k].push({}); buildList(k); $(k).lastElementChild.querySelector('input').focus(); render(); save(); }));
 const chips = (id, key, attr) => { const set = () => document.querySelectorAll('#' + id + ' [data-' + attr + ']').forEach(x => x.classList.toggle('on', x.dataset[attr] === S[key])); set();
   $(id).addEventListener('click', e => { const b = e.target.closest('[data-' + attr + ']'); if (!b) return; S[key] = b.dataset[attr]; set(); render(); save(); }); };
-chips('tpl', 'tpl', 't'); chips('col', 'col', 'c'); chips('font', 'font', 'f');
+chips('tpl', 'tpl', 't'); chips('col', 'col', 'c'); chips('font', 'font', 'f'); chips('ph', 'ph', 'p');
 document.querySelectorAll('#font [data-f]').forEach(b => { if (b.dataset.f !== 'auto') b.style.fontFamily = '"' + b.dataset.f + '"'; });
 // الخطوط الإضافية تتحمل لما يفتح «الخط والحجم والمسافات» أو لما يكون فيه خط مختار
 const moreFonts = () => { const l = $('morefonts'); if (l.media !== 'all') l.media = 'all'; };
@@ -308,14 +354,18 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const lines = t => str(t).split(/\n+/).map(s => s.replace(/^[\s•\-–*·]+/, '').trim()).filter(Boolean);
 const list = t => str(t).split(/[\n،,]+/).map(s => s.trim()).filter(Boolean);
 const has = o => o && Object.entries(o).some(([k, v]) => k !== 'now' && str(v).trim());
+const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * a + 255 * (1 - a))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); };
+const ICONS = { phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>', email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', city: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>' };
+const icon = (k, col) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[k] + '</svg>');
 function section(key, L) {
-  const box = document.createDocumentFragment(), h = el('h2', '', L[key]);
+  const box = el('div', 'sec sec-' + key), h = el('h2', '', L[key]);
   if (key === 'summary') { if (!str(S.summary).trim()) return null; box.append(h, el('p', '', S.summary.trim())); return box; }
   if (key === 'skills') { const xs = list(S.skills); if (!xs.length) return null; const t = el('div', 'tags'); xs.forEach(x => t.append(el('span', '', x))); box.append(h, t); return box; }
   if (key === 'langs') { const xs = lines(S.langs); if (!xs.length) return null; const u = el('ul'); xs.forEach(x => u.append(el('li', '', x))); box.append(h, u); return box; }
   const items = S[key].filter(has); if (!items.length) return null; box.append(h);
   for (const x of items) {
     const it = el('div', 'it'), ih = el('div', 'ih');
+    if (S.tpl === 'timeline' && (key === 'exp' || key === 'edu')) it.append(el('span', 'dot'));
     ih.append(el('b', '', str(x.title).trim() || str(x.org).trim()));
     const to = x.now ? L.now : showDate(x.to), fr = showDate(x.from);
     const dt = fr && to ? fr + ' – ' + to : fr || to; if (dt) ih.append(el('span', 'date', dt));
@@ -327,22 +377,34 @@ function section(key, L) {
 }
 function render() {
   const cv = $('cv'), L = T[S.lang] || T.ar, rtl = S.lang !== 'en';
-  cv.className = 't-' + (['modern', 'classic', 'minimal'].includes(S.tpl) ? S.tpl : 'modern'); cv.dir = rtl ? 'rtl' : 'ltr'; cv.lang = rtl ? 'ar' : 'en';
+  const TPLS = ['modern', 'side', 'soft', 'timeline', 'classic', 'formal', 'bold', 'compact', 'elegant', 'minimal'], tpl = TPLS.includes(S.tpl) ? S.tpl : 'modern', side = tpl === 'side' || tpl === 'soft';
+  cv.className = 't-' + tpl + (side ? ' lay-side' : ''); cv.dir = rtl ? 'rtl' : 'ltr'; cv.lang = rtl ? 'ar' : 'en';
   cv.style.setProperty('--ac', /^#[0-9a-f]{6}$/i.test(S.col) ? S.col : '#0a2540'); cv.textContent = '';
   const FONTS = ['Almarai', 'Tajawal', 'Cairo', 'IBM Plex Sans Arabic', 'Readex Pro', 'Noto Naskh Arabic', 'El Messiri', 'Amiri'];
   cv.style.fontFamily = FONTS.includes(S.font) ? '"' + S.font + '",' + (S.font === 'Amiri' || S.font === 'Noto Naskh Arabic' ? 'serif' : 'sans-serif') : '';
   const kk = Math.min(1.15, Math.max(0.8, +S.k || 1)), gg = Math.min(1.4, Math.max(0.5, +S.g || 1));
   cv.style.setProperty('--k', kk); cv.style.setProperty('--g', gg); cv.style.setProperty('--lh', gg < 1 ? Math.max(0.88, 0.7 + 0.3 * gg) : 1);
-  const hd = el('div', 'hd');
-  if (S.photo && /^data:image\/jpeg;base64,/.test(S.photo)) { const im = el('img', 'photo'); im.alt = ''; im.src = S.photo; hd.append(im); }
-  const g = el('div', 'grow'); g.append(el('h1', '', str(S.name).trim() || (rtl ? 'اسمك' : 'Your Name')));
-  if (str(S.role).trim()) g.append(el('div', 'role', S.role.trim()));
-  const ct = el('div', 'contact'); [S.phone, S.email, S.city, S.link].map(str).map(s => s.trim()).filter(Boolean).forEach(s => ct.append(el('span', '', s)));
-  g.append(ct); hd.append(g); cv.append(hd);
-  const order = ['summary', 'exp', 'edu', 'skills', 'langs', 'crs'];
-  const body = cv.className === 't-modern' ? el('div', 'body') : cv;
-  order.forEach(k => { const s = section(k, L); if (s) body.append(s); });
-  if (body !== cv) cv.append(body);
+  const ac = /^#[0-9a-f]{6}$/i.test(S.col) ? S.col : '#0a2540';
+  cv.style.setProperty('--ac2', tint(ac, 0.12));
+  const photo = () => { if (S.ph === 'none' || !(S.photo && /^data:image\/jpeg;base64,/.test(S.photo))) return null; const im = el('img', 'photo' + (S.ph === 'square' ? ' sq' : '')); im.alt = ''; im.src = S.photo; return im; };
+  // أيقونات التواصل في القوالب الجديدة (صورة SVG صغيرة، ما تدخل في نص السيرة)
+  const icons = !['modern', 'classic', 'minimal'].includes(tpl), icCol = tpl === 'side' ? '#ffffff' : ac;
+  const contact = () => { const ct = el('div', 'contact'); [['phone', S.phone], ['email', S.email], ['city', S.city], ['link', S.link]].map(([k, v]) => [k, str(v).trim()]).filter(([, v]) => v).forEach(([k, v]) => { const sp = el('span', '', v); if (icons) { const im = document.createElement('img'); im.className = 'cvic'; im.alt = ''; im.src = icon(k, icCol); sp.prepend(im); sp.classList.add('wi'); } ct.append(sp); }); return ct; };
+  const nameBox = () => { const g = el('div', 'grow'); g.append(el('h1', '', str(S.name).trim() || (rtl ? 'اسمك' : 'Your Name'))); if (str(S.role).trim()) g.append(el('div', 'role', S.role.trim())); return g; };
+  if (side) {
+    const sb = el('div', 'side'), mn = el('div', 'main'), ph = photo(); if (ph) sb.append(ph);
+    const sc = el('div', 'sec sec-contact'); sc.append(el('h2', '', L.contact), contact()); sb.append(sc);
+    ['skills', 'langs', 'crs'].forEach(k => { const x = section(k, L); if (x) sb.append(x); });
+    const hd = el('div', 'hd'); hd.append(nameBox()); mn.append(hd);
+    ['summary', 'exp', 'edu'].forEach(k => { const x = section(k, L); if (x) mn.append(x); });
+    cv.append(sb, mn);
+  } else {
+    const hd = el('div', 'hd'), ph = photo(); if (ph) hd.append(ph);
+    const g = nameBox(); g.append(contact()); hd.append(g); cv.append(hd);
+    const body = tpl === 'modern' ? el('div', 'body') : cv;
+    ['summary', 'exp', 'edu', 'skills', 'langs', 'crs'].forEach(k => { const x = section(k, L); if (x) body.append(x); });
+    if (body !== cv) cv.append(body);
+  }
   fit();
 }
 function fit() {

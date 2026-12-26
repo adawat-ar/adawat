@@ -116,8 +116,11 @@ function paintPage(cv, lines, p, photo) {
         for (const [w, col, a, b, ww, hh] of sides) if (w) { x.fillStyle = col; x.fillRect(a, b, ww, hh); }
       }
     }
+    if (el.tagName === 'IMG' && el.complete && el.naturalWidth && !el.classList.contains('photo')) { x.drawImage(el, X, Y, r.width, r.height); continue; }
     if (el.tagName === 'IMG' && el.complete && el.naturalWidth) {
-      x.save(); x.beginPath(); x.ellipse(X + r.width / 2, Y + r.height / 2, r.width / 2, r.height / 2, 0, 0, Math.PI * 2); x.clip(); x.drawImage(el, X, Y, r.width, r.height); x.restore();
+      // دائرة أو مربع بزوايا حسب شكل الصورة
+      const pr = cs.borderTopLeftRadius, round = /%/.test(pr) || parseFloat(pr) >= r.width / 2 - 1;
+      x.save(); x.beginPath(); if (round) x.ellipse(X + r.width / 2, Y + r.height / 2, r.width / 2, r.height / 2, 0, 0, Math.PI * 2); else roundRect(x, X, Y, r.width, r.height, parseFloat(pr) || 0); x.clip(); x.drawImage(el, X, Y, r.width, r.height); x.restore();
       const b = parseFloat(cs.borderTopWidth) || 0; if (b) { x.strokeStyle = cs.borderTopColor; x.lineWidth = b; x.beginPath(); x.ellipse(X + r.width / 2, Y + r.height / 2, r.width / 2 - b / 2, r.height / 2 - b / 2, 0, 0, Math.PI * 2); x.stroke(); }
     }
     if (el.tagName === 'LI') { // نقطة القائمة
