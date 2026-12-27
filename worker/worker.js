@@ -1110,7 +1110,7 @@ async function handle(req, env, ctx, h, rq) {
       if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
-      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, system: sys, messages: [{ role: 'user', content: user }] }, a, h, 'seera claude error');
+      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, thinking: { type: 'disabled' }, system: sys, messages: [{ role: 'user', content: user }] }, a, h, 'seera claude error');
       if (up.res) return up.res;
       const data = await upJson(up.r, a, 'seera');
       if (!data) return json({ error: 'ai' }, 502, h);
