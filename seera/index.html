@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zBOv6UWu0+Ckn5b3i5DmPd67F2mxjgLBTijO1U40xws=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-iwktFcMFv+RZk0ZigGOkT19Jr/YrEllxkB8KHiYRQVY=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9sljmLki/C5lAknGPmc43S4/Ri7pDPODpqLo06x0v4s=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-PvLsG7IUs/t7EpKB0anlFWAj6SmOaiMyLL3ZBf1Ii40=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إنشاء سيرة ذاتية بالذكاء الاصطناعي مجاناً بالعربي والإنجليزي PDF وWord | أدوات</title>
@@ -42,6 +42,11 @@
 .sv-more .shead{margin-top:8px}.chip.cc{position:relative;overflow:hidden}.chip.cc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.chip.cc i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-inline-end:6px;border:1px solid var(--line)}
 .cvd .letter{padding-top:calc(10px*var(--g,1))}.cvd .letter p{margin:0 0 calc(14px*var(--g,1));line-height:calc(1.9*var(--lh,1));font-size:calc(14.5px*var(--k,1));white-space:pre-line}.cvd .letter .ldate{color:#57606a;margin-bottom:calc(20px*var(--g,1))}
 .cvd.t-modern .body .letter{padding-top:0}.sv-lrow{flex-wrap:wrap}#lwrap{margin-top:12px}
+.sv-h3{font-size:15px;margin:16px 0 4px}.sv-drow{flex-wrap:wrap}
+#dlist .drow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}#dlist .drow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-score{font-weight:700;font-size:17px;margin:10px 0 6px}.sv-bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.sv-bar i{display:block;height:100%}
+.sv-chk{list-style:none;padding:0;margin:10px 0 0}.sv-chk li{padding:6px 0;border-bottom:1px solid var(--line);line-height:1.6}.sv-chk li b{margin-inline-end:6px}
+.sv-fix{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}.sv-fix del{color:#b42318}.sv-fix ins{color:#067647;text-decoration:none;font-weight:700}
 .sv-xh{display:flex;justify-content:space-between;align-items:center;gap:8px}.sv-xh h2{margin:0}
 #ord .orow2{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#ord .orow2 span{flex:1}#ord .orow2 button{min-width:44px;min-height:40px;padding:0}
 .sv-lvl{margin-top:12px}
@@ -171,6 +176,11 @@
 <div class="sv-form">
 <div class="sv-top"><button id="imp" class="pri">عندك سيرة قديمة؟ ارفعها</button><button id="sample">عبّها بمثال</button><button id="reset">ابدأ من جديد</button><input type="file" id="impf" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>
 <p class="msg" id="impmsg" role="status"></p>
+<details class="sv-more sv-docs" id="docbox"><summary id="docsum">سيرك المحفوظة</summary><p class="hint">تقدر تسوي أكثر من سيرة، مثلاً نسخة لكل وظيفة. كلها محفوظة في جهازك.</p>
+<label><span>اسم هذي السيرة</span><input id="ttl" class="field" maxlength="60" placeholder="مثال: سيرة المحاسبة"></label>
+<div class="row sv-drow"><button id="dnew">سيرة جديدة</button><button id="dcopy">انسخ هذي السيرة</button></div><div id="dlist"></div>
+<h3 class="sv-h3">انقلها لجهاز ثاني</h3><p class="hint">احفظ سيرتك في ملف صغير، وافتحه في جوال أو كمبيوتر ثاني، أو في تطبيق أدوات.</p>
+<div class="row sv-drow"><button id="dsave">احفظها في ملف</button><button id="dopen">افتح ملف سيرة</button></div><input type="file" id="dfile" accept=".json,application/json" hidden><p class="msg" id="dmsg" role="status"></p></details>
 <div class="shead"><b>لغة السيرة</b></div>
 <div class="tabs" id="lang"><button class="tab on" data-l="ar">عربي</button><button class="tab" data-l="en">English</button></div>
 <div class="sv-tr"><button id="tr" class="sv-aib">ترجم سيرتك للإنجليزي</button><small id="trnote"></small></div>
@@ -192,7 +202,7 @@
 </details>
 
 <div class="sv-sec"><h2>بياناتك</h2><div class="fgrid">
-<label><span>الاسم</span><input id="name" class="field" type="text" placeholder="محمد أحمد" autocomplete="off"></label><label><span>المسمى الوظيفي</span><input id="role" class="field" type="text" placeholder="محاسب" autocomplete="off"></label><label><span>الجوال</span><input id="phone" class="field" type="tel" placeholder="05xxxxxxxx" autocomplete="off"></label><label><span>الإيميل</span><input id="email" class="field" type="email" placeholder="name@mail.com" autocomplete="off" dir="ltr"></label><label><span>المدينة</span><input id="city" class="field" type="text" placeholder="الرياض" autocomplete="off"></label><label><span>لينكدإن أو موقع (اختياري)</span><input id="link" class="field" type="text" placeholder="linkedin.com/in/…" autocomplete="off" dir="ltr"></label>
+<label><span>الاسم</span><input id="name" class="field" type="text" placeholder="محمد أحمد" autocomplete="off"></label><label><span>المسمى الوظيفي</span><input id="role" class="field" type="text" placeholder="محاسب" autocomplete="off"></label><label><span>الجوال</span><input id="phone" class="field" type="tel" placeholder="05xxxxxxxx" autocomplete="off"></label><label><span>الإيميل</span><input id="email" class="field" type="email" placeholder="name@mail.com" autocomplete="off" dir="ltr"></label><label><span>المدينة</span><input id="city" class="field" type="text" placeholder="الرياض" autocomplete="off"></label><label><span>لينكدإن أو موقع (اختياري)</span><input id="link" class="field" type="text" placeholder="linkedin.com/in/…" autocomplete="off" dir="ltr"></label><details class="sv-more sv-pers"><summary>معلومات شخصية (اختياري)</summary><p class="hint">كثير من الشركات في الخليج تطلبها. اتركها فاضية إذا ما تبيها تطلع.</p><label><span>الجنسية</span><input id="nat" class="field" type="text" maxlength="60" placeholder="سعودي" autocomplete="off"></label><label><span>تاريخ الميلاد</span><input id="dob" class="field" type="text" maxlength="40" placeholder="30 أغسطس 1993" autocomplete="off"></label><label><span>الحالة الاجتماعية</span><input id="mar" class="field" type="text" maxlength="40" placeholder="أعزب" autocomplete="off"></label></details>
 </div>
 <div class="sv-photo"><img id="pimg" alt="" hidden><label class="btn" for="pf">صورة شخصية (اختياري)</label><input type="file" id="pf" accept="image/*" hidden><button id="pdel" hidden>احذف الصورة</button></div>
 </div>
@@ -209,9 +219,13 @@
 <div class="sv-sec sv-x" data-x="awd" hidden><div class="sv-xh"><h2>الجوائز</h2><button class="del" data-xdel="awd">شيل القسم</button></div><div id="awd"></div><button class="sv-add" data-add="awd">أضف جائزة</button></div>
 <div class="sv-sec sv-x" data-x="ref" hidden><div class="sv-xh"><h2>المراجع</h2><button class="del" data-xdel="ref">شيل القسم</button></div><div id="ref"></div><button class="sv-add" data-add="ref">أضف مرجع</button></div>
 <div class="sv-sec sv-x" data-x="hob" hidden><div class="sv-xh"><h2>الهوايات</h2><button class="del" data-xdel="hob">شيل القسم</button></div><textarea id="hob" aria-label="الهوايات" class="field" maxlength="400" placeholder="مثال: القراءة، السباحة، التصوير"></textarea></div>
-<div class="sv-sec"><h2>أقسام إضافية</h2><p class="hint">اختر القسم اللي تبيه يظهر في سيرتك.</p><div class="chips" id="xadd"><button class="chip" data-xa="proj">+ المشاريع</button><button class="chip" data-xa="vol">+ التطوع</button><button class="chip" data-xa="awd">+ الجوائز</button><button class="chip" data-xa="ref">+ المراجع</button><button class="chip" data-xa="hob">+ الهوايات</button></div>
+<div class="sv-sec sv-x" data-x="cus1" hidden><div class="sv-xh"><h2>قسم باسم من عندك</h2><button class="del" data-xdel="cus1">شيل القسم</button></div><label><span>اسم القسم</span><input id="cus1t" class="field" maxlength="50" placeholder="مثال: العضويات المهنية"></label><div id="cus1"></div><button class="sv-add" data-add="cus1">أضف عنصر</button></div>
+<div class="sv-sec sv-x" data-x="cus2" hidden><div class="sv-xh"><h2>قسم باسم من عندك</h2><button class="del" data-xdel="cus2">شيل القسم</button></div><label><span>اسم القسم</span><input id="cus2t" class="field" maxlength="50" placeholder="مثال: العضويات المهنية"></label><div id="cus2"></div><button class="sv-add" data-add="cus2">أضف عنصر</button></div>
+<div class="sv-sec sv-x" data-x="cus3" hidden><div class="sv-xh"><h2>قسم باسم من عندك</h2><button class="del" data-xdel="cus3">شيل القسم</button></div><label><span>اسم القسم</span><input id="cus3t" class="field" maxlength="50" placeholder="مثال: العضويات المهنية"></label><div id="cus3"></div><button class="sv-add" data-add="cus3">أضف عنصر</button></div>
+<div class="sv-sec"><h2>أقسام إضافية</h2><p class="hint">اختر القسم اللي تبيه يظهر في سيرتك.</p><div class="chips" id="xadd"><button class="chip" data-xa="proj">+ المشاريع</button><button class="chip" data-xa="vol">+ التطوع</button><button class="chip" data-xa="awd">+ الجوائز</button><button class="chip" data-xa="ref">+ المراجع</button><button class="chip" data-xa="hob">+ الهوايات</button><button class="chip" data-xa="cus">+ قسم باسم من عندك</button></div>
 <details class="sv-more" id="ordbox"><summary>ترتيب الأقسام</summary><p class="hint">رتب الأقسام بالأسهم. مثلاً الخريج يحط التعليم قبل الخبرات.</p><div id="ord"></div></details>
 <label class="opt sv-lvl"><input type="checkbox" id="lvl"> اعرض مستوى اللغات بنقاط</label></div>
+<div class="sv-sec sv-check"><h2>افحص سيرتك</h2><p class="hint">نقول لك وش ينقص سيرتك، وندقق الإملاء، بدون ما تلصق إعلان وظيفة.</p><div class="row"><button class="pri" id="chk">افحص</button><button id="spell">دقق الإملاء</button></div><p class="msg" id="cmsg" role="status"></p><div id="cres" hidden></div><div id="sres" hidden></div></div>
 <div class="sv-sec sv-match"><h2>طابق سيرتك مع وظيفة</h2><p class="hint">الصق إعلان الوظيفة اللي بتقدم عليها، ونقول لك وش يطلبون وموجود في سيرتك، ووش ناقص، ونقترح لك نبذة تناسبها.</p><textarea id="ad" class="field" maxlength="6000" aria-label="إعلان الوظيفة" placeholder="الصق نص إعلان الوظيفة هنا (المهام والمتطلبات)"></textarea><div class="row"><button class="pri" id="match">طابق</button></div><p class="msg" id="mmsg" role="status"></p><div id="mres" hidden></div></div>
 <div class="sv-sec sv-letter"><h2>خطاب التقديم</h2><p class="hint">نكتب لك خطاب تقديم من سيرتك. وإذا لصقت إعلان الوظيفة في «طابق سيرتك مع وظيفة»، نخليه مناسب لها.</p>
 <label class="lab" for="lco">الجهة اللي بتقدم لها (اختياري)</label><input id="lco" class="field" maxlength="120" placeholder="مثال: شركة الأفق">
@@ -223,10 +237,10 @@
 </div>
 
 <div class="sv-prev">
-<div class="sv-ptitle"><b>المعاينة</b><span class="sv-dl2"><button id="docx">نزّل Word</button><button class="pri" id="pdf">نزّل PDF</button></span></div>
+<div class="sv-ptitle"><b>المعاينة</b><span class="sv-dl2"><button id="png">نزّل صورة</button><button id="docx">نزّل Word</button><button class="pri" id="pdf">نزّل PDF</button></span></div>
 <div class="sv-fit"><button id="fit1">خلها صفحة وحدة</button><small id="pages"></small></div><p class="msg" id="fitmsg" role="status"></p>
 <div class="sv-wrap" id="wrap"><div class="sv-scale" id="scale"><div id="cv"></div></div></div>
-<div class="row"><button class="pri" id="pdf2">نزّل PDF</button><button id="docx2">نزّل Word</button></div><p class="hint sv-wordh">نسخة Word بعمود واحد وبدون صورة، أنسب لمواقع التوظيف اللي تطلب Word وأنظمة فرز السير.</p>
+<div class="row"><button class="pri" id="pdf2">نزّل PDF</button><button id="docx2">نزّل Word</button><button id="png2">نزّل صورة</button></div><p class="hint sv-wordh">نسخة Word بعمود واحد وبدون صورة، أنسب لمواقع التوظيف اللي تطلب Word وأنظمة فرز السير.</p>
 </div>
 </div>
 <div class="msg" id="msg"></div>
@@ -238,7 +252,7 @@
 <script src="../assets/lib/jszip.min.js"></script>
 <script type="module">
 import { $, say, download, loadPdfJs } from '../common.js?v=76';
-import { makePdf } from './pdf.js?v=75';
+import { makePdf, makeImages } from './pdf.js?v=76';
 import { makeDocx } from './docx.js?v=1';
 // ai.js يتحمل بـ import() مثل باقي أدوات الذكاء: لو ما وصل، السيرة نفسها تشتغل عادي
 const AI_MSG = { limit: 'وصلت حد الاستخدام بالساعة، جرب بعد شوي.', daily: 'وصلت الحد اليومي لجهازك أو شبكتك، يتجدد الساعة ٣ الفجر بتوقيت السعودية.', off: 'الذكاء الاصطناعي واقف لين الساعة ٣ الفجر بتوقيت السعودية (خلص رصيد اليوم).', busy: 'الخدمة مشغولة الحين، جرب بعد دقيقة.', human: 'ما قدرت أتحقق إنك مو برنامج آلي، حدّث الصفحة وجرب مرة ثانية.' };
@@ -253,15 +267,15 @@ async function ai(body) {
   return d;
 }
 {
-const FIELDS = {"proj": [["title", "اسم المشروع", "تطبيق حجز مواعيد"], ["org", "الجهة أو الرابط (اختياري)", "github.com/…"], ["to", "السنة", "2024"], ["desc", "وش سويت فيه؟ (كل نقطة في سطر)", ""]], "vol": [["title", "الدور", "منظم"], ["org", "الجهة", "جمعية …"], ["from", "من", "2022"], ["to", "إلى", "2023"], ["desc", "تفاصيل (اختياري)", ""]], "awd": [["title", "اسم الجائزة", "الموظف المثالي"], ["org", "الجهة", "شركة …"], ["to", "السنة", "2023"]], "ref": [["title", "الاسم", "أ. خالد محمد"], ["org", "المسمى والجهة", "مدير المبيعات - شركة …"], ["desc", "الجوال أو الإيميل", "05xxxxxxxx"]], "exp": [["title", "المسمى", "محاسب"], ["org", "الجهة", "شركة …"], ["from", "من", "2020"], ["to", "إلى", "2024"], ["desc", "وش سويت؟ (كل إنجاز في سطر)", ""]], "edu": [["title", "الشهادة", "بكالوريوس محاسبة"], ["org", "الجامعة أو المعهد", "جامعة …"], ["from", "من", "2014"], ["to", "إلى", "2019"], ["desc", "تفاصيل (اختياري)", "المعدل 4.2 من 5"]], "crs": [["title", "اسم الدورة أو الشهادة", "مهارات العرض والتقديم"], ["org", "الجهة", "معهد …"], ["to", "السنة", "2023"]]};
+const FIELDS = {"cus1": [["title", "العنوان", "عضو الهيئة السعودية للمهندسين"], ["org", "الجهة أو التفاصيل (اختياري)", ""], ["to", "السنة (اختياري)", "2024"], ["desc", "تفاصيل (اختياري، كل نقطة في سطر)", ""]], "proj": [["title", "اسم المشروع", "تطبيق حجز مواعيد"], ["org", "الجهة أو الرابط (اختياري)", "github.com/…"], ["to", "السنة", "2024"], ["desc", "وش سويت فيه؟ (كل نقطة في سطر)", ""]], "vol": [["title", "الدور", "منظم"], ["org", "الجهة", "جمعية …"], ["from", "من", "2022"], ["to", "إلى", "2023"], ["desc", "تفاصيل (اختياري)", ""]], "awd": [["title", "اسم الجائزة", "الموظف المثالي"], ["org", "الجهة", "شركة …"], ["to", "السنة", "2023"]], "ref": [["title", "الاسم", "أ. خالد محمد"], ["org", "المسمى والجهة", "مدير المبيعات - شركة …"], ["desc", "الجوال أو الإيميل", "05xxxxxxxx"]], "exp": [["title", "المسمى", "محاسب"], ["org", "الجهة", "شركة …"], ["from", "من", "2020"], ["to", "إلى", "2024"], ["desc", "وش سويت؟ (كل إنجاز في سطر)", ""]], "edu": [["title", "الشهادة", "بكالوريوس محاسبة"], ["org", "الجامعة أو المعهد", "جامعة …"], ["from", "من", "2014"], ["to", "إلى", "2019"], ["desc", "تفاصيل (اختياري)", "المعدل 4.2 من 5"]], "crs": [["title", "اسم الدورة أو الشهادة", "مهارات العرض والتقديم"], ["org", "الجهة", "معهد …"], ["to", "السنة", "2023"]]};
 const KEY = 'adawat-seera-1';
 const T = {
-  ar: { summary: 'نبذة', exp: 'الخبرات', edu: 'التعليم', skills: 'المهارات', langs: 'اللغات', crs: 'الدورات والشهادات', proj: 'المشاريع', vol: 'التطوع', awd: 'الجوائز', ref: 'المراجع', hob: 'الهوايات', contact: 'التواصل', now: 'حتى الآن' },
-  en: { summary: 'Summary', exp: 'Experience', edu: 'Education', skills: 'Skills', langs: 'Languages', crs: 'Certifications', proj: 'Projects', vol: 'Volunteering', awd: 'Awards', ref: 'References', hob: 'Interests', contact: 'Contact', now: 'Present' },
+  ar: { summary: 'نبذة', exp: 'الخبرات', edu: 'التعليم', skills: 'المهارات', langs: 'اللغات', crs: 'الدورات والشهادات', proj: 'المشاريع', vol: 'التطوع', awd: 'الجوائز', ref: 'المراجع', hob: 'الهوايات', pers: 'معلومات شخصية', nat: 'الجنسية', dob: 'تاريخ الميلاد', mar: 'الحالة الاجتماعية', cus: 'قسم إضافي', contact: 'التواصل', now: 'حتى الآن' },
+  en: { summary: 'Summary', exp: 'Experience', edu: 'Education', skills: 'Skills', langs: 'Languages', crs: 'Certifications', proj: 'Projects', vol: 'Volunteering', awd: 'Awards', ref: 'References', hob: 'Interests', pers: 'Personal details', nat: 'Nationality', dob: 'Date of birth', mar: 'Marital status', cus: 'Additional', contact: 'Contact', now: 'Present' },
 };
 let S = { lang: 'ar', tpl: 'modern', col: '#0a2540', font: 'auto', k: 1, g: 1, ph: 'circle', extra: [], order: [], lvl: false, hob: '', name: '', role: '', phone: '', email: '', city: '', link: '', photo: '', summary: '', skills: '', langs: '', exp: [{}], edu: [{}], crs: [] };
 try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') S = Object.assign(S, o); } catch (e) {}
-const LK = ['exp', 'edu', 'crs', 'proj', 'vol', 'awd', 'ref'], XK = ['proj', 'vol', 'awd', 'ref', 'hob'], ALLK = ['summary', 'exp', 'edu', 'skills', 'langs', 'crs', 'proj', 'vol', 'awd', 'ref', 'hob'];
+const LK = ['exp', 'edu', 'crs', 'proj', 'vol', 'awd', 'ref', 'cus1', 'cus2', 'cus3'], XK = ['proj', 'vol', 'awd', 'ref', 'hob', 'cus1', 'cus2', 'cus3'], ALLK = ['summary', 'exp', 'edu', 'skills', 'langs', 'crs', 'proj', 'vol', 'awd', 'ref', 'hob', 'cus1', 'cus2', 'cus3', 'pers'];
 LK.forEach(k => { if (!Array.isArray(S[k])) S[k] = []; S[k] = S[k].filter(x => x && typeof x === 'object').slice(0, 30); });
 if (!Array.isArray(S.extra)) S.extra = []; S.extra = S.extra.filter(k => XK.includes(k));
 if (!Array.isArray(S.order)) S.order = []; S.order = S.order.filter(k => ALLK.includes(k)); ALLK.forEach(k => { if (!S.order.includes(k)) S.order.push(k); });
@@ -271,9 +285,10 @@ let saveT = null;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { say($('msg'), 'ما قدرت أحفظ في جهازك، يمكن الصورة كبيرة', true); } }, 300); };
 
 // ---- النموذج
-const SIMPLE = ['name', 'role', 'phone', 'email', 'city', 'link', 'summary', 'skills', 'langs', 'hob'];
+const SIMPLE = ['name', 'role', 'phone', 'email', 'city', 'link', 'summary', 'skills', 'langs', 'hob', 'nat', 'dob', 'mar', 'cus1t', 'cus2t', 'cus3t'];
 SIMPLE.forEach(k => { $(k).value = str(S[k]); $(k).addEventListener('input', () => { S[k] = $(k).value; render(); save(); }); });
-const ITEMN = { exp: 'خبرة', edu: 'تعليم', crs: 'دورة', proj: 'مشروع', vol: 'عمل تطوعي', awd: 'جائزة', ref: 'مرجع' };
+FIELDS.cus2 = FIELDS.cus3 = FIELDS.cus1;
+const ITEMN = { cus1: 'عنصر', cus2: 'عنصر', cus3: 'عنصر', exp: 'خبرة', edu: 'تعليم', crs: 'دورة', proj: 'مشروع', vol: 'عمل تطوعي', awd: 'جائزة', ref: 'مرجع' };
 // التاريخ: يوم وشهر اختياريين + سنة. يتخزن 2020 أو 2020-03 أو 2020-03-15
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const pad = n => String(n).padStart(2, '0');
@@ -380,20 +395,20 @@ showPhoto();
 // ---- الأقسام الإضافية وترتيب الأقسام
 function showX() {
   document.querySelectorAll('.sv-x').forEach(d => { d.hidden = !S.extra.includes(d.dataset.x); });
-  document.querySelectorAll('#xadd [data-xa]').forEach(b => { b.hidden = S.extra.includes(b.dataset.xa); });
+  document.querySelectorAll('#xadd [data-xa]').forEach(b => { b.hidden = b.dataset.xa === 'cus' ? ['cus1', 'cus2', 'cus3'].every(x => S.extra.includes(x)) : S.extra.includes(b.dataset.xa); });
   $('xadd').hidden = XK.every(k => S.extra.includes(k));
   buildOrd();
 }
-$('xadd').addEventListener('click', e => { const b = e.target.closest('[data-xa]'); if (!b) return; const k = b.dataset.xa; if (!S.extra.includes(k)) S.extra.push(k); if (LK.includes(k) && !S[k].length) { S[k].push({}); buildList(k); } showX(); render(); save(); const sec = document.querySelector('.sv-x[data-x="' + k + '"]'); sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); const f = sec.querySelector('input,textarea'); if (f) f.focus({ preventScroll: true }); });
+$('xadd').addEventListener('click', e => { const b = e.target.closest('[data-xa]'); if (!b) return; let k = b.dataset.xa; if (k === 'cus') { k = ['cus1', 'cus2', 'cus3'].find(x => !S.extra.includes(x)); if (!k) return; } if (!S.extra.includes(k)) S.extra.push(k); if (LK.includes(k) && !S[k].length) { S[k].push({}); buildList(k); } showX(); render(); save(); const sec = document.querySelector('.sv-x[data-x="' + k + '"]'); sec.scrollIntoView({ behavior: 'smooth', block: 'center' }); const f = sec.querySelector('input,textarea'); if (f) f.focus({ preventScroll: true }); });
 document.querySelectorAll('[data-xdel]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.xdel; S.extra = S.extra.filter(x => x !== k); showX(); render(); save(); }));
 function buildOrd() {
-  const box = $('ord'), L = T.ar, ks = S.order.filter(k => !XK.includes(k) || S.extra.includes(k)); box.textContent = '';
+  const box = $('ord'), L = Object.assign({}, T.ar, { cus1: str(S.cus1t).trim() || 'قسم إضافي 1', cus2: str(S.cus2t).trim() || 'قسم إضافي 2', cus3: str(S.cus3t).trim() || 'قسم إضافي 3' }), ks = S.order.filter(k => (!XK.includes(k) || S.extra.includes(k)) && (k !== 'pers' || hasPers())); box.textContent = '';
   ks.forEach((k, i) => { const r = document.createElement('div'); r.className = 'orow2'; const n = document.createElement('span'); n.textContent = L[k];
     const up = document.createElement('button'); up.type = 'button'; up.textContent = '↑'; up.setAttribute('aria-label', 'طلّع ' + L[k] + ' فوق'); up.disabled = i === 0; up.dataset.mv = k; up.dataset.d = -1;
     const dn = document.createElement('button'); dn.type = 'button'; dn.textContent = '↓'; dn.setAttribute('aria-label', 'نزّل ' + L[k] + ' تحت'); dn.disabled = i === ks.length - 1; dn.dataset.mv = k; dn.dataset.d = 1;
     r.append(n, up, dn); box.append(r); });
 }
-$('ord').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (!b) return; const ks = S.order.filter(k => !XK.includes(k) || S.extra.includes(k)), i = ks.indexOf(b.dataset.mv), j = i + +b.dataset.d; if (j < 0 || j >= ks.length) return;
+$('ord').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (!b) return; const ks = S.order.filter(k => (!XK.includes(k) || S.extra.includes(k)) && (k !== 'pers' || hasPers())), i = ks.indexOf(b.dataset.mv), j = i + +b.dataset.d; if (j < 0 || j >= ks.length) return;
   const a = S.order.indexOf(ks[i]), c = S.order.indexOf(ks[j]); [S.order[a], S.order[c]] = [S.order[c], S.order[a]]; buildOrd(); render(); save(); const nb = $('ord').querySelector('[data-mv="' + b.dataset.mv + '"][data-d="' + b.dataset.d + '"]'); if (nb && !nb.disabled) nb.focus(); });
 $('lvl').checked = !!S.lvl; $('lvl').addEventListener('change', e => { S.lvl = e.target.checked; render(); save(); });
 showX();
@@ -432,7 +447,8 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const lines = t => str(t).split(/\n+/).map(s => s.replace(/^[\s•\-–*·]+/, '').trim()).filter(Boolean);
 const list = t => str(t).split(/[\n،,]+/).map(s => s.trim()).filter(Boolean);
 const has = o => o && Object.entries(o).some(([k, v]) => k !== 'now' && str(v).trim());
-const SIDEK = ['skills', 'langs', 'crs', 'awd', 'hob'];
+const SIDEK = ['skills', 'langs', 'crs', 'awd', 'hob', 'pers'];
+function hasPers() { return ['nat', 'dob', 'mar'].some(k => str(S[k]).trim()); }
 const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * a + 255 * (1 - a))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); };
 const ICONS = { phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>', email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', city: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>' };
 const icon = (k, col) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[k] + '</svg>');
@@ -441,7 +457,8 @@ const level = t => { const m = /[:：\-–]\s*(.+)$/.exec(t); if (!m) return 0; 
   if (/(الأم|اللغة الأم|native|mother)/.test(v)) return 5; if (/(ممتاز|طلاقة|fluent|excellent|advanced|متقدم)/.test(v)) return 5; if (/(جيد جد|very good|upper)/.test(v)) return 4;
   if (/(جيد|good|intermediate|متوسط)/.test(v)) return 3; if (/(مقبول|basic|beginner|مبتدئ|elementary)/.test(v)) return 2; return 0; };
 function section(key, L) {
-  const box = el('div', 'sec sec-' + key), h = el('h2', '', L[key]);
+  const box = el('div', 'sec sec-' + key), h = el('h2', '', /^cus\d$/.test(key) ? (str(S[key + 't']).trim() || L.cus) : L[key]);
+  if (key === 'pers') { const xs = ['nat', 'dob', 'mar'].filter(k => str(S[k]).trim()); if (!xs.length) return null; const u = el('ul', 'pers'); xs.forEach(k => u.append(el('li', '', L[k] + ': ' + str(S[k]).trim()))); box.append(h, u); return box; }
   if (key === 'summary') { if (!str(S.summary).trim()) return null; box.append(h, el('p', '', S.summary.trim())); return box; }
   if (key === 'skills') { const xs = list(S.skills); if (!xs.length) return null; const t = el('div', 'tags'); xs.forEach(x => t.append(el('span', '', x))); box.append(h, t); return box; }
   if (key === 'langs') { const xs = lines(S.langs); if (!xs.length) return null; const u = el('ul'); xs.forEach(x => { const li = el('li', '', x); const n = S.lvl ? level(x) : 0; if (n) { const lv = document.createElement('span'); lv.className = 'lv'; for (let i = 1; i <= 5; i++) { const d = document.createElement('i'); if (i <= n) d.className = 'f'; lv.append(d); } li.append(lv); } u.append(li); }); box.append(h, u); return box; }
@@ -536,7 +553,7 @@ async function toPdf() {
 $('pdf').addEventListener('click', toPdf); $('pdf2').addEventListener('click', toPdf);
 
 // ---- نسختين: عربي وإنجليزي. الترجمة تحفظ النسخة الحالية، والتبويب يبدّل بينهم
-const TXT = ['name', 'role', 'city', 'summary', 'skills', 'langs', 'hob'], LISTS = LK;
+const TXT = ['name', 'role', 'city', 'summary', 'skills', 'langs', 'hob', 'nat', 'mar', 'cus1t', 'cus2t', 'cus3t'], LISTS = LK;
 const snap = () => { const o = {}; [...TXT, 'phone', 'email', 'link'].forEach(k => o[k] = str(S[k])); LISTS.forEach(k => o[k] = JSON.parse(JSON.stringify(S[k]))); return o; };
 const load = o => { Object.keys(o).forEach(k => { if (TXT.includes(k) || ['phone', 'email', 'link'].includes(k)) S[k] = str(o[k]); else if (LISTS.includes(k) && Array.isArray(o[k])) S[k] = o[k]; }); refill(); };
 function refill() { SIMPLE.forEach(k => $(k).value = str(S[k])); LISTS.forEach(buildList); render(); save(); trLabel(); }
@@ -645,7 +662,7 @@ $('impf').addEventListener('change', async e => {
     ['name', 'role', 'phone', 'email', 'city', 'link'].forEach(k => S[k] = clip(o[k], 120)); S.summary = clip(o.summary, 1200); S.skills = clip(o.skills, 1000); S.langs = clip(o.langs, 400);
     const items = (a, k) => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object').slice(0, 30).map(x => ({ title: clip(x.title, 120), org: clip(x.org, 120), from: dateOk(x.from), to: x.now ? '' : dateOk(x.to), now: k === 'exp' && !!x.now, desc: clip(x.desc, 1500) }));
     S.exp = items(o.exp, 'exp'); S.edu = items(o.edu, 'edu'); S.crs = items(o.crs, 'crs');
-    ['proj', 'vol', 'awd', 'ref'].forEach(k => S[k] = items(o[k], k)); S.hob = clip(o.hob, 400); S.extra = XK.filter(k => k === 'hob' ? !!S.hob.trim() : S[k].some(has)); showX();
+    ['proj', 'vol', 'awd', 'ref'].forEach(k => S[k] = items(o[k], k)); S.hob = clip(o.hob, 400); ['nat', 'dob', 'mar'].forEach(k => S[k] = clip(o[k], 60)); ['cus1', 'cus2', 'cus3'].forEach(k => { S[k] = []; S[k + 't'] = ''; }); S.extra = XK.filter(k => k === 'hob' ? !!S.hob.trim() : S[k].some(has)); showX();
     if (!S.exp.length) S.exp = [{}]; if (!S.edu.length) S.edu = [{}];
     setLangTabs(); refill(); say($('trmsg'), ''); $('mres').hidden = true;
     say($('impmsg'), 'تم ✓ عبّينا سيرتك من الملف. راجع كل خانة، وصلّح اللي ما ضبط.');
@@ -699,7 +716,8 @@ function wordModel() {
     else if (k === 'skills') { if (list(S.skills).length) sections.push({ title: L.skills, list: list(S.skills) }); }
     else if (k === 'langs') { if (lines(S.langs).length) sections.push({ title: L.langs, lines: lines(S.langs) }); }
     else if (k === 'hob') { if (list(S.hob).length) sections.push({ title: L.hob, list: list(S.hob) }); }
-    else { const it = (S[k] || []).filter(has); if (it.length) sections.push({ title: L[k], items: it.map(x => item(x, k === 'exp' || k === 'edu' || k === 'vol')) }); } }
+    else if (k === 'pers') { const xs = ['nat', 'dob', 'mar'].filter(f => str(S[f]).trim()).map(f => L[f] + ': ' + str(S[f]).trim()); if (xs.length) sections.push({ title: L.pers, lines: xs }); }
+    else { const it = (S[k] || []).filter(has); if (it.length) sections.push({ title: /^cus\d$/.test(k) ? (str(S[k + 't']).trim() || L.cus) : L[k], items: it.map(x => item(x, k === 'exp' || k === 'edu' || k === 'vol')) }); } }
   return { rtl, name: str(S.name).trim(), role: str(S.role).trim(), contact: [S.phone, S.email, S.city, S.link].map(str).map(x => x.trim()).filter(Boolean), sections };
 }
 async function toWord() {
@@ -756,6 +774,122 @@ $('lcopy').addEventListener('click', async () => { try { await navigator.clipboa
 addEventListener('resize', () => { if (!$('lbox').hidden) drawLetter(); });
 drawLetter();
 
+// ---- أكثر من سيرة: الحالية في KEY، والباقي في DOCS. التبديل يحفظ ويعيد تحميل الصفحة
+const DOCS = 'adawat-seera-docs', newId = () => Math.random().toString(36).slice(2, 10);
+const readDocs = () => { try { const a = JSON.parse(localStorage.getItem(DOCS) || '[]'); return Array.isArray(a) ? a.filter(d => d && typeof d === 'object' && d.id && d.data && typeof d.data === 'object') : []; } catch (e) { return []; } };
+const writeDocs = a => { try { localStorage.setItem(DOCS, JSON.stringify(a)); return true; } catch (e) { say($('dmsg'), 'ما فيه مساحة كافية في المتصفح. احذف سيرة قديمة وجرب.', true); return false; } };
+if (!S.id) S.id = newId();
+const docTitle = d => str(d.ttl).trim() || str(d.role).trim() || str(d.name).trim() || 'سيرة بدون اسم';
+function switchTo(next) {
+  const a = readDocs().filter(d => d.id !== next.id && d.id !== S.id);
+  a.unshift({ id: S.id, t: Date.now(), data: JSON.parse(JSON.stringify(S)) });
+  if (!writeDocs(a)) return;
+  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) { say($('dmsg'), 'ما قدرت أحفظ، المساحة ممتلئة', true); return; }
+  location.reload();
+}
+function drawDocs() {
+  const a = readDocs().filter(d => d.id !== S.id), box = $('dlist'); box.textContent = '';
+  $('docsum').textContent = 'سيرك المحفوظة' + (a.length ? ' (' + (a.length + 1) + ')' : '');
+  a.forEach(d => { const r = document.createElement('div'); r.className = 'drow'; const n = document.createElement('span'); n.textContent = docTitle(d.data);
+    const op = document.createElement('button'); op.textContent = 'افتحها'; op.addEventListener('click', () => switchTo(d.data));
+    const del = document.createElement('button'); del.className = 'del'; del.textContent = 'احذف'; del.addEventListener('click', () => { if (!confirm('تحذف «' + docTitle(d.data) + '»؟ ما تقدر ترجعها.')) return; writeDocs(readDocs().filter(x => x.id !== d.id)); drawDocs(); });
+    r.append(n, op, del); box.append(r); });
+}
+$('ttl').value = str(S.ttl); $('ttl').addEventListener('input', () => { S.ttl = $('ttl').value; save(); });
+const full = () => { if (readDocs().filter(d => d.id !== S.id).length >= 9) { say($('dmsg'), 'وصلت 10 سير، احذف وحدة قديمة أول', true); return true; } return false; };
+$('dnew').addEventListener('click', () => { if (full()) return; switchTo({ id: newId(), lang: S.lang, tpl: S.tpl, col: S.col, font: S.font, k: S.k, g: S.g, ph: S.ph, exp: [{}], edu: [{}] }); });
+$('dcopy').addEventListener('click', () => { if (full()) return; const c = JSON.parse(JSON.stringify(S)); c.id = newId(); c.ttl = docTitle(S) + ' (نسخة)'; switchTo(c); });
+// ملف السيرة: JSON فيه البيانات بس، ويمر على نفس التنظيف لما ينفتح
+$('dsave').addEventListener('click', () => { const o = JSON.parse(JSON.stringify(S)); delete o.ver; delete o.id; const name = (str(S.name).trim() || 'سيرتي').replace(/[\\/:*?"<>|]/g, '');
+  download(new Blob([JSON.stringify({ adawat: 'seera', v: 1, cv: o })], { type: 'application/json' }), name + '.seera.json'); say($('dmsg'), 'تم ✓ افتح الملف في الجهاز الثاني من «افتح ملف سيرة».'); });
+$('dopen').addEventListener('click', () => $('dfile').click());
+$('dfile').addEventListener('change', async () => { const f = $('dfile').files[0]; $('dfile').value = ''; if (!f) return;
+  let cv;
+  try { if (f.size > 3e6) throw 0; const o = JSON.parse(await f.text()); if (!o || o.adawat !== 'seera' || !o.cv || typeof o.cv !== 'object' || Array.isArray(o.cv)) throw 0; cv = o.cv; }
+  catch (e) { say($('dmsg'), 'هذا مو ملف سيرة من أدوات', true); return; }
+  cv.id = newId(); cv.ver = {}; if (typeof cv.photo !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cv.photo) || cv.photo.length > 400000) cv.photo = '';
+  if (full()) return;
+  if (!confirm('نفتح السيرة اللي في الملف؟ سيرتك الحالية تبقى محفوظة في «سيرك المحفوظة».')) return; switchTo(cv); });
+drawDocs();
+
+// ---- فحص السيرة (في المتصفح، بدون ذكاء)
+const words = t => str(t).trim().split(/\s+/).filter(Boolean).length;
+$('chk').addEventListener('click', () => {
+  const R = [], add = (ok, w, good, bad) => R.push({ ok, w, t: ok ? good : bad });
+  add(!!str(S.name).trim(), 8, 'الاسم موجود', 'اكتب اسمك');
+  add(!!str(S.role).trim(), 6, 'المسمى الوظيفي موجود', 'اكتب مسماك الوظيفي تحت اسمك، أول شي يشوفه اللي يقرا');
+  add(!!str(S.phone).trim(), 6, 'رقم الجوال موجود', 'أضف رقم جوالك');
+  add(EMAIL.test(str(S.email).trim()), 6, 'الإيميل صحيح', str(S.email).trim() ? 'الإيميل شكله مو صحيح' : 'أضف إيميلك');
+  add(!!str(S.city).trim(), 3, 'المدينة موجودة', 'أضف مدينتك');
+  const sw = words(S.summary);
+  add(sw >= 15 && sw <= 80, 10, 'النبذة طولها مناسب', !sw ? 'أضف نبذة: جملتين عنك وعن خبرتك' : sw < 15 ? 'النبذة قصيرة، خلها جملتين أو ثلاث' : 'النبذة طويلة (' + sw + ' كلمة)، خلها أقل من 80 كلمة');
+  const ex = S.exp.filter(has), ed = S.edu.filter(has);
+  add(ex.length + ed.length > 0, 12, 'فيه خبرات أو تعليم', 'أضف خبراتك أو تعليمك');
+  if (ex.length) {
+    add(ex.every(x => str(x.title).trim() && str(x.org).trim()), 6, 'كل خبرة فيها المسمى والجهة', 'فيه خبرة ناقصها المسمى أو الجهة');
+    add(ex.every(x => str(x.from).trim() && (x.now || str(x.to).trim())), 6, 'كل خبرة فيها تاريخ', 'فيه خبرة ناقصها التاريخ');
+    add(ex.every(x => lines(x.desc).length >= 2), 8, 'كل خبرة فيها نقاط عن شغلك', 'اكتب نقطتين أو أكثر عن وش سويت في كل خبرة');
+    add(ex.some(x => /[0-9٠-٩]/.test(str(x.desc))), 6, 'فيه أرقام في إنجازاتك', 'حط أرقام في إنجازاتك إذا عندك (مثل: رفعت المبيعات 20٪، أدرت فريق من 5)، تفرق كثير');
+    add(ex.every(x => lines(x.desc).every(l => words(l) <= 30)), 4, 'النقاط قصيرة وواضحة', 'فيه نقاط طويلة، خل كل نقطة سطر واحد تقريباً');
+  }
+  const sk = list(S.skills).length;
+  add(sk >= 5, 8, 'المهارات كافية', sk ? 'مهاراتك قليلة (' + sk + ')، خلها 5 أو أكثر' : 'أضف مهاراتك');
+  add(lines(S.langs).length > 0, 4, 'اللغات موجودة', 'أضف اللغات اللي تعرفها');
+  const pg = Math.max(1, Math.ceil(($('cv').offsetHeight - 2) / 1123));
+  add(pg <= 2, 7, 'طولها ' + (pg === 1 ? 'صفحة وحدة' : 'صفحتين'), 'السيرة ' + pg + ' صفحات، الأفضل صفحة أو صفحتين');
+  const pr = problems(); add(!pr.length, 4, 'التواريخ مرتبة', pr.join('، و'));
+  const tot = R.reduce((a, r) => a + r.w, 0), got = R.reduce((a, r) => a + (r.ok ? r.w : 0), 0), sc = Math.round(got * 100 / tot);
+  const box = $('cres'); box.textContent = ''; box.hidden = false;
+  const col = sc >= 85 ? '#16a34a' : sc >= 60 ? '#d97706' : '#dc2626';
+  const h = document.createElement('div'); h.className = 'sv-score'; h.textContent = 'درجة سيرتك ' + sc + ' من 100 · ' + (sc >= 85 ? 'ممتازة' : sc >= 60 ? 'زينة، تقدر تحسنها' : 'تحتاج شغل');
+  const bar = document.createElement('div'); bar.className = 'sv-bar'; const bi = document.createElement('i'); bi.style.width = sc + '%'; bi.style.background = col; bar.append(bi);
+  const ul = rs => { const u = document.createElement('ul'); u.className = 'sv-chk'; rs.forEach(r => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = r.ok ? '✓' : '✗'; b.style.color = r.ok ? '#16a34a' : '#dc2626'; li.append(b, document.createTextNode(r.t)); u.append(li); }); return u; };
+  const bad = R.filter(r => !r.ok).sort((a, b) => b.w - a.w), good = R.filter(r => r.ok);
+  box.append(h, bar); if (bad.length) box.append(ul(bad));
+  const dt = document.createElement('details'); dt.className = 'sv-more'; const sm = document.createElement('summary'); sm.textContent = 'اللي ضابط (' + good.length + ')'; dt.append(sm, ul(good)); if (good.length) box.append(dt);
+});
+
+// ---- التدقيق الإملائي: الذكاء يرجع الأخطاء (غلط ← صح)، وأنت تختار وش تصلّح
+function allText() { const out = []; TXT.forEach(k => out.push(str(S[k]))); LK.forEach(k => (S[k] || []).forEach(x => ['title', 'org', 'desc'].forEach(f => out.push(str(x[f]))))); return out.filter(t => t.trim()).join('\n'); }
+function fixAll(wrong, right) { const rp = v => typeof v === 'string' && v.includes(wrong) ? v.split(wrong).join(right) : v;
+  TXT.forEach(k => { if (S[k]) S[k] = rp(S[k]); }); LK.forEach(k => (S[k] || []).forEach(x => ['title', 'org', 'desc'].forEach(f => { if (x[f]) x[f] = rp(x[f]); }))); }
+$('spell').addEventListener('click', async () => {
+  const b = $('spell'), t = allText();
+  if (t.length < 20) { say($('cmsg'), 'عبّ سيرتك أول', true); return; }
+  busyBtn(b, true, 'جاري التدقيق…'); say($('cmsg'), ''); $('sres').hidden = true;
+  try {
+    const d = await ai({ task: 'seera', op: 'spell', lang: S.lang === 'en' ? 'en' : 'ar', text: t.slice(0, 12000) });
+    const fx = (d && d.data && Array.isArray(d.data.fixes) ? d.data.fixes : []).map(f => f && [str(f.wrong).trim(), str(f.right).trim()]).filter(f => f && f[0] && f[1] && f[0] !== f[1] && t.includes(f[0])).slice(0, 30);
+    const box = $('sres'); box.textContent = ''; box.hidden = false;
+    if (!fx.length) { const p = document.createElement('p'); p.className = 'msg ok'; p.textContent = 'ما لقينا أخطاء إملائية ✓'; box.append(p); }
+    else {
+      const h = document.createElement('div'); h.className = 'sv-score'; h.textContent = 'لقينا ' + fx.length + (fx.length === 1 ? ' خطأ' : ' أخطاء'); box.append(h);
+      const all = document.createElement('button'); all.className = 'pri'; all.textContent = 'صلّحها كلها';
+      fx.forEach(([w, r]) => { const row = document.createElement('div'); row.className = 'sv-fix'; const de = document.createElement('del'), ar = document.createElement('span'), ins = document.createElement('ins'); de.textContent = w; ar.textContent = '←'; ins.textContent = r;
+        const go = document.createElement('button'); go.textContent = 'صلّحها'; go.addEventListener('click', () => { fixAll(w, r); refill(); go.disabled = true; go.textContent = '✓'; }); row.append(de, ar, ins, go); box.append(row); });
+      all.addEventListener('click', () => { fx.forEach(([w, r]) => fixAll(w, r)); refill(); box.querySelectorAll('.sv-fix button').forEach(x => { x.disabled = true; x.textContent = '✓'; }); all.disabled = true; say($('cmsg'), 'تم ✓ صلّحناها'); });
+      const rr = document.createElement('div'); rr.className = 'row'; rr.append(all); box.append(rr);
+    }
+  } catch (x) { say($('cmsg'), x.message, true); }
+  busyBtn(b, false);
+});
+
+// ---- صورة PNG لكل صفحة (للواتساب)
+async function toPng() {
+  if (!str(S.name).trim()) { say($('msg'), 'اكتب اسمك أول', true); $('name').focus(); return; }
+  ['png', 'png2'].forEach(k => { $(k).disabled = true; $(k).textContent = 'جاري التجهيز…'; });
+  try {
+    const name = (S.lang === 'en' ? 'CV - ' : 'السيرة الذاتية - ') + S.name.trim().replace(/[\\/:*?"<>|]/g, '');
+    const imgs = await makeImages($('cv'));
+    for (let i = 0; i < imgs.length; i++) { download(imgs[i], name + (imgs.length > 1 ? ' - ' + (i + 1) : '') + '.png'); if (i < imgs.length - 1) await new Promise(r => setTimeout(r, 600)); }
+    say($('msg'), 'تم ✓');
+  } catch (e) { console.error(e); say($('msg'), 'صار خطأ، جرب مرة ثانية', true); }
+  ['png', 'png2'].forEach(k => { $(k).disabled = false; $(k).textContent = 'نزّل صورة'; });
+}
+$('png').addEventListener('click', toPng); $('png2').addEventListener('click', toPng);
+['cus1t', 'cus2t', 'cus3t'].forEach(k => $(k).addEventListener('input', buildOrd));
+['nat', 'dob', 'mar'].forEach(k => $(k).addEventListener('input', buildOrd));
+
 // ---- مثال ومسح
 const SAMPLES = {
   ar: { name: 'نورة عبدالله', role: 'أخصائية تسويق رقمي', phone: '0500000000', email: 'noura@example.com', city: 'الرياض', link: 'linkedin.com/in/noura',
@@ -778,7 +912,7 @@ let armed = false;
 $('reset').addEventListener('click', () => {
   if (!armed) { armed = true; $('reset').textContent = 'متأكد؟ اضغط مرة ثانية'; setTimeout(() => { armed = false; $('reset').textContent = 'ابدأ من جديد'; }, 4000); return; }
   armed = false; $('reset').textContent = 'ابدأ من جديد';
-  Object.assign(S, { name: '', role: '', phone: '', email: '', city: '', link: '', photo: '', summary: '', skills: '', langs: '', exp: [{}], edu: [{}], crs: [], proj: [], vol: [], awd: [], ref: [], hob: '', letter: '', lco: '', ljob: '', ver: {} }); trLabel(); ['lco', 'ljob', 'letter'].forEach(k => $(k).value = ''); $('lgo').textContent = 'اكتب الخطاب'; drawLetter();
+  Object.assign(S, { name: '', role: '', phone: '', email: '', city: '', link: '', photo: '', summary: '', skills: '', langs: '', exp: [{}], edu: [{}], crs: [], proj: [], vol: [], awd: [], ref: [], hob: '', letter: '', lco: '', ljob: '', nat: '', dob: '', mar: '', cus1: [], cus2: [], cus3: [], cus1t: '', cus2t: '', cus3t: '', ttl: '', ver: {} }); trLabel(); ['lco', 'ljob', 'letter'].forEach(k => $(k).value = ''); $('lgo').textContent = 'اكتب الخطاب'; drawLetter();
   SIMPLE.forEach(k => $(k).value = ''); LK.forEach(buildList); S.extra = []; showX(); showPhoto(); render(); save();
 });
 render();

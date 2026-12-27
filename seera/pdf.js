@@ -143,6 +143,18 @@ function paintPage(cv, lines, p, photo) {
 const A = '\\u0590-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF';
 const RUNS = new RegExp('[' + A + '](?:[\\s' + A + '،؛؟]*[' + A + '])?[،؛؟.]?|[^' + A + ']+', 'g');
 
+// صور PNG لصفحات السيرة (نفس رسم الـ PDF، مع النص)
+export async function makeImages(cv) {
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;pointer-events:none';
+  const clone = cv.cloneNode(true); host.append(clone); document.body.append(host); clone.style.minHeight = '0';
+  try {
+    await document.fonts.ready;
+    const pages = paginate(clone); clone.style.minHeight = (pages * H) + 'px';
+    const lines = textLines(clone), out = [];
+    for (let p = 0; p < pages; p++) out.push(await new Promise(ok => paintPage(clone, lines, p).toBlob(ok, 'image/png')));
+    return out;
+  } finally { host.remove(); }
+}
 export async function makePdf(cv, name) {
   await libs();
   const { PDFDocument, rgb, PDFOperator, PDFOperatorNames, PDFNumber } = window.PDFLib; const mx = document.createElement('canvas').getContext('2d');
