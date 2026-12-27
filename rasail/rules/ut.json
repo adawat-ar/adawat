@@ -15,7 +15,7 @@
     { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "ar": { "font": "Simplified Arabic", "size": 14 }, "en": { "font": "Times New Roman", "size": 12 }, "page": 43, "note": "العربية Simplified Arabic حجم 14، والمصطلحات الإنجليزية Times New Roman حجم 12" },
     { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1, "page": 43, "note": "مسافة واحدة عادية في عموم البحث" },
     { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "bold": true }, "page": 44, "note": "البنط الأسود في جميع العناوين الرئيسة والفرعية" },
-    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "bold": true }, "page": 44, "note": "عنوان المبحث 20 والعنوان الفرعي 16، والأداة تفحص العريض بس لأنها ما تفرق بين المستويين" }
+    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "bold": true, "sizes": { "2": 20, "3": 16 } }, "page": 44, "note": "عنوان المبحث بخط 20 أسود، والعنوان الفرعي بخط 16. الأداة تعرف المستوى من نمط العنوان في Word (عنوان 2 أو 3) أو من بدايته (المبحث/المطلب، 1.1 أو 1.1.1)، وإذا ما عرفته تنبّهك تصلّحه بنفسك" }
   ],
-  "notActive": ["حجم عنوان المبحث (20) والفرعي (16) كل واحد لحاله", "27 سطر بالكثير في الصفحة", "حد كلمات المستخلص: الدليل ما يوضّح الرقم، راجعه مع جامعتك", "قواعد الرسالة الإنجليزية (Letter وTNR 12)"]
+  "notActive": ["27 سطر بالكثير في الصفحة", "حد كلمات المستخلص: الدليل ما يوضّح الرقم، راجعه مع جامعتك", "قواعد الرسالة الإنجليزية (Letter وTNR 12)"]
 }

@@ -880,9 +880,9 @@ async function handle(req, env, ctx, h, rq) {
       if (firstChars > SHEETS_MAX_CHARS || chars > SHEETS_MAX_TOTAL) return json({ error: 'big' }, 413, h);
       const fresh = messages.length === 1;
       let sigAge = -1;
-      // الجولات اللي بعد أول جولة لازم تجي بتذكرة من نفس العنوان، وبتوقيع السيرفر على المحادثة لين آخر رد من Claude
+      // الجولات اللي بعد أول جولة لازم تجي بتذكرة من نفس الشبكة (/24 أو /48: عنوان الجوال يتغير أحياناً بين الجولات وكان يطلع «صيغة الطلب غير صحيحة» والجدول انكتب)، وبتوقيع السيرفر على المحادثة لين آخر رد من Claude
       if (!fresh) {
-        if (!(await checkRid(env, ip, body.rid))) return json({ error: 'bad' }, 400, h);
+        if (!(await checkRid(env, 'b|' + blk, body.rid))) return json({ error: 'bad' }, 400, h);
         sigAge = await checkTurn(env, body.rid, messages.slice(0, -1), body.sig);
         if (sigAge < 0) return json({ error: 'bad' }, 400, h);
       }
@@ -912,7 +912,7 @@ async function handle(req, env, ctx, h, rq) {
       if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), SHEETS_MODEL, cost, inCost);
-      const rid = fresh ? await makeRid(env, ip) : body.rid;
+      const rid = fresh ? await makeRid(env, 'b|' + blk) : body.rid;
       const hx = fresh ? { ...h, 'X-Rid': rid } : h;
       // توقيع الرد: المحادثة كما وصلت + رد Claude بعد التنظيف (نفس اللي بيرجع من الصفحة في الجولة الجاية)
       // وقت التوقيع = وقت إرسال الطلب لـ Anthropic (الكاش ينكتب أول ما يقرا الطلب، مو آخر الرد)، عشان حساب «الكاش لسا دافي» يبدأ من هناك

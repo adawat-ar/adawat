@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KYBUpTmQ7uC4HWFbd20a/X7ZPq3dLirO2J4EN2Ce+cg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-28GKx4lxnQq/ALEeGsKFZpdjmXdS7bs5MNwT6Q5tvf8=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZXLMoiyasFnXQRN07TkRCkVphdAXyvVNdXh42lRmGog=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-28GKx4lxnQq/ALEeGsKFZpdjmXdS7bs5MNwT6Q5tvf8=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>فحص تنسيق الرسالة الجامعية حسب دليل جامعتك | أدوات</title>
@@ -249,13 +249,13 @@ main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.
 import { $, say as say0, download, kb } from '../common.js?v=76';
 // رسالة الخطأ لازم تنشاف: إذا كانت برا الشاشة ننزل لها
 const say = (el, t, w = false) => { say0(el, t, w); if (w && t) { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
-import * as E from './engine.js?v=18';
+import * as E from './engine.js?v=19';
 import * as AM from '../assets/lib/arabic-match.js';
 import * as G from './guide.js?v=2';
 import { loadPdfJs } from '../common.js?v=76';
 import { aiFetch, aiError, AI_MSG } from '../ai.js?v=2';
 {
-const RV = 12; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
+const RV = 13; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
 let docL = null, langOk = false, unt = [];
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
@@ -630,7 +630,7 @@ $('go2').addEventListener('click', async () => {
     const r = E.analyze(m, R, { lang, labels, unconfirmed });
     const nf = r.issues.filter(x => x.kind === 'fix').length, ns = r.issues.filter(x => x.kind === 'suggest').length, nw = r.issues.filter(x => x.kind === 'warn').length;
     unt = E.untouched(m, R); if (r.issues.some(x => x.rule === 'front_like_h1')) unt = unt.filter(x => !x.startsWith('عناوين الأقسام'));
-    $('rcount').textContent = nf ? n3(nf, 'مخالفة', 'مخالفتين', 'مخالفات') : 'ما لقينا مخالفات في اللي فحصناه ✓';
+    $('rcount').textContent = nf ? n3(nf, 'مخالفة', 'مخالفتين', 'مخالفات') : nw ? 'فيه ' + n3(nw, 'نقطة', 'نقطتين', 'نقاط') + ' تراجعها بنفسك تحت' : 'ما لقينا مخالفات في اللي فحصناه ✓';
     $('rsub').textContent = (ns ? n3(ns, 'اقتراح', 'اقتراحين', 'اقتراحات') + ' · ' : '') + (nw ? n3(nw, 'تنبيه', 'تنبيهين', 'تنبيهات') + ' للمراجعة · ' : '') + n3(r.chapters, 'باب', 'بابين', 'أبواب');
     render(r, $('list'), true);
     $('rsrc').innerHTML = srcLine();
