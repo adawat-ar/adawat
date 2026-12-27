@@ -16,7 +16,8 @@
     { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "bold": true }, "en": { "bold": true }, "page": 12 },
     { "id": "page_number", "status": "confirmed", "value": "any-center", "page": 13, "note": "رقم الصفحة في منتصف الصفحة، والدليل ما حدد أعلى أو أسفل" },
     { "id": "abs_ar_font", "status": "confirmed", "type": "text", "title": "المستخلص العربي", "roles": ["abs_ar"], "paraLang": "ar", "ar": { "font": "Sakkal Majalla", "size": 16 }, "page": 23 },
-    { "id": "abstract_words", "status": "confirmed", "value": 350, "page": 23 }
+    { "id": "abstract_words", "status": "confirmed", "value": 350, "page": 23 },
+    { "id": "caption_font", "status": "confirmed", "type": "text", "title": "عناوين الجداول", "byRegion": false, "roles": ["caption_table"], "ar": { "font": "Sakkal Majalla", "size": 14, "bold": true }, "en": { "font": "Times New Roman", "size": 12, "bold": true }, "page": 62, "note": "رقم الجدول وعنوانه في وسط السطر أعلى الجدول بـ Sakkal Majalla 14 bold للعربي، وTimes New Roman 12 bold للإنجليزي. الدليل ما حدد خط عناوين الأشكال" }
   ],
   "notActive": ["تباعد الأسطر: الدليل كتب «1 سم» وما وضح المقصود", "حجم العناوين: الدليل قال «أكبر متناسبة» بدون رقم", "ترقيم التمهيدية بالحروف (أ، ب، ج)", "خط رقم الصفحة"],
   "leftToDepartment": ["أسلوب التوثيق"]

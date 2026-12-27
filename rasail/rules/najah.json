@@ -15,7 +15,9 @@
     { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "font": "Simplified Arabic", "size": 15, "bold": true }, "en": { "font": "Times New Roman", "size": 14, "bold": true }, "page": 10 },
     { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Simplified Arabic", "bold": true }, "en": { "font": "Times New Roman", "bold": true }, "page": 10, "note": "الرئيسية 14 والفرعية 13 (إنجليزي 13 و12)، والأداة تفحص الخط والعريض بس لأنها ما تفرق بين المستويين" },
     { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.5, "page": 11 },
-    { "id": "abstract_words", "status": "confirmed", "value": 350, "page": 5 }
+    { "id": "abstract_words", "status": "confirmed", "value": 350, "page": 5 },
+    { "id": "caption_font", "status": "confirmed", "type": "text", "title": "عناوين الجداول والأشكال", "byRegion": false, "roles": ["caption_table", "caption_figure"], "ar": { "size": 11 }, "en": { "size": 11 }, "page": 12, "note": "رقم الجدول أو الشكل بخط 11 غامق، والعنوان جنبه بخط 11 مائل. الأداة تفحص الحجم بس لأن السطر نصه غامق ونصه مائل" },
+    { "id": "caption_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر عناوين الجداول والأشكال", "roles": ["caption_table", "caption_figure"], "line": 1, "page": 13, "note": "تباعد الأسطر في عنوان الجدول وعنوان الشكل مفرد (Single)" }
   ],
   "notActive": ["مقاس الورق: الدليل ما ذكره", "حجم العناوين الرئيسية (14) والفرعية (13) كل واحد لحاله", "المسافة قبل الفقرة وبعدها", "خط رقم الصفحة (TNR 11)", "ترقيم التمهيدية بالحروف", "خط الهوامش 8 وتنسيق الجداول"]
 }
