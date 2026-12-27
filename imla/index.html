@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OJyMpxbsmqeFAnqyNvBlOZ6cKpqpHJdEcQykgEWTpfU=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JNhOMpx54TKX3vSk7GDZ0jZ1C6Zon/Oue5Tb5/bW0UE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مدقق إملائي عربي للأخطاء الشائعة | أدوات</title>
@@ -209,7 +209,9 @@ $('ai').addEventListener('click', async () => {
     fixed = out;
     $('view').innerHTML = esc(df.marked).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>').replace(/\n/g, '<br>');
     $('changes').textContent = (df.pairs.length ? 'دقّقته بالذكاء ✓ عدّلت ' + df.pairs.length.toLocaleString('ar') + ':' : 'دقّقته بالذكاء ✓ ما لقيت أخطاء 👌') + (skipped ? ' (' + skipped.toLocaleString('ar') + ' من الأجزاء ما ضبط تدقيقها بالذكاء، فبقيت بدون تدقيق ومثل ما كتبتها)' : '');
-    const L = $('list'); L.innerHTML = df.pairs.slice(0, 60).map(([x, y]) => '<li>' + (x ? '<s>' + esc(x) + '</s> ← ' : 'إضافة: ') + '<b>' + esc(y || '(حذف)') + '</b></li>').join(''); L.hidden = !df.pairs.length;
+    // التعديل المكرر (نفس الكلمة لنفس التصحيح) يطلع بسطر واحد مع عدد المرات، مثل «صحّح»
+    const grp = new Map(); for (const [x, y] of df.pairs) { const k = x + '\u0000' + y, g = grp.get(k); if (g) g[2]++; else grp.set(k, [x, y, 1]); }
+    const L = $('list'); L.innerHTML = [...grp.values()].slice(0, 60).map(([x, y, n]) => '<li>' + (x ? '<s>' + esc(x) + '</s> ← ' : 'إضافة: ') + '<b>' + esc(y || '(حذف)') + '</b>' + (n > 1 ? ' ×' + n.toLocaleString('ar') : '') + '</li>').join(''); L.hidden = !df.pairs.length;
   } catch (e) {
     run();
     $('msg').className = 'msg w';
