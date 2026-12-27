@@ -1,0 +1,26 @@
+{
+  "id": "kfu_edu",
+  "name": "جامعة الملك فيصل، كلية التربية",
+  "scope": "college",
+  "edition": "دليل كتابة الرسائل العلمية، كلية التربية بجامعة الملك فيصل (بدون سنة)",
+  "reviewed": "2026-12-25",
+  "source": "https://www.kfu.edu.sa/ar/Colleges/Education/Departments/Documents/%D8%AF%D9%84%D9%8A%D9%84%20%D9%83%D8%AA%D8%A7%D8%A8%D8%A9%20%D8%A7%D9%84%D8%B1%D8%B3%D8%A7%D8%A6%D9%84%20%D8%A7%D9%84%D8%B9%D9%84%D9%85%D9%8A%D8%A9(1).pdf",
+  "langs": ["ar"],
+  "pageOffset": 0,
+  "rules": [
+    { "id": "paper", "status": "confirmed", "value": { "w": 21, "h": 29.7 }, "page": 10, "note": "الطباعة على ورق أبيض مقاس A4" },
+    { "id": "margin_bind", "status": "confirmed", "value": 3.5, "side": { "ar": "right", "en": "left" }, "acceptOther": false, "page": 10, "note": "3.5 سم يمين الصفحة في النسخة العربية، ويسارها في الإنجليزية" },
+    { "id": "margin_other", "status": "confirmed", "value": 2.5, "page": 10 },
+    { "id": "page_number", "status": "confirmed", "value": "bottom-center", "page": 11, "note": "الترقيم منتصف أسفل الصفحة" },
+    { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "ar": { "font": ["Traditional Arabic", "Sakkal Majalla"], "size": 16, "bold": false }, "en": { "font": "Times New Roman", "size": 14, "bold": false }, "page": 10, "note": "Traditional Arabic أو Sakkal Majalla بحجم 16 غير غامق، والكلمات الإنجليزية Times New Roman 14" },
+    { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "bold": true }, "page": 21, "note": "رقم الفصل وعنوانه بالخط الغامق. الحجم 22 في صفحة الفاصل و20 للعناوين في وسط الصفحة، فالأداة تفحص العريض بس" },
+    { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.15, "page": 11 },
+    { "id": "abs_ar_font", "status": "confirmed", "type": "text", "title": "المستخلص العربي", "roles": ["abs_ar"], "paraLang": "ar", "ar": { "font": "Traditional Arabic", "size": 14, "bold": false }, "page": 19 },
+    { "id": "abs_en_font", "status": "confirmed", "type": "text", "title": "المستخلص الإنجليزي", "roles": ["abs_en"], "paraLang": "en", "en": { "font": "Times New Roman", "size": 14, "bold": false }, "page": 19 },
+    { "id": "abstract_en_after_ar", "status": "confirmed", "page": 19, "note": "المستخلص الإنجليزي بعد العربي، وليس في نهاية الرسالة" },
+    { "id": "abstract_words", "status": "confirmed", "value": 400, "page": 19, "note": "في حدود 400 كلمة" },
+    { "id": "refs_font", "status": "confirmed", "type": "text", "title": "المراجع", "roles": ["ref"], "ar": { "font": "Traditional Arabic", "size": 14 }, "en": { "font": "Times New Roman", "size": 12 }, "page": 21 },
+    { "id": "chapter_divider", "status": "confirmed", "page": 21, "note": "صفحة مستقلة قبل كل فصل فيها رقمه وعنوانه، وتدخل في الترقيم بدون رقم" }
+  ],
+  "notActive": ["حجم عناوين الفصول والعناوين الفرعية: الدليل فيه رقمين مختلفين (ص 10 وص 21)", "مسافة بداية الفقرة 1 سم", "رقم الصفحة بحجم 18", "ترقيم التمهيدية بالحروف", "خط الجداول وعناوينها", "الفهرس داخل جدول بخط 16"]
+}
