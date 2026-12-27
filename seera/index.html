@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WBWBoYJ5IzChbDMp97AA83lY7iPabcvuMTuH/sGvanw=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-xXWcv8mCbRlEK1dzig4ML8QaoBZxnIj4569Cq/1KEA0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zBOv6UWu0+Ckn5b3i5DmPd67F2mxjgLBTijO1U40xws=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-iwktFcMFv+RZk0ZigGOkT19Jr/YrEllxkB8KHiYRQVY=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إنشاء سيرة ذاتية بالذكاء الاصطناعي مجاناً بالعربي والإنجليزي PDF وWord | أدوات</title>
@@ -40,6 +40,8 @@
 .sv-add{width:100%;margin-top:10px}
 .sv-more{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:0 14px}.sv-more summary{cursor:pointer;padding:12px 0;font-weight:700;min-height:44px;display:flex;align-items:center}.sv-more[open]{padding-bottom:12px}
 .sv-more .shead{margin-top:8px}.chip.cc{position:relative;overflow:hidden}.chip.cc input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.chip.cc i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-inline-end:6px;border:1px solid var(--line)}
+.cvd .letter{padding-top:calc(10px*var(--g,1))}.cvd .letter p{margin:0 0 calc(14px*var(--g,1));line-height:calc(1.9*var(--lh,1));font-size:calc(14.5px*var(--k,1));white-space:pre-line}.cvd .letter .ldate{color:#57606a;margin-bottom:calc(20px*var(--g,1))}
+.cvd.t-modern .body .letter{padding-top:0}.sv-lrow{flex-wrap:wrap}#lwrap{margin-top:12px}
 .sv-xh{display:flex;justify-content:space-between;align-items:center;gap:8px}.sv-xh h2{margin:0}
 #ord .orow2{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#ord .orow2 span{flex:1}#ord .orow2 button{min-width:44px;min-height:40px;padding:0}
 .sv-lvl{margin-top:12px}
@@ -211,6 +213,13 @@
 <details class="sv-more" id="ordbox"><summary>ترتيب الأقسام</summary><p class="hint">رتب الأقسام بالأسهم. مثلاً الخريج يحط التعليم قبل الخبرات.</p><div id="ord"></div></details>
 <label class="opt sv-lvl"><input type="checkbox" id="lvl"> اعرض مستوى اللغات بنقاط</label></div>
 <div class="sv-sec sv-match"><h2>طابق سيرتك مع وظيفة</h2><p class="hint">الصق إعلان الوظيفة اللي بتقدم عليها، ونقول لك وش يطلبون وموجود في سيرتك، ووش ناقص، ونقترح لك نبذة تناسبها.</p><textarea id="ad" class="field" maxlength="6000" aria-label="إعلان الوظيفة" placeholder="الصق نص إعلان الوظيفة هنا (المهام والمتطلبات)"></textarea><div class="row"><button class="pri" id="match">طابق</button></div><p class="msg" id="mmsg" role="status"></p><div id="mres" hidden></div></div>
+<div class="sv-sec sv-letter"><h2>خطاب التقديم</h2><p class="hint">نكتب لك خطاب تقديم من سيرتك. وإذا لصقت إعلان الوظيفة في «طابق سيرتك مع وظيفة»، نخليه مناسب لها.</p>
+<label class="lab" for="lco">الجهة اللي بتقدم لها (اختياري)</label><input id="lco" class="field" maxlength="120" placeholder="مثال: شركة الأفق">
+<label class="lab" for="ljob">الوظيفة (اختياري)</label><input id="ljob" class="field" maxlength="120" placeholder="مثال: أخصائي تسويق">
+<div class="row"><button class="pri" id="lgo">اكتب الخطاب</button></div><p class="msg" id="lmsg" role="status"></p>
+<div id="lbox" hidden><label class="lab" for="letter">الخطاب (عدّل عليه براحتك)</label><textarea id="letter" class="field" maxlength="4000" rows="14"></textarea>
+<div class="sv-wrap" id="lwrap"><div class="sv-scale" id="lscale"><div id="lcv"></div></div></div>
+<div class="row sv-lrow"><button class="pri" id="lpdf">نزّل PDF</button><button id="ldocx">نزّل Word</button><button id="lcopy">انسخ النص</button></div></div></div>
 </div>
 
 <div class="sv-prev">
@@ -451,8 +460,8 @@ function section(key, L) {
   }
   return box;
 }
-function render() {
-  const cv = $('cv'), L = T[S.lang] || T.ar, rtl = S.lang !== 'en';
+function render(cv = $('cv'), letter = '') {
+  const L = T[S.lang] || T.ar, rtl = S.lang !== 'en';
   const TPLS = ['modern', 'side', 'soft', 'timeline', 'classic', 'formal', 'bold', 'compact', 'elegant', 'minimal'], tpl = TPLS.includes(S.tpl) ? S.tpl : 'modern', side = tpl === 'side' || tpl === 'soft';
   cv.className = 'cvd t-' + tpl + (side ? ' lay-side' : ''); cv.dir = rtl ? 'rtl' : 'ltr'; cv.lang = rtl ? 'ar' : 'en';
   cv.style.setProperty('--ac', /^#[0-9a-f]{6}$/i.test(S.col) ? S.col : '#0a2540'); cv.textContent = '';
@@ -467,22 +476,27 @@ function render() {
   const icons = !['modern', 'classic', 'minimal'].includes(tpl), icCol = tpl === 'side' ? '#ffffff' : ac;
   const contact = () => { const ct = el('div', 'contact'); [['phone', S.phone], ['email', S.email], ['city', S.city], ['link', S.link]].map(([k, v]) => [k, str(v).trim()]).filter(([, v]) => v).forEach(([k, v]) => { const sp = el('span', '', v); if (icons) { const im = document.createElement('img'); im.className = 'cvic'; im.alt = ''; im.src = icon(k, icCol); sp.prepend(im); sp.classList.add('wi'); } ct.append(sp); }); return ct; };
   const nameBox = () => { const g = el('div', 'grow'); g.append(el('h1', '', str(S.name).trim() || (rtl ? 'اسمك' : 'Your Name'))); if (str(S.role).trim()) g.append(el('div', 'role', S.role.trim())); return g; };
+  // خطاب التقديم: نفس رأس القالب، وبعده التاريخ والفقرات
+  const letterBox = () => { const b = el('div', 'letter'); const d = new Date(); b.append(el('p', 'ldate', rtl ? d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear() : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })));
+    str(letter).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).forEach(x => b.append(el('p', '', x))); return b; };
   if (side) {
     const sb = el('div', 'side'), mn = el('div', 'main'), ph = photo(); if (ph) sb.append(ph);
     const sc = el('div', 'sec sec-contact'); sc.append(el('h2', '', L.contact), contact()); sb.append(sc);
-    S.order.filter(k => SIDEK.includes(k)).forEach(k => { const x = section(k, L); if (x) sb.append(x); });
+    if (!letter) S.order.filter(k => SIDEK.includes(k)).forEach(k => { const x = section(k, L); if (x) sb.append(x); });
     const hd = el('div', 'hd'); hd.append(nameBox()); mn.append(hd);
-    S.order.filter(k => !SIDEK.includes(k)).forEach(k => { const x = section(k, L); if (x) mn.append(x); });
+    if (letter) mn.append(letterBox()); else S.order.filter(k => !SIDEK.includes(k)).forEach(k => { const x = section(k, L); if (x) mn.append(x); });
     cv.append(sb, mn);
   } else {
     const hd = el('div', 'hd'), ph = photo(); if (ph) hd.append(ph);
     const g = nameBox(); g.append(contact()); hd.append(g); cv.append(hd);
     const body = tpl === 'modern' ? el('div', 'body') : cv;
-    S.order.forEach(k => { const x = section(k, L); if (x) body.append(x); });
+    if (letter) body.append(letterBox()); else S.order.forEach(k => { const x = section(k, L); if (x) body.append(x); });
     if (body !== cv) cv.append(body);
   }
-  fit();
+  if (cv.id === 'cv') fit();
+  if (cv.id === 'cv' && !letter && typeof drawLetter === 'function') drawLetter();
 }
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function fit() {
   const w = $('wrap').clientWidth, k = Math.min(1, w / 794), sc = $('scale');
   sc.style.transform = 'scale(' + k + ')'; $('wrap').style.height = Math.ceil($('cv').offsetHeight * k) + 'px';
@@ -697,6 +711,51 @@ async function toWord() {
 }
 $('docx').addEventListener('click', toWord); $('docx2').addEventListener('click', toWord);
 
+// ---- خطاب التقديم
+const letterName = () => (S.lang === 'en' ? 'Cover Letter - ' : 'خطاب التقديم - ') + str(S.name).trim().replace(/[\\/:*?"<>|]/g, '');
+function drawLetter() {
+  const t = str(S.letter).trim(); $('lbox').hidden = !t; if (!t) return;
+  render($('lcv'), t);
+  const w = $('lwrap').clientWidth, k = Math.min(1, w / 794); $('lscale').style.transform = 'scale(' + k + ')'; $('lwrap').style.height = Math.ceil($('lcv').offsetHeight * k) + 'px';
+}
+['lco', 'ljob'].forEach(k => { $(k).value = str(S[k]); $(k).addEventListener('input', () => { S[k] = $(k).value; save(); }); });
+$('letter').value = str(S.letter);
+$('letter').addEventListener('input', () => { S.letter = $('letter').value; save(); clearTimeout(drawLetter.t); drawLetter.t = setTimeout(drawLetter, 300); });
+$('lgo').addEventListener('click', async () => {
+  const b = $('lgo');
+  if (!filled()) { say($('lmsg'), 'عبّ سيرتك أول، بعدها نكتب الخطاب', true); return; }
+  busyBtn(b, true, 'جاري الكتابة…'); say($('lmsg'), '');
+  try {
+    const d = await ai({ task: 'seera', op: 'letter', lang: S.lang === 'en' ? 'en' : 'ar', cv: cvText().slice(0, 12000), ad: $('ad').value.trim().slice(0, 6000), co: str(S.lco).trim(), job: str(S.ljob).trim() || str(S.role).trim() });
+    const t = str(d && d.text).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    if (!t) throw new Error('ما ضبط، جرب مرة ثانية');
+    S.letter = t; $('letter').value = t; save(); drawLetter(); b.textContent = 'اكتب خطاب ثاني';
+    say($('lmsg'), 'تم ✓ راجع الخطاب وعدّل عليه، خصوصاً اسم الجهة.');
+    $('lbox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (x) { say($('lmsg'), x.message, true); }
+  busyBtn(b, false); if (S.letter) b.textContent = 'اكتب خطاب ثاني';
+});
+if (str(S.letter).trim()) $('lgo').textContent = 'اكتب خطاب ثاني';
+$('lpdf').addEventListener('click', async () => {
+  const b = $('lpdf'); if (b.disabled) return;
+  if (!str(S.name).trim()) { say($('lmsg'), 'اكتب اسمك أول', true); return; }
+  b.disabled = true; b.textContent = 'جاري التجهيز…';
+  try { drawLetter(); download(await makePdf($('lcv'), letterName()), letterName() + '.pdf'); say($('lmsg'), 'تم ✓'); }
+  catch (e) { console.error(e); say($('lmsg'), e && e.message === 'net' ? 'تأكد إن الإنترنت شغال وجرب مرة ثانية' : 'صار خطأ، جرب مرة ثانية', true); }
+  b.disabled = false; b.textContent = 'نزّل PDF';
+});
+$('ldocx').addEventListener('click', async () => {
+  if (!str(S.name).trim()) { say($('lmsg'), 'اكتب اسمك أول', true); return; }
+  try {
+    const m = wordModel(), d = new Date();
+    m.sections = [{ paras: [S.lang === 'en' ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear(), ...str(S.letter).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)] }];
+    download(await makeDocx(window.JSZip, m, S.col), letterName() + '.docx'); say($('lmsg'), 'تم ✓');
+  } catch (e) { console.error(e); say($('lmsg'), 'صار خطأ، جرب مرة ثانية', true); }
+});
+$('lcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(str(S.letter)); say($('lmsg'), 'تم النسخ ✓'); } catch (e) { $('letter').select(); say($('lmsg'), 'ما قدرت أنسخ، انسخه بيدك من المربع', true); } });
+addEventListener('resize', () => { if (!$('lbox').hidden) drawLetter(); });
+drawLetter();
+
 // ---- مثال ومسح
 const SAMPLES = {
   ar: { name: 'نورة عبدالله', role: 'أخصائية تسويق رقمي', phone: '0500000000', email: 'noura@example.com', city: 'الرياض', link: 'linkedin.com/in/noura',
@@ -719,7 +778,7 @@ let armed = false;
 $('reset').addEventListener('click', () => {
   if (!armed) { armed = true; $('reset').textContent = 'متأكد؟ اضغط مرة ثانية'; setTimeout(() => { armed = false; $('reset').textContent = 'ابدأ من جديد'; }, 4000); return; }
   armed = false; $('reset').textContent = 'ابدأ من جديد';
-  Object.assign(S, { name: '', role: '', phone: '', email: '', city: '', link: '', photo: '', summary: '', skills: '', langs: '', exp: [{}], edu: [{}], crs: [], proj: [], vol: [], awd: [], ref: [], hob: '', ver: {} }); trLabel();
+  Object.assign(S, { name: '', role: '', phone: '', email: '', city: '', link: '', photo: '', summary: '', skills: '', langs: '', exp: [{}], edu: [{}], crs: [], proj: [], vol: [], awd: [], ref: [], hob: '', letter: '', lco: '', ljob: '', ver: {} }); trLabel(); ['lco', 'ljob', 'letter'].forEach(k => $(k).value = ''); $('lgo').textContent = 'اكتب الخطاب'; drawLetter();
   SIMPLE.forEach(k => $(k).value = ''); LK.forEach(buildList); S.extra = []; showX(); showPhoto(); render(); save();
 });
 render();

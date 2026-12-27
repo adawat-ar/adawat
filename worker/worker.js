@@ -54,6 +54,13 @@ const SEERA_WRITE = `تكتب محتوى سيرة ذاتية. يجيك نوع ا
 ${SEERA_COMMON}
 - إذا المستخدم ذكر رقم احتفظ فيه بالضبط.
 اكتب الناتج بين <out> و </out> بس.`;
+const SEERA_LETTER = `تكتب خطاب تقديم (Cover Letter) لوظيفة، من سيرة المتقدم. يجيك نص السيرة، وممكن اسم الجهة والوظيفة وإعلان الوظيفة.
+- من 3 إلى 4 فقرات قصيرة (180 إلى 280 كلمة): ليش يتقدم، أهم خبراته وإنجازاته اللي تناسب الوظيفة، وختام يطلب فيه مقابلة.
+- إذا فيه إعلان وظيفة اربط خبراته بمتطلباتها اللي فعلاً موجودة في سيرته، ولا تدّعي مهارة مو في السيرة.
+- ابدأ بالتحية (السادة … المحترمين / Dear Hiring Manager، أو باسم الجهة إذا موجود)، واختم بـ «وتفضلوا بقبول فائق الاحترام» أو Sincerely ثم اسمه.
+- بدون عنوان ولا تاريخ ولا بيانات تواصل (تنضاف لحالها). افصل بين الفقرات بسطر فاضي.
+${SEERA_COMMON}
+اكتب الخطاب بين <out> و </out> بس.`;
 const SEERA_TRANSLATE = `تترجم سيرة ذاتية بين العربي والإنجليزي. يجيك JSON وفيه target (ar أو en).
 - ترجم كل القيم النصية للغة المطلوبة، واترك المفاتيح والأرقام والتواريخ والإيميل والجوال والروابط مثل ما هي.
 - اسم الشخص: اكتبه بالحروف (نورة عبدالله ← Noura Abdullah، Sarah Ahmed ← سارة أحمد).
@@ -1062,7 +1069,7 @@ async function handle(req, env, ctx, h, rq) {
     // صانع السيرة الذاتية: من ميزانية أدوات النص (ما تزيد الصرف اليومي)
     if (body.task === 'seera') {
       const op = body.op, lang = body.lang === 'en' ? 'en' : 'ar';
-      const sys = { write: SEERA_WRITE, translate: SEERA_TRANSLATE, match: SEERA_MATCH, import: SEERA_IMPORT }[op];
+      const sys = { letter: SEERA_LETTER, write: SEERA_WRITE, translate: SEERA_TRANSLATE, match: SEERA_MATCH, import: SEERA_IMPORT }[op];
       if (!sys) return json({ error: 'bad' }, 400, h);
       const cut = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
       let user = '', maxOut = 1200;
@@ -1072,6 +1079,11 @@ async function handle(req, env, ctx, h, rq) {
         const c = body.ctx && typeof body.ctx === 'object' ? body.ctx : {};
         user = 'النوع: ' + kind + '\nاللغة: ' + (lang === 'en' ? 'الإنجليزية' : 'العربية') + '\nالمسمى: ' + cut(c.role, 120) + '\nالجهة: ' + cut(c.org, 120) + '\n<notes>\n' + notes + '\n</notes>';
         maxOut = 700;
+      } else if (op === 'letter') {
+        const cv = cut(body.cv, 12000).trim(), ad = cut(body.ad, 6000).trim();
+        if (cv.length < 30) return json({ error: 'text' }, 400, h);
+        user = 'اللغة: ' + (lang === 'en' ? 'الإنجليزية' : 'العربية') + '\nالجهة: ' + cut(body.co, 120) + '\nالوظيفة: ' + cut(body.job, 120) + '\n<cv>\n' + cv + '\n</cv>' + (ad ? '\n<job>\n' + ad + '\n</job>' : '');
+        maxOut = 1100;
       } else if (op === 'translate' || op === 'match' || op === 'import') {
         const cv = op === 'import' ? cut(body.text, SEERA_MAX) : JSON.stringify(body.cv || {});
         if (!cv.trim() || cv.length > SEERA_MAX) return json({ error: cv.length > SEERA_MAX ? 'big' : 'text' }, 400, h);
@@ -1093,10 +1105,10 @@ async function handle(req, env, ctx, h, rq) {
       if (!data) return json({ error: 'ai' }, 502, h);
       a.settle(data.usage);
       const all = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
-      if (op === 'write') {
+      if (op === 'write' || op === 'letter') {
         const m = /<out>([\s\S]*?)<\/out>/.exec(all), t = (m ? m[1] : all.replace(/<\/?\w+>/g, '')).trim();
         if (!t) return json({ error: 'ai' }, 502, h);
-        return json({ text: t.slice(0, 2000) }, 200, h);
+        return json({ text: t.slice(0, op === 'letter' ? 4000 : 2000) }, 200, h);
       }
       let out = looseJson(all);
       if (!out) { console.log('seera format', op, data.stop_reason, all.length, all.slice(0, 300)); return json({ error: 'ai' }, 502, h); }
