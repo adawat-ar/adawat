@@ -9,11 +9,12 @@
   "pageOffset": 1,
   "rules": [
     { "id": "paper", "status": "confirmed", "value": { "w": 21, "h": 29.7 }, "page": 12, "note": "مقاس الصفحة A4" },
+    { "id": "page_number", "status": "confirmed", "value": "bottom-any", "warnOnly": true, "page": 12, "note": "رقم الصفحة على بعد 1 سم من انتهاء كتلة الطباعة أسفل الصفحة. الدليل ما حدد الجهة، فالأداة تنبّه إذا الأرقام ناقصة أو مو في أسفل الصفحة" },
     { "id": "margin_other", "status": "confirmed", "sides": { "right": 3, "left": 2.5, "top": 2.5, "bottom": 2.5 }, "page": 12, "note": "الجانب الأيمن 3 سم، وبقية الجوانب 2.5 سم" },
     { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "ar": { "font": "Sakkal Majalla", "size": 16, "bold": false }, "page": 12, "note": "خط Sakkal Majalla عادي وحجم 16" },
     { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "font": "Sakkal Majalla", "size": 16, "bold": true }, "page": 12, "note": "تكتب العناوين بخط Sakkal Majalla غامق وحجم 16" },
     { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Sakkal Majalla", "size": 16, "bold": true }, "page": 12 },
     { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.5, "page": 12 }
   ],
-  "notActive": ["مكان رقم الصفحة: أسفل الصفحة بدون تحديد الجهة", "المستخلص صفحة وحدة (الأداة تعد الكلمات، مو الصفحات)", "الفهارس في جداول بحجم 14 ومسافة مفردة"]
+  "notActive": ["جهة رقم الصفحة (يمين أو وسط أو يسار): الدليل قال أسفل الصفحة بس", "المستخلص صفحة وحدة (الأداة تعد الكلمات، مو الصفحات)", "الفهارس في جداول بحجم 14 ومسافة مفردة"]
 }

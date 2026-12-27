@@ -275,7 +275,7 @@ function classify(m) {
     b.region = region; b.chapter = region === 'chapter' ? chapter : 0; b.chapterTitle = region === 'chapter' ? chapterTitle : '';
     if (b.empty) { b.role = 'empty'; continue; }
     if (b.tocEntry) { b.role = 'toc_entry'; continue; }
-    if (lab === 'h2') { b.role = 'h2'; b.src = 'label'; sub = b.text.trim(); b.sub = sub; continue; }
+    if (lab === 'h2') { b.role = 'h2'; b.src = 'label'; b.hlvl = headLevel(b, lvl); sub = b.text.trim(); b.sub = sub; continue; }
     if (lab === 'caption' && capLike(blocks, i, m)) { b.role = /^(جدول|الجدول|table)/i.test(b.n) ? 'caption_table' : 'caption_figure'; continue; }
     if (/[﴿﴾]/.test(b.text) && b.text.replace(/﴿[^﴾]*﴾/g, '').replace(/[\s\d٠-٩().:،\[\]{}-]/g, '').length < 3) { b.role = 'quran'; continue; }
     switch (region) {
@@ -295,7 +295,7 @@ function classify(m) {
         if (lab === 'body') { b.role = 'body'; b.sub = sub; break; }
         const bold = isBoldPara(m, b.el);
         const shortLine = words(b.text) <= 12 && b.text.trim().length <= 90 && !/[.؟?!]\s*$/.test(b.text.trim());
-        if ((lvl && +lvl[1] >= 2) || (shortLine && bold)) { b.role = 'h2'; b.src = lvl ? 'style' : 'format'; sub = b.text.trim(); b.sub = sub; break; }
+        if ((lvl && +lvl[1] >= 2) || (shortLine && bold)) { b.role = 'h2'; b.src = lvl ? 'style' : 'format'; b.hlvl = headLevel(b, lvl); sub = b.text.trim(); b.sub = sub; break; }
         b.role = b.text.trim() ? 'body' : 'figure'; b.sub = sub;
         break;
       }
@@ -428,8 +428,10 @@ export function analyze(m, rules, opts = {}) {
   if (pn) {
     const want = posOf(pn.value, opts.lang || 'ar');
     const r = pageNumberState(m, want);
-    if (!r.any) add({ rule: 'page_number', title: 'رقم الصفحة', found: 'ما فيه أرقام صفحات', expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
-    else if (r.bad.length) add({ rule: 'page_number', title: 'مكان رقم الصفحة', found: r.bad[0], expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
+    // «warnOnly»: الدليل ما حدد الجهة، فننبّه وما نحط الرقم بأنفسنا
+    const k = pn.warnOnly ? 'warn' : 'fix', tail = pn.warnOnly ? '. ضيف الأرقام من Word (إدراج ← رقم الصفحة)' : '';
+    if (!r.any) add({ kind: k, rule: 'page_number', title: 'رقم الصفحة', found: 'ما فيه أرقام صفحات', expected: posName(want) + tail, where: 'رأس وتذييل الصفحة', src: src(pn) });
+    else if (r.bad.length) add({ kind: k, rule: 'page_number', title: 'مكان رقم الصفحة', found: r.bad[0], expected: posName(want), where: 'رأس وتذييل الصفحة', src: src(pn) });
   }
 
   // الخطوط والمقاسات حسب نوع الفقرة
@@ -440,10 +442,12 @@ export function analyze(m, rules, opts = {}) {
       if (!b.p || !rule.roles.includes(b.role)) continue;
       const pl = b.role === 'ref' ? b.refLang : (rule.paraLang === 'en' ? 'en' : rule.paraLang === 'ar' ? 'ar' : (langOf(b.text) || lang));
       const spec = rule[pl]; if (!spec) continue;
-      const d = textDiffs(m, b, pl, spec);
+      const d0 = textDiffs(m, b, pl, spec), lw = d0.filter(x => x.unknownLevel), d = d0.filter(x => !x.unknownLevel);
+      // العنوان حجمه غلط بس ما نعرف مستواه (رئيس ولا فرعي): ننبّه وما نصلّح
+      if (lw.length) { const key = 'lvl|' + rule.id + '|' + pl + '|' + lw[0].found; const g = note(key, { rule: rule.id, b, pl, spec, ruleObj: rule, lvlWarn: lw[0] }); g.paras.push(b.i); }
       if (d.length) {
         // نفس المخالفة بالضبط تنجمع، واللي قيمها مختلفة (خط ثاني أو حجم ثاني) تطلع لحالها
-        const key = rule.id + '|' + groupKey(b, rule) + '|' + pl + '|' + d.map(x => x.found).join('،');
+        const key = rule.id + '|' + groupKey(b, rule) + '|' + pl + '|' + d.map(x => x.found + '>' + x.expected).join('،');
         const g = note(key, { rule: rule.id, b, pl, spec, ruleObj: rule });
         g.paras.push(b.i);
         for (const x of d) { const k = x.prop; if (!g.diffs.has(k)) g.diffs.set(k, x); }
@@ -469,16 +473,19 @@ export function analyze(m, rules, opts = {}) {
       // «exact»: تباعد ثابت بالنقاط (مثل «تام 26 نقطة»)، و line ممكن تكون أكثر من قيمة مقبولة
       const ok = rule.exact != null ? (lr === 'exact' && line != null && Math.abs(+line / 20 - rule.exact) < 0.1) : (lr === 'auto' && [].concat(rule.line).some(l => Math.abs(val - l) < 0.02));
       if (ok) continue;
-      const key = rule.id + '|' + groupKey(b, rule);
+      // كل تباعد غلط لحاله (مثلاً 4 فقرات مفرد و5 سطر ونص)، عشان العدد والقيمة يطلعون صح
+      const found = lr === 'auto' ? spacingName(val) : 'ثابت ' + (+line / 20) + ' نقطة';
+      const key = rule.id + '|' + groupKey(b, rule) + '|' + found;
       const g = note(key, { rule: rule.id, b, ruleObj: rule });
       g.paras.push(b.i);
-      if (!g.diffs.size) g.diffs.set('line', { prop: 'line', found: lr === 'auto' ? spacingName(val) : 'ثابت ' + (+line / 20) + ' نقطة', expected: rule.exact != null ? 'ثابت ' + rule.exact + ' نقطة' : [].concat(rule.line).map(spacingName).join(' أو ') });
+      if (!g.diffs.size) g.diffs.set('line', { prop: 'line', found, expected: rule.exact != null ? 'ثابت ' + rule.exact + ' نقطة' : [].concat(rule.line).map(spacingName).join(' أو ') });
     }
   }
   for (const g of groups.values()) {
     const r = g.ruleObj, b = g.b;
     const diffs = Array.from(g.diffs.values());
     const inName = x => x === 'en' ? 'الكلمات الإنجليزية' : 'الكلمات العربية';
+    if (g.lvlWarn) { add({ kind: 'warn', rule: r.id, title: 'حجم ' + r.title, found: g.lvlWarn.found, expected: g.lvlWarn.expected + ' حسب الدليل. ما قدرنا نعرف مستوى العنوان، فصلّح حجمه بنفسك', where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r) }); continue; }
     if (g.innerWarn) { add({ kind: 'warn', rule: r.id, title: inName(g.innerWarn.ol) + ' داخل ' + r.title, found: 'حجمها ' + g.innerWarn.size + ' والنص ' + g.spec.size, expected: 'الدليل ما حدد حجمها، راجعها إذا تبيها بحجم النص', where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r) }); continue; }
     // قاعدة صياغتها في الدليل تحتمل أكثر من معنى: ننبّه ونعطي نص الدليل، وما نصلّح تلقائي
     if (r.warnOnly) { add({ kind: 'warn', rule: r.id, title: r.title, found: diffs.map(x => x.found).join('، '), expected: diffs.map(x => x.expected).join('، ') + ' حسب الدليل، راجعها', where: where(b) + (g.paras.length > 1 ? ' و' + more(g.paras.length - 1) : ''), paras: g.paras, src: src(r) }); continue; }
@@ -711,6 +718,20 @@ function frontLike(m, rules, lang) {
   const blocks = m.blocks.filter(b => b.p && b.role === 'front_h' && !['basmala', 'approval', 'dedication'].includes(b.front) && b.text.trim() && langOf(b.text) === lang && textDiffs(m, b, lang, spec).length);
   return blocks.length ? { rule, spec, blocks } : null;
 }
+// مستوى العنوان الفرعي: 2 رئيس، 3 فرعي. من نمط Word (Heading 2 / 3)، أو من بداية العنوان (المبحث/المطلب، 1.1 / 1.1.1).
+// وإذا ما عرفناه يرجع null، وما نخمّن
+function headLevel(b, lvl) {
+  if (lvl && +lvl[1] >= 2) return +lvl[1] >= 3 ? 3 : 2;
+  const t = (b.n || b.text || '').trim();
+  if (/^(ال)?مبحث/.test(t)) return 2;
+  if (/^(ال)?مطلب/.test(t)) return 3;
+  if (/^[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]+/.test(t)) return 3;
+  if (/^[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]+(?!\s*[.\-]?\s*[\d٠-٩])/.test(t)) return 2;
+  return null;
+}
+// «sizes»: الحجم حسب مستوى العنوان، مثل { "2": 15, "3": 14 }. يرجع الحجم المطلوب، أو null إذا المستوى مو معروف
+function sizeFor(spec, b) { if (!spec.sizes) return spec.size || null; const v = b.hlvl ? spec.sizes[b.hlvl >= 3 ? 3 : 2] : null; return v || null; }
+const sizesText = spec => { const v = spec.sizes; return 'الرئيس ' + v[2] + ' والفرعي ' + v[3]; };
 function textDiffs(m, b, pl, spec) {
   const out = [];
   const seen = new Set();
@@ -720,6 +741,11 @@ function textDiffs(m, b, pl, spec) {
     const ch = rprChain(m, r, b.el);
     const fk = pl === 'ar' ? 'cs' : 'ascii', sk = pl === 'ar' ? 'szCs' : 'sz', bk = pl === 'ar' ? 'bCs' : 'b';
     if (spec.font) { const f = runProp(m, ch, fk), ok = [].concat(spec.font).map(x => x.toLowerCase()); if (!f || !ok.includes(f.trim().toLowerCase())) { if (!seen.has('font')) { seen.add('font'); out.push({ prop: 'font', found: 'الخط ' + (f || 'غير محدد'), expected: [].concat(spec.font).join(' أو ') }); } } }
+    if (spec.sizes && !seen.has('size')) {
+      const s = runProp(m, ch, sk), want = sizeFor(spec, b);
+      if (want != null) { if (Math.abs(s - want) > 0.01) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: 'حجم ' + want }); } }
+      else if (!Object.values(spec.sizes).some(v => Math.abs(s - v) < 0.01)) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: sizesText(spec), unknownLevel: true }); }
+    }
     if (spec.size) { const s = runProp(m, ch, sk); if (Math.abs(s - spec.size) > 0.01) { if (!seen.has('size')) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: 'حجم ' + spec.size }); } } }
     if (spec.bold != null) { const v = runProp(m, ch, bk); if (v !== spec.bold) { if (!seen.has('bold')) { seen.add('bold'); out.push({ prop: 'bold', found: v ? 'عريض' : 'مو عريض', expected: spec.bold ? 'عريض' : 'بدون عريض' }); } } }
   }
@@ -861,7 +887,8 @@ export async function fix(m, rules, opts = {}) {
   for (const rule of rules.rules.filter(r => r.status === 'confirmed' && r.type === 'text' && !r.warnOnly)) for (const b of m.blocks) {
     if (!b.p || !rule.roles.includes(b.role)) continue;
     const pl = b.role === 'ref' ? b.refLang : (langOf(b.text) || lang);
-    const spec = rule[pl]; if (!spec) continue;
+    const spec0 = rule[pl]; if (!spec0) continue;
+    const spec = spec0.sizes ? Object.assign({}, spec0, { sizes: undefined, size: sizeFor(spec0, b) || undefined }) : spec0;
     if (textDiffs(m, b, pl, spec).length) { applyText(m, b, pl, spec); nfs.add(b.el); }
     const ol = pl === 'ar' ? 'en' : 'ar';
     if (b.role !== 'ref' && rule[ol] && textDiffs(m, b, ol, rule[ol]).length) { applyText(m, b, ol, rule[ol], true); nfs.add(b.el); }
