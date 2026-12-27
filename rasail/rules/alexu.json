@@ -13,7 +13,7 @@
     { "id": "margin_other", "status": "confirmed", "opp": 2, "note": "الدليل ذكر الجهة الثانية (2 سم) وما ذكر الأعلى والأسفل" },
     { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "en": { "font": "Times New Roman", "size": 12 }, "note": "Font Size 12 ونوع Times New Roman. الخط العربي ما ذكره" },
     { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الباب", "byRegion": true, "roles": ["h1"], "en": { "size": 18 }, "note": "عناوين الأبواب في منتصف الصفحة Font Size 18" },
-    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "bold": true }, "en": { "bold": true }, "note": "الرئيسية 16 والتي تحتها 14 والجانبية 12، كلها Bold. الأداة تفحص العريض بس" },
+    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "bold": true }, "en": { "bold": true, "sizes": { "2": 16, "3": 14, "4": 12 } }, "note": "العناوين الرئيسية Font Size 16 Bold، والتي تحتها 14 Bold، والعنوان الجانبي 12 Bold. الأداة تعرف المستوى من نمط العنوان في Word (عنوان 2 أو 3 أو 4) أو من ترقيمه (1.1 أو 1.1.1 أو 1.1.1.1)، وإذا ما عرفته تنبّهك تصلّحه بنفسك" },
     { "id": "abstract_words", "status": "confirmed", "value": 200, "note": "مستخلصا Abstract بالعربية والإنجليزية (200 كلمة)" }
   ],
   "notActive": ["تباعد الأسطر: مسافتين قبل التحكيم ومسافة وحدة في النسخة النهائية (نحتاج نعرف أي نسخة)", "مكان رقم الصفحة: يختلف بين الطباعة على وجه واحد أو وجهين", "الخط العربي وأحجامه: الصفحة ما ذكرتها", "الملخص 1000 كلمة ومكانه"]

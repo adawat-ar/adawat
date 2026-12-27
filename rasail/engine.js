@@ -718,20 +718,33 @@ function frontLike(m, rules, lang) {
   const blocks = m.blocks.filter(b => b.p && b.role === 'front_h' && !['basmala', 'approval', 'dedication'].includes(b.front) && b.text.trim() && langOf(b.text) === lang && textDiffs(m, b, lang, spec).length);
   return blocks.length ? { rule, spec, blocks } : null;
 }
-// مستوى العنوان الفرعي: 2 رئيس، 3 فرعي. من نمط Word (Heading 2 / 3)، أو من بداية العنوان (المبحث/المطلب، 1.1 / 1.1.1).
+// مستوى العنوان الفرعي: 2 رئيس، 3 فرعي، 4 جانبي. من نمط Word (Heading 2 / 3 / 4)، أو من بداية العنوان (المبحث/المطلب، 1.1 / 1.1.1 / 1.1.1.1).
 // وإذا ما عرفناه يرجع null، وما نخمّن
 function headLevel(b, lvl) {
-  if (lvl && +lvl[1] >= 2) return +lvl[1] >= 3 ? 3 : 2;
+  if (lvl && +lvl[1] >= 2) return Math.min(+lvl[1], 4);
   const t = (b.n || b.text || '').trim();
   if (/^(ال)?مبحث/.test(t)) return 2;
   if (/^(ال)?مطلب/.test(t)) return 3;
+  if (/^[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]/.test(t)) return 4;
   if (/^[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]+/.test(t)) return 3;
   if (/^[\d٠-٩]+\s*[.\-]\s*[\d٠-٩]+(?!\s*[.\-]?\s*[\d٠-٩])/.test(t)) return 2;
   return null;
 }
-// «sizes»: الحجم حسب مستوى العنوان، مثل { "2": 15, "3": 14 }. يرجع الحجم المطلوب، أو null إذا المستوى مو معروف
-function sizeFor(spec, b) { if (!spec.sizes) return spec.size || null; const v = b.hlvl ? spec.sizes[b.hlvl >= 3 ? 3 : 2] : null; return v || null; }
-const sizesText = spec => { const v = spec.sizes; return 'الرئيس ' + v[2] + ' والفرعي ' + v[3]; };
+// «sizes»: الحجم حسب مستوى العنوان، مثل { "2": 15, "3": 14 }. يرجع الحجم المطلوب لمستوى العنوان،
+// أو null إذا المستوى معروف بس الدليل ما حدد له حجم (ما نفحصه)، أو undefined إذا المستوى مو معروف.
+// المستوى 4 (جانبي) إذا الدليل ما حدده ياخذ حجم الفرعي (3)
+function sizeFor(spec, b) {
+  if (!spec.sizes) return spec.size || null;
+  if (!b.hlvl) return undefined;
+  const v = spec.sizes[b.hlvl] != null ? spec.sizes[b.hlvl] : b.hlvl > 3 ? spec.sizes[3] : null;
+  return v != null ? v : null;
+}
+const LVL_NAME = { 2: 'الرئيس', 3: 'الفرعي', 4: 'الجانبي' };
+const sizesText = spec => Object.keys(spec.sizes).sort().map(k => LVL_NAME[k] + ' ' + spec.sizes[k]).join(' و');
+// ننبّه على عنوان ما عرفنا مستواه بس إذا الدليل حدد حجم الرئيس والفرعي كلهم (وإلا أي حجم ممكن يكون صح)
+const sizesFull = spec => spec.sizes[2] != null && spec.sizes[3] != null;
+// «sizeRange»: مدى مسموح للحجم، مثل [14, 16]. اللي برا المدى يتصلح لأقرب حد
+const inRange = (s, r) => s >= r[0] - 0.01 && s <= r[1] + 0.01;
 function textDiffs(m, b, pl, spec) {
   const out = [];
   const seen = new Set();
@@ -744,7 +757,11 @@ function textDiffs(m, b, pl, spec) {
     if (spec.sizes && !seen.has('size')) {
       const s = runProp(m, ch, sk), want = sizeFor(spec, b);
       if (want != null) { if (Math.abs(s - want) > 0.01) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: 'حجم ' + want }); } }
-      else if (!Object.values(spec.sizes).some(v => Math.abs(s - v) < 0.01)) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: sizesText(spec), unknownLevel: true }); }
+      else if (want === undefined && sizesFull(spec) && !Object.values(spec.sizes).some(v => Math.abs(s - v) < 0.01)) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: sizesText(spec), unknownLevel: true }); }
+    }
+    if (spec.sizeRange && !seen.has('size')) {
+      const s = runProp(m, ch, sk), r = spec.sizeRange;
+      if (!inRange(s, r)) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: 'حجم من ' + r[0] + ' إلى ' + r[1], want: s < r[0] ? r[0] : r[1] }); }
     }
     if (spec.size) { const s = runProp(m, ch, sk); if (Math.abs(s - spec.size) > 0.01) { if (!seen.has('size')) { seen.add('size'); out.push({ prop: 'size', found: 'الحجم ' + s, expected: 'حجم ' + spec.size }); } } }
     if (spec.bold != null) { const v = runProp(m, ch, bk); if (v !== spec.bold) { if (!seen.has('bold')) { seen.add('bold'); out.push({ prop: 'bold', found: v ? 'عريض' : 'مو عريض', expected: spec.bold ? 'عريض' : 'بدون عريض' }); } } }
@@ -888,7 +905,8 @@ export async function fix(m, rules, opts = {}) {
     if (!b.p || !rule.roles.includes(b.role)) continue;
     const pl = b.role === 'ref' ? b.refLang : (langOf(b.text) || lang);
     const spec0 = rule[pl]; if (!spec0) continue;
-    const spec = spec0.sizes ? Object.assign({}, spec0, { sizes: undefined, size: sizeFor(spec0, b) || undefined }) : spec0;
+    let spec = spec0.sizes ? Object.assign({}, spec0, { sizes: undefined, size: sizeFor(spec0, b) || undefined }) : spec0;
+    if (spec.sizeRange) { const w = textDiffs(m, b, pl, spec).find(x => x.want != null); spec = Object.assign({}, spec, { sizeRange: undefined, size: w ? w.want : undefined }); }
     if (textDiffs(m, b, pl, spec).length) { applyText(m, b, pl, spec); nfs.add(b.el); }
     const ol = pl === 'ar' ? 'en' : 'ar';
     if (b.role !== 'ref' && rule[ol] && textDiffs(m, b, ol, rule[ol]).length) { applyText(m, b, ol, rule[ol], true); nfs.add(b.el); }

@@ -13,7 +13,7 @@
     { "id": "page_number", "status": "confirmed", "value": "bottom-center", "page": 9, "note": "ترقيم الصفحة وسط أسفل الصفحة" },
     { "id": "body_font", "status": "confirmed", "type": "text", "title": "خط المتن", "byRegion": true, "roles": ["body"], "ar": { "font": "Simplified Arabic", "size": 14 }, "en": { "font": "Times New Roman", "size": 12 }, "page": 9 },
     { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "font": "Simplified Arabic", "size": 18, "bold": true }, "page": 9, "note": "18 لعناوين الفصول، وكل العناوين بخط غامق" },
-    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Simplified Arabic", "bold": true }, "page": 9, "note": "عناوين المباحث 16، والمطالب والفروع ما لها حجم محدد، فالأداة تفحص الخط والعريض بس" },
+    { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Simplified Arabic", "bold": true, "sizes": { "2": 16 } }, "page": 9, "note": "16 لعناوين المباحث. المطالب والفروع ما لها حجم محدد، فالأداة تفحص حجم المبحث بس (تعرفه من نمط العنوان في Word «عنوان 2» أو من بدايته «المبحث»)" },
     { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.5, "page": 9, "note": "مسافة سطر ونصف بين السطور" },
     { "id": "chapter_new_page", "status": "confirmed", "page": 9, "note": "توضع عناوين الفصول والمباحث في أول الصفحة" }
   ],
