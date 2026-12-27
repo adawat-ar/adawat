@@ -16,7 +16,8 @@
     { "id": "h1_font", "status": "confirmed", "type": "text", "title": "عنوان الفصل", "byRegion": true, "roles": ["h1"], "ar": { "font": "Simplified Arabic", "size": 16 }, "en": { "font": "Times New Roman", "size": 14 }, "page": 7, "note": "العريض مسموح للعناوين، مو شرط" },
     { "id": "h2_font", "status": "confirmed", "type": "text", "title": "العناوين الفرعية", "byRegion": true, "roles": ["h2"], "ar": { "font": "Simplified Arabic" }, "en": { "font": "Times New Roman" }, "page": 7, "note": "الخط نفسه في الرسالة كلها، والدليل ما حدد حجم العناوين الفرعية" },
     { "id": "refs_font", "status": "confirmed", "type": "text", "title": "المراجع", "roles": ["ref"], "ar": { "font": "Simplified Arabic" }, "en": { "font": "Times New Roman" }, "page": 7 },
-    { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.5, "page": 7 }
+    { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "line": 1.5, "page": 7 },
+    { "id": "caption_font", "status": "confirmed", "type": "text", "title": "عناوين الجداول والأشكال", "byRegion": false, "roles": ["caption_table", "caption_figure"], "ar": { "bold": false }, "en": { "size": 12, "bold": false }, "page": 8, "note": "Use 12-pts for captions for tables and figures (للإنجليزي). والخط العريض مسموح بس لعناوين الفصول والصفحات التمهيدية والعناوين الفرعية" }
   ],
   "notActive": ["سطر فاضي بين الفقرات", "الترقيم الروماني للصفحات التمهيدية", "حجم عناوين الصفحات التمهيدية", "المستخلص صفحة وحدة بالكثير (الأداة تعد الكلمات، مو الصفحات)", "الإقرار واستخدام الذكاء الاصطناعي"]
 }

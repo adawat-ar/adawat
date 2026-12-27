@@ -104,6 +104,39 @@
    "status": "confirmed",
    "page": 3,
    "note": "تبدأ عناوين فصول الرسالة في صفحات جديدة"
+  },
+  {
+   "id": "caption_spacing",
+   "status": "confirmed",
+   "type": "spacing",
+   "title": "تباعد أسطر عناوين الجداول والأشكال",
+   "roles": [
+    "caption_table",
+    "caption_figure"
+   ],
+   "line": 1,
+   "page": 3,
+   "note": "المسافة عند كتابة عناوين الجداول والرسومات مسافة واحدة"
+  },
+  {
+   "id": "caption_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "عناوين الجداول والأشكال",
+   "byRegion": false,
+   "roles": [
+    "caption_table",
+    "caption_figure"
+   ],
+   "ar": {
+    "bold": true
+   },
+   "en": {
+    "bold": true
+   },
+   "warnOnly": true,
+   "page": 20,
+   "note": "الدليل يقول عنوان الجدول والشكل «تنطبق عليه ميزات عنوان الرسالة المذكورة سابقاً»، وعنوان الرسالة بخط غامق (ص 4). ما قال الحجم صراحة، فننبّه بدل ما نصلّح"
   }
  ],
  "notActive": [

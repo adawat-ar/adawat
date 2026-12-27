@@ -110,12 +110,33 @@
     "en": 1.5
    },
    "page": 5
+  },
+  {
+   "id": "caption_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "عناوين الجداول والأشكال",
+   "byRegion": false,
+   "roles": [
+    "caption_table",
+    "caption_figure"
+   ],
+   "ar": {
+    "font": "Simplified Arabic",
+    "size": 12
+   },
+   "en": {
+    "font": "Times New Roman",
+    "size": 12
+   },
+   "page": 7,
+   "note": "عنوان الجدول بخط المتن بحجم 12، والأشكال مثل الجداول في التنسيق (العنوان أسفل الشكل)"
   }
  ],
  "notActive": [
   "مكان رقم الصفحة: الدليل ما ذكره",
   "ترقيم الصفحات الأولى بالحروف",
-  "خط الجداول وعناوينها",
+  "خط محتوى الجداول",
   "عدد صفحات الرسالة"
  ]
 }
