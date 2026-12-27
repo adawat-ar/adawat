@@ -91,7 +91,7 @@ function textLines(cv) {
       let s = g.words.join(' '); if (cs.textTransform === 'uppercase') s = s.toUpperCase();
       out.push({ text: s, x0: g.left - left0, x1: g.right - left0, y0: g.top - top0, y1: g.bottom - top0, dir,
         font: cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, size: parseFloat(cs.fontSize), weight: +cs.fontWeight || 400,
-        family: famOf(cs.fontFamily), color: cs.color, ls: cs.letterSpacing });
+        family: famOf(cs.fontFamily), color: cs.color, ls: cs.letterSpacing, side: !!el.closest('.side') });
     }
   }
   return out;
@@ -166,6 +166,8 @@ export async function makePdf(cv, name) {
     await document.fonts.ready;
     const pages = paginate(clone); clone.style.minHeight = (pages * H) + 'px';
     const lines = textLines(clone);
+    // نص الصفحة المخفي: العمود الرئيسي (الاسم والخبرات) قبل الشريط الجانبي، عشان أنظمة فرز السير (ATS) تقراه بالترتيب
+    const tl = [...lines.filter(l => !l.side), ...lines.filter(l => l.side)];
     const doc = await PDFDocument.create(); doc.registerFontkit(window.fontkit);
     doc.setTitle(name); doc.setCreator('adawat-ar.com'); doc.setProducer('adawat-ar.com'); doc.setLanguage(clone.lang === 'en' ? 'en' : 'ar');
     const fonts = {};
@@ -176,7 +178,7 @@ export async function makePdf(cv, name) {
       const img = await doc.embedJpg(await jpg.arrayBuffer());
       const page = doc.addPage([W * PT, H * PT]);
       page.drawImage(img, { x: 0, y: 0, width: W * PT, height: H * PT });
-      for (const l of lines) {
+      for (const l of tl) {
         if (l.y0 < p * H - 2 || l.y0 >= (p + 1) * H) continue;
         const f = await getFont(l.family, l.weight);
         // نقسم السطر لمقاطع عربية وغير عربية، والخط نفسه يرتب حروف المقطع العربي من اليمين لليسار
