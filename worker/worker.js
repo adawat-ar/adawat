@@ -827,11 +827,11 @@ async function handle(req, env, ctx, h, rq) {
       console.log(JSON.stringify(ev));
       return json({ ok: true }, 200, h);
     }
-    // 1) حد Cloudflare لكل عنوان (قبل قراءة الطلب). الحد العام ALL ينفحص بعد ما يتأكد إن الطلب سليم ومقبول،
+    // 1) حد Cloudflare لكل عنوان بالدقيقة (قبل قراءة الطلب). يرجع «busy» (جرب بعد دقيقة)، و«limit» محجوز لحد الساعة اللي يتجدد مع بداية كل ساعة. الحد العام ALL ينفحص بعد ما يتأكد إن الطلب سليم ومقبول،
     //    عشان الطلبات الغلط أو المرفوضة ما تعبي الحد العام على باقي الناس
-    if (env.PER_IP && !(await env.PER_IP.limit({ key: ip })).success) return json({ error: 'limit' }, 429, h);
+    if (env.PER_IP && !(await env.PER_IP.limit({ key: ip })).success) return json({ error: 'busy' }, 429, h);
     //    وشبكة IPv6 كاملة (/48) لها حد بالدقيقة (PER_NET) قبل Budget، عشان ما تقدر شبكة وحدة فيها آلاف العناوين (/64) تضغط على Budget
-    if (net && env.PER_NET && !(await env.PER_NET.limit({ key: net })).success) return json({ error: 'limit' }, 429, h);
+    if (net && env.PER_NET && !(await env.PER_NET.limit({ key: net })).success) return json({ error: 'busy' }, 429, h);
 
     let body;
     try {

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jMoJOSDujyTqwjZaY/tEgsowQ+wSSf9y6tQi6BKh0ag=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-28GKx4lxnQq/ALEeGsKFZpdjmXdS7bs5MNwT6Q5tvf8=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KYBUpTmQ7uC4HWFbd20a/X7ZPq3dLirO2J4EN2Ce+cg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-28GKx4lxnQq/ALEeGsKFZpdjmXdS7bs5MNwT6Q5tvf8=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>فحص تنسيق الرسالة الجامعية حسب دليل جامعتك | أدوات</title>
@@ -249,17 +249,17 @@ main button,main .btn,main input:not([type=checkbox]):not([type=file]),.btn.sm,.
 import { $, say as say0, download, kb } from '../common.js?v=76';
 // رسالة الخطأ لازم تنشاف: إذا كانت برا الشاشة ننزل لها
 const say = (el, t, w = false) => { say0(el, t, w); if (w && t) { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
-import * as E from './engine.js?v=17';
+import * as E from './engine.js?v=18';
 import * as AM from '../assets/lib/arabic-match.js';
 import * as G from './guide.js?v=2';
 import { loadPdfJs } from '../common.js?v=76';
-import { aiFetch, aiError, AI_MSG } from '../ai.js?v=1';
+import { aiFetch, aiError, AI_MSG } from '../ai.js?v=2';
 {
-const RV = 11; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
+const RV = 12; // رقم نسخة ملفات القواعد (نزيده كل ما تتغير)
 let docL = null, langOk = false, unt = [];
 let buf = null, name = 'رسالة', lang = 'ar', rules = null, fixed = null, index = null, extracted = null, guideBytes = null;
 const env = { JSZip: window.JSZip, DOMParser, XMLSerializer };
-const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
+const ERR = { linkbad: 'الرابط لازم يبدأ بـ https ويكون لموقع عام (مثل موقع الجامعة).', linktype: 'الرابط مو ملف PDF أو Word. افتح الرابط ونزّل الدليل وارفعه كملف.', linkbig: 'الدليل كبير مرة (أكثر من 25 ميقا). ارفعه كملف.', norules: 'اختر جامعتك، أو ارفع دليلها وأكد القواعد.', gq: 'جاوب على السؤال فوق عن دليل جامعتك، بعدها اضغط «افحص».', guidetype: 'الدليل لازم يكون PDF أو Word (docx).', guide: 'ما قدرت أقرأ الدليل، يمكن يكون صور بدون نص أو تالف.', fetch: 'ما قدرت أحمّل الدليل من الرابط. نزّله وارفعه كملف.', norule: 'ما لقينا قواعد تنسيق في الدليل. تأكد إنه دليل كتابة الرسائل.', pdf: 'هذا ملف PDF. الأداة تحتاج ملف Word (docx) عشان تقدر تصلّح التنسيق.', old: 'هذا ملف Word قديم (doc). افتحه في Word واحفظه بصيغة docx وارجع جربه.', bad: 'ما قدرت أقرأ الملف، يمكن يكون تالف أو محمي بكلمة مرور.', notdocx: 'هذا مو ملف Word (docx).', textchanged: 'وقفنا التصليح لأن النص كان بيتغير، وما نعطيك ملف تغيّر فيه حرف. أرسل لنا الملف عشان نشوف المشكلة.', net: 'ما قدرت أحمّل قواعد الجامعة، تأكد من الإنترنت.' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // المقاسات والكلام الإنجليزي داخل نص عربي: الأرقام والإنجليزي باتجاهها (21 × 29.7 ما تنقلب)، واللي بين قوسين ما ينقسم على سطرين
 const LTR_RUN = /[A-Za-z0-9][A-Za-z0-9.,×:\/%+\- ]*[A-Za-z0-9%]|[A-Za-z0-9]/g;
@@ -322,7 +322,7 @@ function chooseGroup(g) {
   const nat = natGroup();
   if (nat && g.guides.length === 1 && (g === nat || !g.guides[0].ready)) {
     // دليل الوزارة الموحد: نسأله إذا كليته لها دليل خاص
-    pick = null; rules = null; $('guidebox').classList.add('hide'); $('otherg').classList.add('hide');
+    pick = null; rules = null; clearResult(); $('guidebox').classList.add('hide'); $('otherg').classList.add('hide');
     const nu = nat.guides[0];
     $('gpick').innerHTML = '<p class="hint">' + (g === nat ? 'هذا الدليل الموحد اللي أصدرته الوزارة لكل الجامعات في ' + esc(curCountry().name) + '.' : 'ما عندنا دليل خاص لـ' + esc(g.name) + '، بس عندنا دليل الوزارة الموحد لكل الجامعات في ' + esc(curCountry().name) + '.') + '</p><p><b>هل كليتك عندها دليل خاص؟</b></p><button type="button" class="gopt" data-nat="1">لا، افحص على دليل الوزارة</button><button type="button" class="gopt" data-no="1">نعم، أبغى أرفع دليل كليتي</button>';
     $('gpick').dataset.g = groups.indexOf(nat); $('gpick').classList.remove('hide');
@@ -333,7 +333,7 @@ function chooseGroup(g) {
     const u = g.guides[0];
     // الدليل الجاهز لكلية أو برنامج بس: نسأله قبل ما نعتمده
     if (u.ready && u.scope && u.scope !== 'university') {
-      pick = null; rules = null; $('guidebox').classList.add('hide'); $('otherg').classList.add('hide');
+      pick = null; rules = null; clearResult(); $('guidebox').classList.add('hide'); $('otherg').classList.add('hide');
       const q = u.scope === 'college' ? 'رسالتك في ' + guideLabel(u) + '؟' : 'الدليل الجاهز عندنا خاص بـ«' + guideLabel(u) + '». رسالتك منه؟';
       $('gpick').innerHTML = '<p class="hint">عندنا دليل ' + esc(g.name) + ' لـ' + esc(guideLabel(u)) + ' بس.</p><p><b>' + esc(q) + '</b></p><button type="button" class="gopt" data-yes="1"><b>نعم</b></button><button type="button" class="gopt" data-no="1"><b>لا، أبغى أرفع دليل كليتي</b></button>';
       $('gpick').dataset.g = groups.indexOf(g); $('gpick').classList.remove('hide');
@@ -342,7 +342,7 @@ function chooseGroup(g) {
     }
     $('gpick').classList.add('hide'); selectGuide(u); return;
   }
-  pick = null; rules = null; $('guidebox').classList.add('hide');
+  pick = null; rules = null; clearResult(); $('guidebox').classList.add('hide');
   $('gpick').innerHTML = '<p class="hint">عندنا أكثر من دليل لـ' + esc(g.name) + '. اختر اللي يخص رسالتك:</p>' + g.guides.map((u, k) => '<button type="button" class="gopt" data-k="' + k + '"><b>' + esc(guideLabel(u)) + '</b><small>' + (u.ready ? 'جاهز' : 'ارفع دليله') + '</small></button>').join('');
   $('gpick').dataset.g = groups.indexOf(g);
   $('gpick').classList.remove('hide');
@@ -361,7 +361,7 @@ function commitTyped() {
   if (exact || r.length === 1) chooseGroup(exact || r[0]); else notListed();
 }
 $('uniq').addEventListener('focus', renderList);
-$('uniq').addEventListener('input', () => { pick = null; rules = null; $('otherg').classList.add('hide'); $('unisrc').textContent = countryNote(); $('gpick').classList.add('hide'); $('guidebox').classList.add('hide'); renderList(); });
+$('uniq').addEventListener('input', () => { pick = null; rules = null; clearResult(); $('otherg').classList.add('hide'); $('unisrc').textContent = countryNote(); $('gpick').classList.add('hide'); $('guidebox').classList.add('hide'); renderList(); });
 $('uniq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (shown.length && stripUni($('uniq').value)) chooseGroup(shown[0]); else commitTyped(); } else if (e.key === 'Escape') hideList(); });
 $('uniq').addEventListener('blur', () => setTimeout(() => { if (!$('unilist').contains(document.activeElement)) commitTyped(); }, 180));
 $('uniq').addEventListener('change', () => setTimeout(commitTyped, 0));
@@ -378,11 +378,17 @@ $('gpick').addEventListener('click', e => {
 // كليته لها دليل غير اللي عندنا: يرفعه بنفسه
 function otherGuide() { const t = $('uniq').value.trim(); pick = { name: (t || 'جامعتي') + ' (دليل كليتي)', ready: false, missing: true }; for (const x of $('gpick').querySelectorAll('.gopt')) x.classList.toggle('on', !!x.dataset.no); hideList(); pickUni(); $('guidebox').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 $('otherg').addEventListener('click', otherGuide);
+// غيّر الجامعة أو الدليل بعد الفحص: نتيجة الجامعة القديمة وزر التصليح والتنزيل ما تنفع، فنمسحها
+function clearResult() {
+  const had = !$('rep').classList.contains('hide') || !$('done').classList.contains('hide') || !$('ol').classList.contains('hide');
+  $('rep').classList.add('hide'); $('done').classList.add('hide'); $('ol').classList.add('hide'); $('pv').classList.add('hide'); fixed = null; PV = null;
+  if (had) say($('msg'), 'غيّرت الجامعة، فمسحنا النتيجة القديمة. اضغط «افحص» من جديد.');
+}
 function pickUni() { return (uniP = pickUni2()); }
 async function pickUni2() {
   const key = $('country').value + '|' + (pick ? (pick.id || 'x:' + pick.name) : '');
   if (key === uniFor && rules) return; // نفس الجامعة، لا نعيد
-  uniFor = key;
+  uniFor = key; clearResult();
   rules = null; $('rulesbox').classList.add('hide');
   $('otherg').classList.toggle('hide', !(pick && pick.ready));
   if (pick && pick.ready) {
@@ -392,7 +398,7 @@ async function pickUni2() {
   } else if (pick) $('guidebox').classList.remove('hide');
   else $('guidebox').classList.add('hide');
 }
-async function loadRules() { if (uniP) await uniP; if (!rules) throw { code: 'norules' }; return rules; }
+async function loadRules() { if (uniP) await uniP; if (!rules) throw { code: !$('gpick').classList.contains('hide') ? 'gq' : 'norules' }; return rules; }
 // ---------- إعادة الفحص ----------
 const LAST = 'rasail_last';
 const getLast = () => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch (e) { return null; } };
@@ -651,8 +657,9 @@ $('fix').addEventListener('click', async () => {
     if ($('uf') && $('uf').checked) unt = unt.filter(x => !x.startsWith('عناوين الأقسام'));
     PV = null; $('pv').classList.add('hide');
     fixed = new Blob([r.bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-    const left = r.after.issues.filter(x => x.kind === 'fix'), sug = r.after.issues.filter(x => x.kind === 'suggest');
-    $('dcount').textContent = left.length ? 'باقي ' + n3(left.length, 'مخالفة', 'مخالفتين', 'مخالفات') : sug.length || unt.length ? 'انصلحت المخالفات ✓' : 'انصلح كل اللي فحصناه ✓';
+    const left = r.after.issues.filter(x => x.kind === 'fix'), sug = r.after.issues.filter(x => x.kind === 'suggest'), warns = r.after.issues.filter(x => x.kind === 'warn');
+    // باقي تنبيهات ما نقدر نصلّحها (مثل عنوان ما عرفنا مستواه): ما نقول إن كل شي انصلح
+    $('dcount').textContent = left.length ? 'باقي ' + n3(left.length, 'مخالفة', 'مخالفتين', 'مخالفات') : warns.length ? 'صلّحنا اللي نقدر عليه، وباقي ' + n3(warns.length, 'نقطة', 'نقطتين', 'نقاط') + ' تراجعها بنفسك تحت' : sug.length || unt.length ? 'انصلحت المخالفات ✓' : 'انصلح كل اللي فحصناه ✓';
     $('dsub').textContent = 'النص ما تغير فيه حرف · ' + kb(fixed.size);
     $('dlist').innerHTML = '<div class="iss ok"><b>وش انصلح</b><ol class="steps">' + r.done.map(d => '<li>' + esc(d) + '</li>').join('') + '</ol></div>' + (r.after.issues.length ? '<div class="shead"><b>يحتاج يدك</b></div>' : '') + r.after.issues.map(x => card(x, false)).join('') + skipHtml(R);
     $('tocnote').classList.toggle('hide', !r.tocUpdated);

@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SDemHe+V3QjGVciqUDNttC7a45DaoPk/4ucWNIwqnMs=' https://apis.google.com 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https://adawat-ed363.firebaseapp.com https://accounts.google.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bn8rCei7zyI6LrdwS485YRJF0HMSYcl3+6ax4kW+860=' https://apis.google.com 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https://adawat-ed363.firebaseapp.com https://accounts.google.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حسابي | أدوات</title>
@@ -65,6 +65,7 @@
 <script type="module">
 import { $ } from '../common.js?v=76';
 import { fb, sync, SYNC } from '../acct.js?v=3';
+import { CITIES } from '../salah/cities.js?v=1';
 {
 const msg = (t, w = false) => { const m = $('msg'); m.className = 'msg' + (w ? ' w' : ''); m.textContent = t; };
 const show = id => { for (const s of ['sOut', 'sVerify', 'sIn']) $(s).hidden = s !== id; };
@@ -97,12 +98,18 @@ function render(u) {
   paintSettings();
   show('sIn');
 }
+// القيمة المحفوظة بشكل يفهمه المستخدم (مدينة المواقيت محفوظة كرقم في قائمة المدن)
+function valueName(k, v) {
+  if (k === 'salah-city') { try { const o = JSON.parse(v); const c = o && CITIES[o.i]; return c ? c[0] : ''; } catch (e) { return ''; } }
+  return '';
+}
 function paintSettings() {
   const L = $('uSet'); L.textContent = '';
   for (const [k, label] of Object.entries(SYNC)) {
-    let has = false; try { has = localStorage.getItem(k) != null; } catch (e) {}
+    let v = null; try { v = localStorage.getItem(k); } catch (e) {}
+    const has = v != null;
     const li = document.createElement('li'); li.className = has ? 'on' : '';
-    li.textContent = label + (has ? '' : ' (ما ضبطته للحين)');
+    li.textContent = label + (has ? (valueName(k, v) ? ': ' + valueName(k, v) : '') : ' (ما ضبطته للحين)');
     L.append(li);
   }
 }
