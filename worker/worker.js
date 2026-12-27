@@ -11,6 +11,7 @@ import { RULES as SHEETS_RULES } from './sheets-rules.js';
 import { TOOLS as SHEETS_TOOL_DEFS } from './sheets-tools.js';
 
 const ALLOWED = ['https://adawat-ar.com', 'https://www.adawat-ar.com', 'http://localhost:8765'];
+// بدون thinking في كل الطلبات: الموديل أحياناً يصرف كل max_tokens تفكير ويرجع بدون نص (خطأ ai)
 const MODEL = 'claude-haiku-5-5';
 const MAX_B64 = 2_500_000;          // أقصى حجم للصورة (تقريباً 1.8 ميقا)
 // أقصى عدد طلبات (صور + تدقيق) لكل عنوان في الساعة: LIGHT_PER_HOUR تحت (افتراضي 30، والشبكة /48 ثلاث أضعاف)
@@ -952,7 +953,7 @@ async function handle(req, env, ctx, h, rq) {
       if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
-      const up = await upstream(env, { model: MODEL, max_tokens: RULES_MAX_OUT, system: RASAIL_RULES, messages: [{ role: 'user', content: '<guide>\n' + text + '\n</guide>' }] }, a, h, 'rasail rules claude error');
+      const up = await upstream(env, { model: MODEL, max_tokens: RULES_MAX_OUT, thinking: { type: 'disabled' }, system: RASAIL_RULES, messages: [{ role: 'user', content: '<guide>\n' + text + '\n</guide>' }] }, a, h, 'rasail rules claude error');
       if (up.res) return up.res;
       const data = await upJson(up.r, a, 'rasail rules');
       if (!data) return json({ error: 'ai' }, 502, h);
@@ -1051,7 +1052,7 @@ async function handle(req, env, ctx, h, rq) {
       if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
-      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, system: RASAIL, messages: [{ role: 'user', content: '<items>\n' + text + '\n</items>' }] }, a, h, 'rasail claude error');
+      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, thinking: { type: 'disabled' }, system: RASAIL, messages: [{ role: 'user', content: '<items>\n' + text + '\n</items>' }] }, a, h, 'rasail claude error');
       if (up.res) return up.res;
       const data = await upJson(up.r, a, 'rasail');
       if (!data) return json({ error: 'ai' }, 502, h);
@@ -1143,7 +1144,7 @@ async function handle(req, env, ctx, h, rq) {
       if (no) return refuse(no);
       if (!(await allGate(env, ctx, rules))) return json({ error: 'busy' }, 429, h);
       const a = account(env, ctx, rq, costKeys(rules), MODEL, cost, inCostOf(MODEL, inTok));
-      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, system: en ? GRAMMAR : IMLA, messages: [{ role: 'user', content: '<text>\n' + text + '\n</text>' }] }, a, h, 'claude error');
+      const up = await upstream(env, { model: MODEL, max_tokens: maxOut, thinking: { type: 'disabled' }, system: en ? GRAMMAR : IMLA, messages: [{ role: 'user', content: '<text>\n' + text + '\n</text>' }] }, a, h, 'claude error');
       if (up.res) return up.res;
       const data = await upJson(up.r, a, body.task);
       if (!data) return json({ error: 'ai' }, 502, h);
@@ -1195,6 +1196,7 @@ async function handle(req, env, ctx, h, rq) {
     const up = await upstream(env, {
       model: MODEL,
       max_tokens: OCR_MAX_OUT,
+      thinking: { type: 'disabled' },
       system: SYSTEM,
       messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: media, data: image } },
