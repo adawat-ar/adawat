@@ -440,7 +440,7 @@ async function upstream(env, payload, a, h, label) {
   let r;
   try { r = await claude(env, payload); }
   catch (e) { console.log(label, 'fetch failed', String(e && e.message || e)); a.refund(); return { res: json({ error: 'ai' }, 502, h) }; }
-  if (!r.ok) { a.refund(); return { res: json({ error: await upstreamError(r, label) }, 502, h) }; }
+  if (!r.ok) { a.refund(); const st = r.status; return { res: json({ error: await upstreamError(r, label), dbg: label === 'seera claude error' ? 'up' + st : undefined }, 502, h) }; }
   return { r };
 }
 // يقرا رد Claude: إذا الرد خربان بعد ما قبل Claude الطلب، نحسب تكلفة المدخلات بس
@@ -1118,7 +1118,7 @@ async function handle(req, env, ctx, h, rq) {
       const all = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
       if (op === 'write' || op === 'letter') {
         const m = /<out>([\s\S]*?)<\/out>/.exec(all), t = (m ? m[1] : all.replace(/<\/?\w+>/g, '')).trim();
-        if (!t) return json({ error: 'ai' }, 502, h);
+        if (!t) { console.log('seera empty', op, data.stop_reason, all.length); return json({ error: 'ai', dbg: String(data.stop_reason) + ':' + all.length }, 502, h); }
         return json({ text: t.slice(0, op === 'letter' ? 4000 : 2000) }, 200, h);
       }
       let out = looseJson(all);
