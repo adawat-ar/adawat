@@ -143,6 +143,27 @@ function paintPage(cv, lines, p, photo) {
 const A = '\\u0590-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF';
 const RUNS = new RegExp('[' + A + '](?:[\\s' + A + '،؛؟]*[' + A + '])?[،؛؟.]?|[^' + A + ']+', 'g');
 
+// قوالب الشريط الجانبي: بعض أنظمة ATS تقرا الصفحة سطر سطر بالعرض وتخلط العمودين.
+// فنخلي نص الشريط الجانبي المخفي تحت آخر سطر في العمود الرئيسي (الشكل نفسه ما يتغير، الكلام صورة).
+// العمود الرئيسي يبقى في مكانه بالضبط. وإذا ما فيه مكان كافي نصغّر النص المخفي، وإذا مرة ضيق نخليه في مكانه
+function atsOrder(lines, pages) {
+  const main = lines.filter(l => !l.side), side = lines.filter(l => l.side).sort((a, b) => a.y0 - b.y0 || b.x1 - a.x1);
+  if (!side.length || !main.length) return lines;
+  const start = Math.max(...main.map(l => l.y1)) + 14, end = pages * H - 10;
+  const need = side.reduce((a, l) => a + (l.y1 - l.y0) + 2, 0);
+  const k = Math.min(1, (end - start) / need);
+  if (!(k >= 0.35)) return [...main, ...side];
+  let cur = start; const moved = [];
+  for (const l of side) {
+    const h = (l.y1 - l.y0) * k, pg = Math.floor(cur / H);
+    if (Math.floor((cur + h) / H) !== pg) cur = (pg + 1) * H + 10;
+    if (cur + h > end) return [...main, ...side];
+    const size = l.size * k;
+    moved.push(Object.assign({}, l, { y0: cur, y1: cur + h, size, font: l.font.replace(/[\d.]+px/, size.toFixed(2) + 'px') }));
+    cur += h + 2 * k;
+  }
+  return [...main, ...moved];
+}
 // صور PNG لصفحات السيرة (نفس رسم الـ PDF، مع النص)
 export async function makeImages(cv) {
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;pointer-events:none';
@@ -167,7 +188,7 @@ export async function makePdf(cv, name) {
     const pages = paginate(clone); clone.style.minHeight = (pages * H) + 'px';
     const lines = textLines(clone);
     // نص الصفحة المخفي: العمود الرئيسي (الاسم والخبرات) قبل الشريط الجانبي، عشان أنظمة فرز السير (ATS) تقراه بالترتيب
-    const tl = [...lines.filter(l => !l.side), ...lines.filter(l => l.side)];
+    const tl = atsOrder(lines, pages);
     const doc = await PDFDocument.create(); doc.registerFontkit(window.fontkit);
     doc.setTitle(name); doc.setCreator('adawat-ar.com'); doc.setProducer('adawat-ar.com'); doc.setLanguage(clone.lang === 'en' ? 'en' : 'ar');
     const fonts = {};
