@@ -1,0 +1,123 @@
+{
+ "id": "aun",
+ "name": "جامعة أسيوط",
+ "scope": "university",
+ "edition": "دليل القواعد التنظيمية لإعداد الرسائل العلمية بجامعة أسيوط، 2020",
+ "reviewed": "2026-12-25",
+ "source": "https://b.aun.edu.eg/commerce/sites/default/files/pdf/%D8%AF%D9%84%D9%8A%D9%84%20%D8%A7%D9%84%D9%82%D9%88%D8%A7%D8%B9%D8%AF%20%D8%A7%D9%84%D8%AA%D9%86%D8%B8%D9%8A%D9%85%D9%8A%D8%A9%20%D9%84%D9%84%D8%B1%D8%B3%D8%A7%D8%A6%D9%84%20%D8%A7%D9%84%D8%AC%D8%A7%D9%85%D8%B9%D9%8A%D8%A9.pdf",
+ "langs": [
+  "ar",
+  "en"
+ ],
+ "pageOffset": 2,
+ "rules": [
+  {
+   "id": "paper",
+   "status": "confirmed",
+   "value": {
+    "w": 21,
+    "h": 29.7
+   },
+   "page": 7,
+   "note": "A4 أبيض"
+  },
+  {
+   "id": "margin_bind",
+   "status": "confirmed",
+   "value": 3.5,
+   "side": {
+    "ar": "right",
+    "en": "left"
+   },
+   "acceptOther": true,
+   "mirrorOk": true,
+   "page": 8,
+   "note": "3.5 سم من جهة التجليد. الطباعة على الوجهين، فالهوامش المتعاكسة مقبولة"
+  },
+  {
+   "id": "margin_other",
+   "status": "confirmed",
+   "sides": {
+    "top": 3,
+    "bottom": 3
+   },
+   "opp": 2,
+   "page": 8,
+   "note": "3 سم من أعلى ومن أسفل، و2 سم من الجهة المقابلة لجهة التجليد"
+  },
+  {
+   "id": "page_number",
+   "status": "confirmed",
+   "value": "bottom-center",
+   "page": 8,
+   "note": "في منتصف أسفل الصفحة"
+  },
+  {
+   "id": "body_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "خط المتن",
+   "roles": [
+    "body"
+   ],
+   "byRegion": true,
+   "ar": {
+    "size": 14,
+    "bold": false
+   },
+   "en": {
+    "size": 12
+   },
+   "page": 8
+  },
+  {
+   "id": "h1_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "العناوين الرئيسية",
+   "roles": [
+    "h1"
+   ],
+   "byRegion": true,
+   "ar": {
+    "size": 18,
+    "bold": true
+   },
+   "en": {
+    "size": 16,
+    "bold": true
+   },
+   "page": 9
+  },
+  {
+   "id": "body_spacing",
+   "status": "confirmed",
+   "type": "spacing",
+   "title": "تباعد أسطر المتن",
+   "roles": [
+    "body"
+   ],
+   "lines": {
+    "ar": 1.5,
+    "en": [
+     1.5,
+     2
+    ]
+   },
+   "page": 8,
+   "note": "مسافة ونصف للعربي، ومسافة ونصف أو مسافتين للإنجليزي"
+  },
+  {
+   "id": "abstract_words",
+   "status": "confirmed",
+   "value": 200,
+   "page": 10
+  }
+ ],
+ "notActive": [
+  "نوع خط المتن: الدليل ذكر Traditional Arabic للغلاف بس",
+  "العناوين تحت الرئيسية (16 عريض) والعنوان الجانبي (14 تحته خط): الأداة ما تفرق بين مستويات العناوين الفرعية",
+  "عنوان الجدول والشكل والحاشية",
+  "حجم رقم الصفحة والحروف بين قوسين للصفحات الأولى"
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "id": "iu",
+ "name": "الجامعة الإسلامية بالمدينة المنورة",
+ "scope": "university",
+ "edition": "دليل إعداد الرسائل العلمية والمشروعات البحثية، 1434-1435هـ",
+ "reviewed": "2026-12-25",
+ "source": "https://iu.edu.sa/media/%D8%A7%D9%84%D8%AF%D8%B1%D8%A7%D8%B3%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B9%D9%84%D9%8A%D8%A7%20%D9%88%D8%A7%D9%84%D8%A8%D8%AD%D8%AB%20%D8%A7%D9%84%D8%B9%D9%84%D9%85%D9%8A%20%D9%88%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D9%83%D8%A7%D8%B1/%D8%B9%D9%85%D8%A7%D8%AF%D8%A9%20%D8%A7%D9%84%D8%AF%D8%B1%D8%A7%D8%B3%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B9%D9%84%D9%8A%D8%A7/%D8%AF%D9%84%D9%8A%D9%84_%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF_%D8%A7%D9%84%D8%B1%D8%B3%D8%A7%D8%A6%D9%84_%D8%A7%D9%84%D8%B9%D9%84%D9%85%D9%8A%D8%A9_%D9%88%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D8%A7%D8%AA_%D8%A7%D9%84%D8%A8%D8%AD%D8%AB%D9%8A%D8%A9pdf_(1)_(1)_(0)%20(1).pdf",
+ "langs": [
+  "ar"
+ ],
+ "pageOffset": 1,
+ "rules": [
+  {
+   "id": "paper",
+   "status": "confirmed",
+   "value": {
+    "w": 21,
+    "h": 29.7
+   },
+   "page": 74,
+   "note": "ورق من ذي الحجم A4"
+  },
+  {
+   "id": "margin_other",
+   "status": "confirmed",
+   "sides": {
+    "top": 2.45,
+    "bottom": 2.45,
+    "right": 4,
+    "left": 3.17
+   },
+   "page": 75,
+   "note": "الأعلى والأسفل 2.45، الأيمن 4، الأيسر 3.17 سم"
+  },
+  {
+   "id": "body_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "خط المتن",
+   "roles": [
+    "body"
+   ],
+   "byRegion": true,
+   "ar": {
+    "font": "Traditional Arabic",
+    "size": 18,
+    "bold": false
+   },
+   "page": 76,
+   "note": "Traditional Arabic، عادي، حجم 18"
+  },
+  {
+   "id": "h1_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "عنوان الباب",
+   "roles": [
+    "h1"
+   ],
+   "byRegion": true,
+   "ar": {
+    "font": "Traditional Arabic",
+    "size": 20,
+    "bold": true
+   },
+   "page": 76,
+   "note": "عناوين الأقسام والأبواب والفصول 20 داكن"
+  },
+  {
+   "id": "h2_font",
+   "status": "confirmed",
+   "type": "text",
+   "title": "العناوين الفرعية",
+   "roles": [
+    "h2"
+   ],
+   "byRegion": true,
+   "ar": {
+    "font": "Traditional Arabic",
+    "size": 18,
+    "bold": true
+   },
+   "page": 77,
+   "note": "المباحث والمطالب 18 داكن"
+  },
+  {
+   "id": "body_spacing",
+   "status": "confirmed",
+   "type": "spacing",
+   "title": "تباعد أسطر المتن",
+   "roles": [
+    "body"
+   ],
+   "exact": 26,
+   "page": 78,
+   "note": "تباعد الأسطر: تام، بمقدار 26 نقطة"
+  },
+  {
+   "id": "chapter_new_page",
+   "status": "confirmed",
+   "page": 76,
+   "note": "عناوين الأقسام والأبواب والفصول في أوراق مستقلة"
+  }
+ ],
+ "notActive": [
+  "مكان رقم الصفحة: الدليل ما ذكره",
+  "رأس الصفحة وتذييلها 1.25 سم",
+  "بعد الفقرة 6 نقاط وبداية السطر الأول 1 سم",
+  "الأرقام العربية (١، ٢، ٣) وعدم إظهار الرقم على صفحة العنوان وعناوين الأقسام",
+  "خط الحاشية والفهارس 16 وخط الفصل 4.5 سم"
+ ]
+}
