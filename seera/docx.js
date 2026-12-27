@@ -1,5 +1,5 @@
 // تنزيل السيرة كملف Word (docx): عمود واحد بدون جداول ولا صور، عشان أنظمة فرز السير (ATS) تقراها صح
-// m = { rtl, name, role, contact: [..], sections: [{ title, text } | { title, list: [..] } | { title, lines: [..] } | { title, items: [{ head, sub, date, lines }] }] }
+// m = { rtl, name, role, contact: [..], sections: [{ title, text } | { paras: [..] } | { title, list: [..] } | { title, lines: [..] } | { title, items: [{ head, sub, date, lines }] }] }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 
 export async function makeDocx(JSZip, m, accent) {
@@ -15,7 +15,8 @@ export async function makeDocx(JSZip, m, accent) {
   if (m.role) body.push(para(run(m.role, { sz: 26 }), { after: 40 }));
   if (m.contact && m.contact.length) body.push(para(run(m.contact.join('  |  '), { sz: 20, color: '555555' }), { after: 120 }));
   for (const s of m.sections) {
-    body.push(para(run(s.title, { b: true, sz: 26, color: col }), { before: 240, after: 80, border: true, keep: true }));
+    if (s.title) body.push(para(run(s.title, { b: true, sz: 26, color: col }), { before: 240, after: 80, border: true, keep: true }));
+    if (s.paras) for (const t of s.paras) body.push(para(run(t), { before: 120, after: 120 }));
     if (s.text) body.push(para(run(s.text), { after: 60 }));
     if (s.list) body.push(para(run(s.list.join(rtl ? '، ' : ', ')), { after: 60 }));
     if (s.lines) for (const l of s.lines) body.push(para(run('• ' + l), { after: 40, ind: 360 }));
