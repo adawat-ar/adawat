@@ -17,7 +17,8 @@
     { "id": "refs_font", "status": "confirmed", "type": "text", "title": "المراجع", "roles": ["ref"], "ar": { "font": "Simplified Arabic" }, "en": { "font": "Times New Roman" }, "page": 4 },
     { "id": "body_spacing", "status": "confirmed", "type": "spacing", "title": "تباعد أسطر المتن", "roles": ["body"], "lines": { "ar": 1.5, "en": 2 }, "page": 4, "note": "مسافتين للإنجليزي ومسافة ونصف للعربي" },
     { "id": "chapter_new_page", "status": "confirmed", "page": 4, "note": "تبدأ عناوين فصول الرسالة في صفحات جديدة" },
-    { "id": "abstract_words", "status": "confirmed", "value": 400, "page": 4, "note": "لا يزيد الملخص عن 400 كلمة" }
+    { "id": "abstract_words", "status": "confirmed", "value": 400, "page": 4, "note": "لا يزيد الملخص عن 400 كلمة" },
+    { "id": "caption_font", "status": "confirmed", "type": "text", "title": "عناوين الجداول والأشكال", "byRegion": false, "roles": ["caption_table", "caption_figure"], "ar": { "bold": true }, "en": { "bold": true }, "page": 5, "note": "عناوين الجداول أعلاها وعناوين الأشكال أسفلها، وتطبع بخط غامق" }
   ],
   "notActive": ["مقاس الورق: الدليل ما ذكره", "حجم «العناوين الرئيسة» (16 عربي و14 إنجليزي): ما وضح إذا تشمل عناوين الفصول", "ترقيم التمهيدية"]
 }

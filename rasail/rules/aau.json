@@ -84,6 +84,19 @@
     "en": 2
    },
    "page": 11
+  },
+  {
+   "id": "caption_spacing",
+   "status": "confirmed",
+   "type": "spacing",
+   "title": "تباعد أسطر عناوين الجداول والأشكال",
+   "roles": [
+    "caption_table",
+    "caption_figure"
+   ],
+   "line": 1,
+   "page": 12,
+   "note": "المسافة عند كتابة عناوين الجداول والأشكال مفردة"
   }
  ],
  "notActive": [
