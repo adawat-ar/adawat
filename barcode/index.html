@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WXKkYRJoTjIPeGwbSpHmXMVJpuvLd+Py/1+1zKDpwqs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-+ksfcYurgS7w3NZwOLT+6IW8RgfvKfogRnQeh7yoeN4=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مولّد الباركود | أدوات</title>
+<meta name="description" content="سوّ باركود EAN-13 أو Code 128 أو UPC أو ITF-14 لمنتجاتك وملصقاتك، ونزّله صورة PNG أو SVG للطباعة. يحسب رقم التحقق تلقائياً.">
+<link rel="canonical" href="https://adawat-ar.com/barcode/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0a2540">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../assets/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css?v=75">
+<!--seohead--><meta property="og:type" content="website"><meta property="og:site_name" content="أدوات"><meta property="og:locale" content="ar_SA"><meta property="og:title" content="مولّد الباركود | أدوات"><meta property="og:description" content="سوّ باركود EAN-13 أو Code 128 أو UPC أو ITF-14 لمنتجاتك وملصقاتك، ونزّله صورة PNG أو SVG للطباعة. يحسب رقم التحقق تلقائياً."><meta property="og:url" content="https://adawat-ar.com/barcode/"><meta property="og:image" content="https://adawat-ar.com/og/barcode.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "مولّد الباركود", "url": "https://adawat-ar.com/barcode/", "description": "سوّ باركود EAN-13 أو Code 128 أو UPC أو ITF-14 لمنتجاتك وملصقاتك، ونزّله صورة PNG أو SVG للطباعة. يحسب رقم التحقق تلقائياً.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SAR"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "وش الفرق بين الباركود ورمز QR؟", "acceptedAnswer": {"@type": "Answer", "text": "الباركود خطوط تحمل رقم أو نص قصير، وتقراه أجهزة الكاشير. رمز QR مربع ويحمل روابط ونصوص أطول، وتقراه كاميرا الجوال."}}, {"@type": "Question", "name": "وش نوع الباركود اللي أستخدمه لمنتجاتي؟", "acceptedAnswer": {"@type": "Answer", "text": "المحلات تستخدم EAN-13. والرقم الرسمي لمنتجك تاخذه من منظمة GS1، وتقدر تسوي له الباركود هنا."}}, {"@type": "Question", "name": "ليش يقول الرقم غلط؟", "acceptedAnswer": {"@type": "Answer", "text": "كل نوع له عدد أرقام محدد، وEAN-13 آخر رقم فيه للتحقق. اكتب أول 12 رقم والأداة تكمّله."}}, {"@type": "Question", "name": "أقدر أكتب عربي في الباركود؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، أنواع الباركود هذي ما تدعم الحروف العربية. استخدم رمز QR للنصوص العربية."}}]}</script><!--/seohead-->
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="../"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" class="m0"/><rect x="9" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="9" width="9.5" height="9.5" rx="3" class="m1"/><rect x="9" y="21.5" width="9.5" height="9.5" rx="3" class="m1"/><rect x="21.5" y="21.5" width="9.5" height="9.5" rx="4.75" class="m2"/></svg><span>أدوات</span></a>
+<h1>مولّد الباركود</h1>
+<p>اكتب الرقم ونزّل الباركود صورة.</p>
+
+</div></header>
+<main>
+<label class="opt" for="t">الرقم أو النص</label>
+<input id="t" class="field" autocomplete="off" dir="ltr" placeholder="مثل 6281000000000" aria-describedby="th">
+<p class="hint" id="th"></p>
+<label class="opt" for="ty">نوع الباركود</label>
+<select id="ty" class="field">
+<option value="EAN13" selected>EAN-13 (منتجات المحلات، 13 رقم)</option>
+<option value="CODE128">Code 128 (حروف إنجليزية وأرقام)</option>
+<option value="EAN8">EAN-8 (منتجات صغيرة، 8 أرقام)</option>
+<option value="UPC">UPC-A (منتجات أمريكا، 12 رقم)</option>
+<option value="CODE39">Code 39 (حروف كبيرة وأرقام)</option>
+<option value="ITF14">ITF-14 (كراتين الشحن، 14 رقم)</option>
+</select>
+<div class="shead"><b>المقاس</b></div>
+<div class="chips" id="sz"><button class="chip" data-s="1">صغير</button><button class="chip on" data-s="2">متوسط</button><button class="chip" data-s="3">كبير</button></div>
+<label class="opt"><input type="checkbox" id="lbl" checked> اكتب الرقم تحت الخطوط</label>
+<div class="qrbox bcbox" id="box" hidden><canvas id="cv" aria-label="الباركود"></canvas></div>
+<div class="row stick" id="acts" hidden><button class="pri" id="png">نزّل صورة PNG</button><button id="svg">نزّل SVG للطباعة</button></div>
+<div class="msg" id="msg"></div>
+<style>.bcbox{background:#fff;border-radius:14px;padding:16px;text-align:center;margin-top:14px}.bcbox canvas{max-width:100%;height:auto}</style>
+<!--seo--><section class="about"><h2>عن الأداة</h2><p>اكتب الرقم واختر نوع الباركود، ويطلع لك جاهز تنزله صورة PNG أو SVG للطباعة على المنتجات والملصقات. لو كتبت رقم EAN-13 من 12 رقم، الأداة تحسب رقم التحقق الأخير بنفسها.</p><h2>أسئلة شائعة</h2><div class="faq"><details><summary>وش الفرق بين الباركود ورمز QR؟</summary><p>الباركود خطوط تحمل رقم أو نص قصير، وتقراه أجهزة الكاشير. رمز QR مربع ويحمل روابط ونصوص أطول، وتقراه كاميرا الجوال.</p></details><details><summary>وش نوع الباركود اللي أستخدمه لمنتجاتي؟</summary><p>المحلات تستخدم EAN-13. والرقم الرسمي لمنتجك تاخذه من منظمة GS1، وتقدر تسوي له الباركود هنا.</p></details><details><summary>ليش يقول الرقم غلط؟</summary><p>كل نوع له عدد أرقام محدد، وEAN-13 آخر رقم فيه للتحقق. اكتب أول 12 رقم والأداة تكمّله.</p></details><details><summary>أقدر أكتب عربي في الباركود؟</summary><p>لا، أنواع الباركود هذي ما تدعم الحروف العربية. استخدم رمز QR للنصوص العربية.</p></details></div></section><!--/seo-->
+</main>
+<footer><div class="in"><a class="back" href="../">ارجع للأدوات</a><a class="wa" href="https://wa.me/966532530209" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75A12.95 12.95 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3zm0 23.62c-2 0-3.95-.54-5.66-1.55l-.4-.24-3.97 1.04 1.06-3.86-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.63 10.64-10.63 5.86 0 10.6 4.77 10.6 10.63 0 5.87-4.75 10.62-10.6 10.62zm5.83-7.96c-.32-.16-1.88-.93-2.17-1.03-.29-.11-.5-.16-.71.16-.21.32-.82 1.03-1 1.24-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.35-.26-.62-.52-.53-.71-.54h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.14 3.08 1.3 3.29c.16.21 2.25 3.43 5.44 4.81.76.33 1.35.52 1.82.67.76.24 1.46.21 2 .13.61-.09 1.88-.77 2.15-1.51.26-.74.26-1.38.18-1.51-.08-.13-.29-.21-.61-.37z"/></svg>تواصل معنا واتساب</a></div></footer>
+
+<script src="../assets/lib/jsbarcode.min.js"></script>
+<script type="module">
+import { $, say, download } from '../common.js?v=76';
+{
+const HINT = { EAN13: 'اكتب 12 رقم والأداة تحسب الرقم الأخير، أو 13 رقم كاملة.', EAN8: 'اكتب 7 أرقام أو 8.', UPC: 'اكتب 11 رقم أو 12.', CODE128: 'حروف إنجليزية وأرقام ورموز.', CODE39: 'حروف إنجليزية كبيرة وأرقام و - . $ / + % ومسافة.', ITF14: 'اكتب 13 رقم أو 14.' };
+let S = 2;
+const en = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const opts = ty => ({ format: ty, width: S, height: 40 + S * 25, fontSize: 12 + S * 5, margin: 10 + S * 2, displayValue: $('lbl').checked, background: '#ffffff', lineColor: '#000000' });
+function value() {
+  const ty = $('ty').value; let t = en($('t').value.trim());
+  if (/^(EAN|UPC|ITF)/.test(ty)) t = t.replace(/[\s-]/g, '');
+  if (ty === 'CODE39') t = t.toUpperCase();
+  return t;
+}
+function run() {
+  const ty = $('ty').value, t = value(); $('th').textContent = HINT[ty];
+  if (!t) { $('box').hidden = $('acts').hidden = true; say($('msg'), ''); return; }
+  if (/[\u0600-\u06FF]/.test(t)) { $('box').hidden = $('acts').hidden = true; return say($('msg'), 'الباركود ما يدعم الحروف العربية. للنص العربي استخدم رمز QR.', true); }
+  let ok = true;
+  try { JsBarcode($('cv'), t, Object.assign(opts(ty), { valid: v => ok = v })); } catch { ok = false; }
+  $('box').hidden = $('acts').hidden = !ok;
+  say($('msg'), ok ? '' : 'الرقم ما يناسب هذا النوع. ' + HINT[ty], !ok);
+}
+['t', 'ty', 'lbl'].forEach(id => $(id).addEventListener(id === 't' ? 'input' : 'change', run));
+$('sz').addEventListener('click', e => { const t = e.target.closest('.chip'); if (!t) return; S = +t.dataset.s; $('sz').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === t)); run(); });
+const name = () => 'باركود-' + value().replace(/[^\w-]/g, '').slice(0, 30);
+$('png').addEventListener('click', () => $('cv').toBlob(b => download(b, name() + '.png'), 'image/png'));
+$('svg').addEventListener('click', () => {
+  const doc = document.implementation.createDocument('http://www.w3.org/2000/svg', 'svg', null), el = doc.documentElement;
+  JsBarcode(el, value(), Object.assign(opts($('ty').value), { xmlDocument: doc }));
+  download(new Blob([new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' }), name() + '.svg');
+});
+run();
+}
+</script>
+</body>
+</html>
