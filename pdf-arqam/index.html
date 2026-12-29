@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mmMeEbUXZSR6S+arurHJjRy8jxwAOyjHug+9ZDlEzlk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VKqoDQC+gO14/vaJ7/XQTU7zhI8Y+ArMhPwyAYHZ26c=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إضافة أرقام الصفحات لملف PDF | أدوات</title>
@@ -114,7 +114,7 @@ const label = (n, total) => { const N = st.d === 'ar' ? AR : String; return st.f
 [['pos', 'p'], ['fmt', 'f'], ['dg', 'd'], ['sz', 's']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; st[k] = Object.values(b.dataset)[0]; document.querySelectorAll('#' + id + ' .chip').forEach(x => x.classList.toggle('on', x === b)); }));
 $('f').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const { bytes, doc } = await openPdf(f); cur = { f, bytes, n: doc.getPageCount() }; $('fn').replaceChildren(Object.assign(document.createElement('bdi'), { textContent: f.name }), ' · ' + pgN(cur.n)); $('drop').hidden = true; $('work').hidden = false; say($('msg'), ''); }
+  try { const { bytes, doc } = await openPdf(f); cur = { f, bytes, n: doc.getPageCount() }; { const line = document.createElement('div'); line.append(Object.assign(document.createElement('bdi'), { textContent: f.name }), '\u00a0· ' + pgN(cur.n)); $('fn').replaceChildren(line); } $('drop').hidden = true; $('work').hidden = false; say($('msg'), ''); }
   catch (err) { say($('msg'), err.message, true); }
 });
 $('again').addEventListener('click', () => { cur = null; $('work').hidden = true; $('drop').hidden = false; say($('msg'), ''); });
