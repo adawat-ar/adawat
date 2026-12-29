@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WXKkYRJoTjIPeGwbSpHmXMVJpuvLd+Py/1+1zKDpwqs=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-+ksfcYurgS7w3NZwOLT+6IW8RgfvKfogRnQeh7yoeN4=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qdPtMJ1SgNiO3kO1edZtTLdk2DCrOk6adAIp/IzZi90=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-+ksfcYurgS7w3NZwOLT+6IW8RgfvKfogRnQeh7yoeN4=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مولّد الباركود | أدوات</title>
@@ -25,7 +25,7 @@
 </div></header>
 <main>
 <label class="opt" for="t">الرقم أو النص</label>
-<input id="t" class="field" autocomplete="off" dir="ltr" placeholder="مثل 6281000000000" aria-describedby="th">
+<input id="t" class="field" autocomplete="off" dir="ltr" placeholder="مثل 6281000000007" aria-describedby="th">
 <p class="hint" id="th"></p>
 <label class="opt" for="ty">نوع الباركود</label>
 <select id="ty" class="field">
@@ -65,6 +65,14 @@ function run() {
   const ty = $('ty').value, t = value(); $('th').textContent = HINT[ty];
   if (!t) { $('box').hidden = $('acts').hidden = true; say($('msg'), ''); return; }
   if (/[\u0600-\u06FF]/.test(t)) { $('box').hidden = $('acts').hidden = true; return say($('msg'), 'الباركود ما يدعم الحروف العربية. للنص العربي استخدم رمز QR.', true); }
+  // النص الطويل يطلع خطوط ضيقة ما تنقرا
+  if (/^CODE/.test(ty) && t.length > 48) { $('box').hidden = $('acts').hidden = true; return say($('msg'), 'النص طويل (' + t.length + ' حرف)، والباركود بيطلع خطوط ضيقة ما تنقرا. الأفضل نص أقصر من 48 حرف، أو استخدم رمز QR للنصوص الطويلة.', true); }
+  // رقم التحقق (آخر رقم) لأنواع GS1: نقول إنه غلط ونذكر الصحيح
+  const full = { EAN13: 13, EAN8: 8, UPC: 12, ITF14: 14 }[ty];
+  if (full && /^\d+$/.test(t) && t.length === full) {
+    const body = t.slice(0, -1), sum = [...body].reverse().reduce((a, c, i) => a + +c * (i % 2 ? 1 : 3), 0), cd = (10 - sum % 10) % 10;
+    if (+t.slice(-1) !== cd) { $('box').hidden = $('acts').hidden = true; return say($('msg'), 'رقم التحقق (آخر رقم) غلط. الصحيح ' + cd + '، فيصير الرقم ' + body + cd + '.', true); }
+  }
   let ok = true;
   try { JsBarcode($('cv'), t, Object.assign(opts(ty), { valid: v => ok = v })); } catch { ok = false; }
   $('box').hidden = $('acts').hidden = !ok;

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o0xQwC0b8VJtx4Al9PQN2LhF72qS7XuSikQeGyLsu3U=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Xo/PK3J5vyMxseDykm8Y4lbv+HCNuZc9QAq0CGKGPfg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حماية PDF بكلمة مرور | أدوات</title>
@@ -48,7 +48,7 @@ let cur = null;
 $('f').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   say($('msg'), 'جاري فتح الملف…');
-  try { const u = await pdfBytes(f, $('msg')); cur = { f, u }; $('fname').textContent = 'الملف: ' + f.name + ' (' + kb(f.size) + ')'; $('drop').hidden = true; $('work').hidden = false; say($('msg'), ''); $('p1').focus(); }
+  try { const u = await pdfBytes(f, $('msg')); cur = { f, u }; $('fname').replaceChildren('الملف: ', Object.assign(document.createElement('bdi'), { textContent: f.name }), ' (' + kb(f.size) + ')'); $('drop').hidden = true; $('work').hidden = false; say($('msg'), ''); $('p1').focus(); }
   catch (err) { say($('msg'), err.locked ? 'الملف محمي بكلمة مرور أصلاً، وما انكتبت كلمة المرور الصحيحة.' : 'ما قدرت أفتح الملف، تأكد إنه PDF سليم.', true); }
 });
 $('show').addEventListener('change', e => { $('p1').type = $('p2').type = e.target.checked ? 'text' : 'password'; });

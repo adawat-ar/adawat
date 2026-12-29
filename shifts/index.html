@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cKqOE3OKeXgXXgr6ZHLVx+NXkfXfAaMUDagxbf2tca0=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-DS4+3FJiB4ZbT5BbijfcMCBQ7ws4vEUCgGZnvf2JQdk=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iIXfVoJ2KQFgNkd2N8qRqGKq0QYV4eRfJ4mnjJv/AnM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-wyZvvw00vh8gcuZa6VFL96otL20JQrSzTY4fQ9bTXKU=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تقويم الشفتات وأيام الدوام | أدوات</title>
@@ -27,7 +27,7 @@
 <div class="shead"><b>نظام الدوام</b></div>
 <div class="chips" id="pre">
 <button class="chip" data-p="DDNNOOOO">يومين صباح ويومين ليل و4 راحة</button>
-<button class="chip" data-p="DDDDOOOO">4 دوام و4 راحة</button>
+<button class="chip" data-p="WWWWOOOO">4 دوام و4 راحة</button>
 <button class="chip" data-p="DDDNNNOOO">3 صباح و3 ليل و3 راحة</button>
 <button class="chip" data-p="DDEENNOO">يومين صباح ويومين عصر ويومين ليل ويومين راحة</button>
 <button class="chip" data-p="WWWWWOO">5 دوام ويومين راحة</button>
@@ -55,7 +55,7 @@
 .shm{margin-top:18px;break-inside:avoid}.shm h3{margin:0 0 8px;font-size:18px}.shm h3 small{color:var(--mut);font-weight:400;font-size:14px}
 .shg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.shg .h{text-align:center;font-size:12px;color:var(--mut)}
 .shg .d{border-radius:10px;padding:4px 2px;text-align:center;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
-.shg .d b{font-size:16px}.shg .d span{font-size:11px}.shg .d small{font-size:10px;opacity:.75}.shg .d.today{outline:3px solid var(--navy);outline-offset:-1px}
+.shg .d b{font-size:16px}.shg .d span{font-size:11px}.shg .d small{font-size:12px;font-weight:700}.shg .d.today{outline:3px solid var(--navy);outline-offset:-1px}
 .shsum{font-size:13px;color:var(--mut);margin-top:6px}
 @media print{header,footer,.about,.chips,#custom,.row,.shnav,label.opt,#start,.wafloat,.msg{display:none!important}.shg .d{min-height:40px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.shpat{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
@@ -72,6 +72,7 @@ const store = { get(d) { try { return JSON.parse(localStorage.getItem('adawat-sh
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = new Date(); today.setHours(12, 0, 0, 0);
 let S = store.get({ p: 'DDNNOOOO', s: iso(today) }), view = new Date(today.getFullYear(), today.getMonth(), 1, 12), span = 1;
+if (S.p === 'DDDDOOOO') S.p = 'WWWWOOOO'; // النظام القديم «4 و4» كان يكتب صباح
 let hijri; try { hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long' }); } catch { hijri = null; }
 const hParts = d => { if (!hijri) return null; const p = hijri.formatToParts(d); return { d: +p.find(x => x.type === 'day').value, m: p.find(x => x.type === 'month').value }; };
 const day0 = () => { const [y, m, d] = S.s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -80,7 +81,8 @@ function chipsOn() { document.querySelectorAll('#pre .chip').forEach(x => x.clas
 function draw() {
   store.set(S); chipsOn(); $('start').value = S.s;
   $('pat').innerHTML = S.p ? [...S.p].map(c => '<i class="t' + c + '">' + NAME[c] + '</i>').join('') + '<i>(تتكرر كل ' + days(S.p.length) + ')</i>' : '';
-  if (!S.p) { $('cal').innerHTML = ''; $('now').hidden = true; return; }
+  if (!S.p || !S.s) { $('cal').innerHTML = ''; $('now').hidden = true; say($('msg'), S.p ? 'اختر تاريخ أول يوم في النظام عشان يطلع التقويم.' : '', !!S.p); $('print').hidden = true; return; }
+  $('print').hidden = false; say($('msg'), '');
   const t = typeOf(today); $('now').hidden = false; $('nowB').textContent = LONG[t];
   // متى أول راحة / أول دوام جاي
   let k = 1, want = t === 'O' ? 'work' : 'O';
@@ -105,7 +107,8 @@ $('pre').addEventListener('click', e => { const t = e.target.closest('.chip'); i
 $('add').addEventListener('click', e => { const t = e.target.closest('.chip'); if (!t) return; if ((S.p || '').length >= 120) return say($('msg'), 'أطول نظام 120 يوم', true); S.p = (S.p || '') + t.dataset.a; draw(); });
 $('undo').addEventListener('click', () => { S.p = (S.p || '').slice(0, -1); draw(); });
 $('clr').addEventListener('click', () => { S.p = ''; draw(); });
-$('start').addEventListener('change', () => { if ($('start').value) { S.s = $('start').value; draw(); } });
+$('start').addEventListener('change', () => { S.s = $('start').value; draw(); });
+$('start').addEventListener('input', () => { if (!$('start').value) { S.s = ''; draw(); } });
 $('pm').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1, 12); draw(); });
 $('nm').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1, 12); draw(); });
 $('tm').addEventListener('click', () => { view = new Date(today.getFullYear(), today.getMonth(), 1, 12); draw(); });

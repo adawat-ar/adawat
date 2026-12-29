@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mnPlg+xszIqR05Tqc1UVmQ1EpbZD1hfYS/LaJd0dN0g=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Vd6gqYNkipNHhFpR+I5Z8PibbMLznrVOmTWdna1L/hY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دمج ملفات PDF وتقسيمها | أدوات</title>
@@ -66,7 +66,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 let files = [];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const drawM = () => {
-  $('mlist').innerHTML = files.map((f, i) => '<div class="item"><span>' + (i + 1).toLocaleString('ar') + '. ' + esc(f.name) + ' <em>' + kb(f.size) + '</em></span><span class="acts"><button data-u="' + i + '" aria-label="فوق">▲</button><button data-d="' + i + '" aria-label="تحت">▼</button><button data-x="' + i + '" aria-label="احذف">✕</button></span></div>').join('');
+  $('mlist').innerHTML = files.map((f, i) => '<div class="item"><span>' + (i + 1).toLocaleString('ar') + '. <bdi>' + esc(f.name) + '</bdi> <em>' + kb(f.size) + '</em></span><span class="acts"><button data-u="' + i + '" aria-label="فوق">▲</button><button data-d="' + i + '" aria-label="تحت">▼</button><button data-x="' + i + '" aria-label="احذف">✕</button></span></div>').join('');
   $('mgo').disabled = files.length < 2;
 };
 $('mf').addEventListener('change', e => { files = files.concat([...e.target.files]); e.target.value = ''; drawM(); });
