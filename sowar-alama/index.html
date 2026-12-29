@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iAKmNGelOVOzWg9u/lHLHZnOQx41cr97wyB3LtoNUpg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-OdwRobu4C95dScxc8MKgWotrgDyHwifqV0J9m8c1yg0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-th6cW7ARnERrj2UhPD9KnZNylWIknGGvraHHLe1XAgY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-OdwRobu4C95dScxc8MKgWotrgDyHwifqV0J9m8c1yg0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>علامة مائية على الصور | أدوات</title>
@@ -68,6 +68,8 @@ async function open(fl) {
   const all = [...fl], isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name);
   files = all.filter(isImg); const skip = all.filter(f => !isImg(f)).map(f => '«' + f.name + '»');
   if (!files.length) return say($('msg'), skip.length ? 'هذي ملفات مو صور: ' + skip.join('، ') + '. اختر صور (JPG أو PNG أو WebP)' : 'اختر صور (JPG أو PNG أو WebP)', true);
+  // اختيار جديد يمسح معاينة وعداد الدفعة القديمة
+  drawing++; $('pv').hidden = true; $('pvn').textContent = '';
   say($('msg'), skip.length ? 'تركنا ' + (skip.length === 1 ? 'ملف مو صورة: ' : 'ملفات مو صور: ') + skip.join('، ') : ''); idx = 0;
   $('fn').textContent = files.length === 1 ? files[0].name : imgs(files.length);
   $('work').hidden = false; $('drop').hidden = true; $('pvnav').hidden = files.length < 2;
@@ -118,14 +120,20 @@ async function render(file, max) {
   mark(c); return c;
 }
 let drawing = 0;
+const counter = () => files.length > 1 ? '(' + (idx + 1).toLocaleString('ar') + ' من ' + files.length.toLocaleString('ar') + ')' : '';
 async function draw() {
   if (!files.length) return;
   const my = ++drawing;
   try {
     const c = await render(files[idx], 1400); if (my !== drawing) return;
-    const pv = $('pv'); pv.width = c.width; pv.height = c.height; pv.getContext('2d').drawImage(c, 0, 0);
-    $('pvn').textContent = files.length > 1 ? '(' + (idx + 1).toLocaleString('ar') + ' من ' + files.length.toLocaleString('ar') + ')' : '';
-  } catch { say($('msg'), 'ما قدرت أفتح «' + files[idx].name + '»', true); }
+    const pv = $('pv'); pv.width = c.width; pv.height = c.height; pv.getContext('2d').drawImage(c, 0, 0); pv.hidden = false;
+    $('pvn').textContent = counter();
+  } catch {
+    if (my !== drawing) return;
+    // الصورة ما انفتحت: نشيل معاينة الصورة اللي قبلها عشان ما تلخبط
+    $('pv').hidden = true; $('pvn').textContent = counter();
+    say($('msg'), 'ما قدرت أفتح «' + files[idx].name + '»', true);
+  }
 }
 $('prev').addEventListener('click', () => { idx = (idx - 1 + files.length) % files.length; draw(); });
 $('next').addEventListener('click', () => { idx = (idx + 1) % files.length; draw(); });

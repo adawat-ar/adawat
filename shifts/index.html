@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iIXfVoJ2KQFgNkd2N8qRqGKq0QYV4eRfJ4mnjJv/AnM=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-wyZvvw00vh8gcuZa6VFL96otL20JQrSzTY4fQ9bTXKU=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-375Lqr2u8dLYvplQigGnMFe2QXxZ32Ih40mIHPnrc5U=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-yumJpRom49C8FFlD67mUXbi8X7Pi/hadQC0Y2t7LMIs=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تقويم الشفتات وأيام الدوام | أدوات</title>
@@ -55,7 +55,7 @@
 .shm{margin-top:18px;break-inside:avoid}.shm h3{margin:0 0 8px;font-size:18px}.shm h3 small{color:var(--mut);font-weight:400;font-size:14px}
 .shg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.shg .h{text-align:center;font-size:12px;color:var(--mut)}
 .shg .d{border-radius:10px;padding:4px 2px;text-align:center;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
-.shg .d b{font-size:16px}.shg .d span{font-size:11px}.shg .d small{font-size:12px;font-weight:700}.shg .d.today{outline:3px solid var(--navy);outline-offset:-1px}
+.shg .d b{font-size:16px}.shg .d span{font-size:11px}.shg .d small{font-size:12px;font-weight:700}.shg .d.isToday{outline:3px solid light-dark(var(--navy),#ffffff);outline-offset:-1px}
 .shsum{font-size:13px;color:var(--mut);margin-top:6px}
 @media print{header,footer,.about,.chips,#custom,.row,.shnav,label.opt,#start,.wafloat,.msg{display:none!important}.shg .d{min-height:40px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.shpat{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
@@ -96,7 +96,7 @@ function draw() {
     for (let d = 1; d <= n; d++) {
       const dt = new Date(m0.getFullYear(), m0.getMonth(), d, 12), ty = typeOf(dt), hp = hParts(dt);
       ty === 'O' ? cnt.O++ : cnt.w++;
-      cells += '<div class="d t' + ty + (iso(dt) === iso(today) ? ' today' : '') + '"><b>' + ar(d) + '</b><span>' + NAME[ty] + '</span>' + (hp ? '<small>' + ar(hp.d) + '</small>' : '') + '</div>';
+      cells += '<div class="d t' + ty + (iso(dt) === iso(today) ? ' isToday' : '') + '"><b>' + ar(d) + '</b><span>' + NAME[ty] + '</span>' + (hp ? '<small>' + ar(hp.d) + '</small>' : '') + '</div>';
     }
     const mn = m0.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { month: 'long', year: 'numeric' });
     h += '<section class="shm"><h3>' + mn + (h1 ? ' <small>' + h1.m + (h2 && h2.m !== h1.m ? ' – ' + h2.m : '') + '</small>' : '') + '</h3><div class="shg">' + cells + '</div><p class="shsum">دوام ' + days(cnt.w) + ' · راحة ' + days(cnt.O) + '</p></section>';
