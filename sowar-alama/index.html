@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u76WUkYFoFmPQA4IxJyBy30hpjbuQszqTcp/fEwQYIQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-OdwRobu4C95dScxc8MKgWotrgDyHwifqV0J9m8c1yg0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iAKmNGelOVOzWg9u/lHLHZnOQx41cr97wyB3LtoNUpg=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-OdwRobu4C95dScxc8MKgWotrgDyHwifqV0J9m8c1yg0=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>علامة مائية على الصور | أدوات</title>
@@ -56,6 +56,7 @@ import { $, say, download } from '../common.js?v=76';
 {
 // الأسماء المكررة في الملف المضغوط تصير name-2.jpg (وما تتكرر مع اسم صورة ثانية)
 const uniqNames = list => { const all = new Set(list.map(n => n.toLowerCase())), used = new Set(); return list.map(n => { let c = n; if (used.has(c.toLowerCase())) { const m = n.match(/^(.*?)(\.[^.]*)?$/); let k = 2; do c = m[1] + '-' + k++ + (m[2] || ''); while (used.has(c.toLowerCase()) || all.has(c.toLowerCase())); } used.add(c.toLowerCase()); return c; }); };
+const imgs = n => n === 2 ? 'صورتين' : n.toLocaleString('ar') + (n <= 10 ? ' صور' : ' صورة');
 let files = [], idx = 0, kind = 't', pos = 'tile', col = '#ffffff', sz = 1, op = 0.4, logo = null;
 const FONT = "700 {px}px 'Thmanyah Sans', system-ui, sans-serif";
 const chips = (id, fn) => $(id).addEventListener('click', e => { const t = e.target.closest('.chip'); if (!t) return; $(id).querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === t)); fn(t.dataset); draw(); });
@@ -68,7 +69,7 @@ async function open(fl) {
   files = all.filter(isImg); const skip = all.filter(f => !isImg(f)).map(f => '«' + f.name + '»');
   if (!files.length) return say($('msg'), skip.length ? 'هذي ملفات مو صور: ' + skip.join('، ') + '. اختر صور (JPG أو PNG أو WebP)' : 'اختر صور (JPG أو PNG أو WebP)', true);
   say($('msg'), skip.length ? 'تركنا ' + (skip.length === 1 ? 'ملف مو صورة: ' : 'ملفات مو صور: ') + skip.join('، ') : ''); idx = 0;
-  $('fn').textContent = files.length === 1 ? files[0].name : files.length.toLocaleString('ar') + ' صور';
+  $('fn').textContent = files.length === 1 ? files[0].name : imgs(files.length);
   $('work').hidden = false; $('drop').hidden = true; $('pvnav').hidden = files.length < 2;
   await document.fonts.load(FONT.replace('{px}', 40)).catch(() => {});
   draw();
@@ -151,7 +152,7 @@ $('save').addEventListener('click', async () => {
     const names = uniqNames(out.map(o => o.name));
     if (out.length === 1) download(out[0].blob, names[0]);
     else { const zip = new JSZip(); out.forEach((o, i) => zip.file(names[i], o.blob)); download(await zip.generateAsync({ type: 'blob' }), 'صور بعلامة مائية.zip'); }
-    say($('msg'), (out.length === 1 ? 'نزلت الصورة ✓' : 'نزلت ' + out.length.toLocaleString('ar') + ' صور في ملف مضغوط ✓') + (badTxt ? ' و' + badTxt : ''), !!bad.length);
+    say($('msg'), (out.length === 1 ? 'نزلت الصورة ✓' : 'نزلت ' + imgs(out.length) + ' في ملف مضغوط ✓') + (badTxt ? ' و' + badTxt : ''), !!bad.length);
   } catch { say($('msg'), 'صار خطأ وأنا أجهز الملف المضغوط. جرّب صور أقل أو أصغر.', true); }
   finally { b.disabled = false; b.textContent = 'نزّل الصور'; }
 });
