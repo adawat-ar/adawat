@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DsNgmniidBF18W+YCuVjxuqFgVkXzttxiFbAtmDWtgc=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Z78aTF0NZrXnoaxFaO0lbXq3ln0N0f6zGE8zZyzwVJI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحويل صيغ الصور وتغيير مقاسها (JPG و PNG و WebP) | أدوات</title>
@@ -93,8 +93,10 @@ $('go').addEventListener('click', async () => {
 });
 $('all').addEventListener('click', async () => {
   if (!window.JSZip) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../assets/lib/jszip.min.js'; s.onload = ok; s.onerror = bad; document.head.append(s); });
-  const z = new JSZip(), used = {};
-  for (const x of items) if (x.out) { let n = x.out.name; if (used[n]) n = n.replace(/(\.\w+)$/, '-' + (++used[x.out.name]) + '$1'); else used[n] = 1; z.file(n, x.out.blob); }
+  // الأسماء المكررة تصير name-2.jpg (وما تتكرر مع اسم ملف ثاني)
+  const uniqNames = list => { const all = new Set(list.map(n => n.toLowerCase())), used = new Set(); return list.map(n => { let c = n; if (used.has(c.toLowerCase())) { const m = n.match(/^(.*?)(\.[^.]*)?$/); let k = 2; do c = m[1] + '-' + k++ + (m[2] || ''); while (used.has(c.toLowerCase()) || all.has(c.toLowerCase())); } used.add(c.toLowerCase()); return c; }); };
+  const z = new JSZip();
+  const done = items.filter(x => x.out), names = uniqNames(done.map(x => x.out.name)); done.forEach((x, i) => z.file(names[i], x.out.blob));
   download(await z.generateAsync({ type: 'blob' }), 'صور.zip');
 });
 }

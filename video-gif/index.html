@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vI1+0HR3GeBDnVL63Qn/GgJQPWAGIjZf5Mu5+eWZcEI=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-WQoiIWl1oCSLS5UPD8gJBpts1ul9cnzLrtQtyYuUjRM=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-j6BpZa5pEVwiowB4Fw0sdUFoshtjbIxE2rfTejd9t2s=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-WQoiIWl1oCSLS5UPD8gJBpts1ul9cnzLrtQtyYuUjRM=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحويل الفيديو إلى GIF واستخراج الصوت | أدوات</title>
@@ -61,8 +61,16 @@ import { $, say, download, kb } from '../common.js?v=76';
 import { GIFEncoder, quantize, applyPalette } from '../assets/lib/gifenc.esm.js';
 {
 const v = $('v'); let file = null, url = '', W = 480, FPS = 12, out = null, busy = false;
-const N = x => parseFloat(String(x).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.'));
+// الوقت: ثواني (80 أو 2.5) أو دقيقة:ثانية (1:20) أو ساعة:دقيقة:ثانية، وبالأرقام العربية بعد. غير كذا يرجع NaN
+const N = x => {
+  const t = String(x).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.').replace(/[：]/g, ':');
+  const p = t.split(':');
+  if (p.length > 3 || !p.every((v, k) => (k === p.length - 1 ? /^\d+(\.\d+)?$/ : /^\d+$/).test(v))) return NaN;
+  const n = p.map(Number); if (n.slice(1).some(v => v >= 60)) return NaN;
+  return n.reduce((a, v) => a * 60 + v, 0);
+};
 const sec = t => (Math.round(t * 10) / 10).toLocaleString('ar');
+const clock = t => { const m = Math.floor(t / 60), x = Math.round(t % 60); return m ? m + ':' + String(x).padStart(2, '0') + ' دقيقة' : sec(t) + ' ثانية'; };
 const chips = (id, fn) => $(id).addEventListener('click', e => { const t = e.target.closest('.chip'); if (!t) return; $(id).querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === t)); fn(t.dataset); });
 chips('w', d => W = +d.w); chips('fps', d => FPS = +d.f);
 $('mode').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t || busy) return; $('mode').querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); $('gifBox').hidden = t.dataset.m !== 'gif'; $('mp3Box').hidden = t.dataset.m !== 'mp3'; $('res').hidden = true; say($('msg'), ''); });
@@ -70,7 +78,7 @@ function open(f) {
   if (!f) return;
   if (!/^video\//.test(f.type) && !/\.(mp4|mov|webm|m4v)$/i.test(f.name)) return say($('msg'), 'اختر ملف فيديو', true);
   file = f; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); v.src = url;
-  $('fn').textContent = f.name + ' · ' + kb(f.size); $('work').hidden = false; $('drop').hidden = true; $('res').hidden = true; say($('msg'), '');
+  $('fn').replaceChildren(Object.assign(document.createElement('bdi'), { textContent: f.name }), ' · ' + kb(f.size)); $('work').hidden = false; $('drop').hidden = true; $('res').hidden = true; say($('msg'), '');
 }
 v.addEventListener('loadedmetadata', () => { $('s').value = '0'; $('e').value = String(Math.min(5, Math.floor(v.duration * 10) / 10)); });
 v.addEventListener('error', () => { if (file) say($('msg'), 'المتصفح ما قدر يفتح هذا الفيديو. جرّب فيديو MP4.', true); });
@@ -95,8 +103,12 @@ $('dl').addEventListener('click', () => out && download(out.blob, out.name));
 const base = () => file.name.replace(/\.[^.]+$/, '');
 $('gifGo').addEventListener('click', async () => {
   if (!file || !v.duration) return say($('msg'), 'استنى لين يفتح الفيديو', true);
-  let s = N($('s').value), e = N($('e').value), d = v.duration;
-  if (!(s >= 0)) s = 0; if (!(e > 0)) e = Math.min(d, s + 5);
+  const d = v.duration, sv = $('s').value.trim(), ev = $('e').value.trim();
+  let s = sv === '' ? 0 : N(sv), e = ev === '' ? Math.min(d, s + 5) : N(ev);
+  const bad = 'اكتب الوقت بالثواني مثل 12، أو دقيقة:ثانية مثل 1:20';
+  if (isNaN(s)) return say($('msg'), 'ما فهمت وقت البداية. ' + bad, true);
+  if (isNaN(e)) return say($('msg'), 'ما فهمت وقت النهاية. ' + bad, true);
+  if (s >= d) return say($('msg'), 'الفيديو طوله ' + clock(d) + ' بس، والبداية اللي كتبتها بعد نهايته.', true);
   if (e > d) e = d; if (e <= s) return say($('msg'), 'النهاية لازم تكون بعد البداية', true);
   if (e - s > 20) return say($('msg'), 'المدة ' + sec(e - s) + ' ثانية. أقصى شي 20 ثانية، قصّر المقطع.', true);
   lock(true); say($('msg'), 'جاري تجهيز الـ GIF…'); $('res').hidden = true; v.pause();

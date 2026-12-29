@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+Q2ZfUOlM8guTywwpLKI+s4iQdEucvDaHzhMl7CwARY=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ecSXyljwf34XeYgZOpteCWJxY/R476QYxllIy7ipj8o=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحويل صور الآيفون HEIC إلى JPG | أدوات</title>
@@ -69,8 +69,10 @@ $('f').addEventListener('change', async e => {
   $('act').hidden = done.length < 2;
 });
 $('all').addEventListener('click', async () => {
-  const z = new JSZip(); const used = {};
-  for (const d of done) { let n = d.name; if (used[n]) n = n.replace(/\.jpg$/, '-' + (++used[d.name]) + '.jpg'); else used[n] = 1; z.file(n, d.jpg); }
+  // الأسماء المكررة تصير name-2.jpg (وما تتكرر مع اسم ملف ثاني)
+  const uniqNames = list => { const all = new Set(list.map(n => n.toLowerCase())), used = new Set(); return list.map(n => { let c = n; if (used.has(c.toLowerCase())) { const m = n.match(/^(.*?)(\.[^.]*)?$/); let k = 2; do c = m[1] + '-' + k++ + (m[2] || ''); while (used.has(c.toLowerCase()) || all.has(c.toLowerCase())); } used.add(c.toLowerCase()); return c; }); };
+  const z = new JSZip();
+  const names = uniqNames(done.map(d => d.name)); done.forEach((d, i) => z.file(names[i], d.jpg));
   download(await z.generateAsync({ type: 'blob' }), 'صور-JPG.zip');
 });
 }

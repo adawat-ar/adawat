@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rS+apTwotay35PKEZlTqEtCCB5poPgzLhNUUID/94mA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-J+MgWDeCBEVWceJLD5ORq/dRI7XAGbDVjSwpw7rbyX4=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kXZBDT1KIKmAtKtrwT6yrC9wcfhe4g58dp63YJ9FVRA=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'sha256-J+MgWDeCBEVWceJLD5ORq/dRI7XAGbDVjSwpw7rbyX4=' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://adawat-ocr.saad-alshmrani.workers.dev https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تحويل الدرجة إلى تقدير ومعدل | أدوات</title>
@@ -51,20 +51,36 @@ import { $, say } from '../common.js?v=76';
 // الملحق (1) من لائحة الدراسة والاختبارات للمرحلة الجامعية (مجلس شؤون الجامعات 1444/9/1)
 const G = [[95, 'ممتاز مرتفع', 'A+', 'أ+', 5, 4], [90, 'ممتاز', 'A', 'أ', 4.75, 3.75], [85, 'جيد جدًا مرتفع', 'B+', 'ب+', 4.5, 3.5], [80, 'جيد جدًا', 'B', 'ب', 4, 3], [75, 'جيد مرتفع', 'C+', 'ج+', 3.5, 2.5], [70, 'جيد', 'C', 'ج', 3, 2], [65, 'مقبول مرتفع', 'D+', 'د+', 2.5, 1.5], [60, 'مقبول', 'D', 'د', 2, 1], [0, 'راسب', 'F', 'هـ', 1, 0]];
 const ar = n => n.toLocaleString('ar', { maximumFractionDigits: 2 });
-const N = x => parseFloat(String(x).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/, '.'));
+// يقرأ الرقم: أرقام عربية، والفاصلة العشرية ٫ أو , . أي شي غير مفهوم يرجع NaN (ما نخمّن)
+const norm = x => String(x).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫,]/g, '.');
+const NUM = '(\\d+(?:\\.\\d+)?|\\.\\d+)';
+const N = x => { const m = norm(x).match(new RegExp('^' + NUM + '$')); return m ? parseFloat(m[1]) : NaN; };
+// الدرجة: 87 أو 87% أو 45/50 أو «90 من 100». الكسر ينحسب من 100
+const grade = x => {
+  const t = norm(x), a = t.match(new RegExp('^' + NUM + '\\s*[%٪]?$'));
+  if (a) return { v: parseFloat(a[1]) };
+  const f = t.match(new RegExp('^' + NUM + '\\s*(?:/|من)\\s*' + NUM + '$'));
+  if (f) { const p = parseFloat(f[1]), q = parseFloat(f[2]); if (q > 0 && p <= q) return { v: p / q * 100, frac: [p, q] }; return { bad: q > 0 ? 'more' : 'zero' }; }
+  return null;
+};
 $('tb').tBodies[0].innerHTML = G.map((g, i) => '<tr data-i="' + i + '"><td>' + (i === 0 ? '95 – 100' : g[0] ? ar(g[0]) + ' – أقل من ' + ar(G[i - 1][0]) : 'أقل من 60') + '</td><td>' + g[1] + '</td><td>' + g[2] + '</td><td>' + ar(g[4]) + '</td><td>' + ar(g[5]) + '</td></tr>').join('');
 const mark = i => document.querySelectorAll('#tb tr[data-i]').forEach(r => r.classList.toggle('on', +r.dataset.i === i));
 function runG() {
-  say($('msg'), ''); const v = N($('g').value);
+  say($('msg'), '');
   if ($('g').value.trim() === '') { $('gr').hidden = true; mark(-1); return; }
-  if (!(v >= 0 && v <= 100)) { $('gr').hidden = true; mark(-1); return say($('msg'), 'اكتب درجة من 0 إلى 100', true); }
+  const gp = grade($('g').value), hide = m => { $('gr').hidden = true; mark(-1); return say($('msg'), m, true); };
+  if (!gp) return hide('ما فهمت الدرجة. اكتب رقم مثل 87، أو درجتك من الدرجة الكاملة مثل 45/50.');
+  if (gp.bad) return hide(gp.bad === 'more' ? 'درجتك أكبر من الدرجة الكاملة. اكتبها مثل 45/50.' : 'الدرجة الكاملة لازم تكون أكبر من صفر.');
+  const v = Math.round(gp.v * 100) / 100;
+  if (!(v >= 0 && v <= 100)) return hide('اكتب درجة من 0 إلى 100');
   const i = G.findIndex(g => v >= g[0]), g = G[i];
   $('gr').hidden = false; $('grB').textContent = g[1] + ' (' + g[2] + ')';
-  $('grS').textContent = 'الوزن ' + ar(g[4]) + ' من 5 · ' + ar(g[5]) + ' من 4'; mark(i);
+  $('grS').textContent = (gp.frac && gp.frac[1] !== 100 ? 'حسبناها ' + ar(gp.frac[0]) + ' من ' + ar(gp.frac[1]) + ' = ' + ar(v) + ' من 100 · ' : '') + 'الوزن ' + ar(g[4]) + ' من 5 · ' + ar(g[5]) + ' من 4'; mark(i);
 }
 function runC() {
   say($('msg'), ''); const v = N($('c').value), of = +$('of').value;
   if ($('c').value.trim() === '') { $('cr').hidden = true; return; }
+  if (isNaN(v)) { $('cr').hidden = true; return say($('msg'), 'ما فهمت المعدل. اكتب رقم مثل 4.3', true); }
   if (!(v >= (of === 5 ? 1 : 0) && v <= of)) { $('cr').hidden = true; return say($('msg'), 'اكتب معدل من ' + (of === 5 ? '1 إلى 5' : '0 إلى 4'), true); }
   const k = of === 5 ? 0 : 1, t = v >= 4.5 - k ? 'ممتاز' : v >= 3.75 - k ? 'جيد جدًا' : v >= 2.75 - k ? 'جيد' : v >= 2 - k ? 'مقبول' : null;
   $('cr').hidden = false; $('crB').textContent = t || 'أقل من الحد الأدنى للتخرج';
